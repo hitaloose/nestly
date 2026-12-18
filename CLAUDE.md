@@ -49,7 +49,8 @@ Navegação inferior: Hoje · Despesas · Orçamento · Próximos · Ajustes.
 | Front-end | **React + Vite**, PWA |
 | Dados no front | **TanStack Query** |
 | Rotas no front | **React Router** |
-| Estilo | **Tailwind**, com os tokens do design no config |
+| Estilo | **Tailwind v4** (plugin `@tailwindcss/vite`), com os tokens do design em `@theme` no arquivo `apps/web/src/shared/styles/theme.css` (sem `tailwind.config`) |
+| Fontes | **`@fontsource-variable/inter`** e **`@fontsource-variable/space-grotesk`** (self-hosted, funcionam offline na PWA) |
 | Classificação | **Claude Agent SDK (TypeScript)**, modelo Haiku, usando o login do Claude já existente no homelab (sem chave de API) |
 | Agendamento | `@nestjs/schedule` (cron diário; horário configurável na tela de Ajustes) |
 | Testes | **Jest** na API e em `packages/shared`, **Vitest** na web, Testing Library no front, **Testcontainers** (Postgres) nos testes de integração |
@@ -170,7 +171,9 @@ apps/web/src/
 - Modais "de baixo pra cima" usam um único componente `BottomSheet` em `shared/ui`.
 - Textos da interface em pt-BR; valores formatados com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`.
 
-### Tokens do design (Tailwind)
+### Tokens do design (Tailwind `@theme`)
+
+Classes geradas: `bg-ground`, `bg-surface`, `border-border`, `text-ink`, `text-muted`, `bg-primary`, `bg-primary-soft`, `text-warning`, `text-danger`, `bg-danger-soft`, `text-success`, `bg-success-soft`, `font-sans` (Inter), `font-display` (Space Grotesk), `rounded-card`, `rounded-chip`, `rounded-sheet`.
 
 | Token | Valor |
 |---|---|
