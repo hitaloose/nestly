@@ -4,8 +4,8 @@ export interface ConnectionResponse {
   itemId: string;
   institution: string;
   status: ConnectionStatus;
-  /** ISO 8601 instant, or null when the connection was never synced. */
-  lastSyncedAt: string | null;
+  /** ISO 8601 instant of the last sync that reached this connection. */
+  lastSyncedAt: string;
   /** ISO 8601 instant, or null when the bank gives no Open Finance consent expiry. */
   consentExpiresAt: string | null;
 }
