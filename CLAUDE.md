@@ -215,6 +215,9 @@ Alvos de toque com no mínimo 44px.
 
 ### Categorias
 - Seed inicial (idempotente) na primeira execução: Mercado, Restaurantes, Transporte, Moradia, Contas da casa, Saúde, Lazer, Compras, Assinaturas, Educação, Outros. Editáveis depois em Ajustes › Categorias.
+- Os nomes do seed valem sobre os do design (o design mostra Alimentação, Casa e Pets só como exemplo).
+- **Categoria nunca é excluída, só arquivada.** Arquivada some das opções de classificação e de novas recorrentes, mas continua nas compras, lançamentos e orçamentos que já a usam.
+- Cada categoria tem uma **cor** (escolhida no seletor de cor do formulário de criação). O avatar mostra a **inicial do nome** sobre essa cor; a letra não é guardada no banco, é derivada do nome.
 
 ### Classificação
 1. Se existe **regra aprendida** para o estabelecimento → usa a categoria da regra.
