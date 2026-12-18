@@ -15,7 +15,7 @@ export class FakeCategoriesApi {
   private nextId = 1;
 
   constructor(categories: CategoryResponse[] = []) {
-    this.categories = [...categories];
+    this.categories = categories.map((category) => ({ ...category }));
   }
 
   readonly handle: StubHandler = (request) => {

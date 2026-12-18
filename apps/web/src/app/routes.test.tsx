@@ -1,13 +1,28 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createQueryWrapper } from '../test/render-with-providers';
+import { stubFetch } from '../test/stub-fetch';
 import { routes } from './routes';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  const QueryWrapper = createQueryWrapper();
+  render(
+    <QueryWrapper>
+      <RouterProvider router={router} />
+    </QueryWrapper>,
+  );
 }
 
 describe('routes', () => {
+  beforeEach(() => {
+    stubFetch(() => ({ status: 200, body: [] }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it.each([
     { path: '/', title: 'Hoje' },
     { path: '/transactions', title: 'Despesas' },
