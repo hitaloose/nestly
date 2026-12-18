@@ -24,6 +24,8 @@ App web (PWA, mobile first) de controle financeiro para 2 pessoas (Hitalo e espo
 
 Design: https://claude.ai/artifact/9dWELHcsFJLLaEXYZbvw4J
 
+Ícone do app: opção **D3 · Casa de moedas empilhadas** (telhado branco sobre três moedas, a de cima em `#F3D9BF`, fundo primary), escolhida em https://claude.ai/artifact/GV1GizN7YSSmtXtBFHki8P. Fonte em `apps/web/public/icon.svg`; os PNGs (192, 512, maskable 512 e apple-touch 180) foram renderizados a partir dele com o Chrome headless — se o ícone mudar, gere de novo a partir do SVG.
+
 | Tela | Rota (web) | Feature principal |
 |---|---|---|
 | Hoje | `/` | summary |
