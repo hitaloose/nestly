@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CategoriesModule } from '../categories/categories.module';
+import { AccountUpserter } from './application/account-upserter';
+import { ImportTransactionsUseCase } from './application/import-transactions.use-case';
+import { ListMonthTransactionsUseCase } from './application/list-month-transactions.use-case';
+import { ACCOUNT_READER } from './application/ports/account.reader';
+import { ACCOUNT_WRITER } from './application/ports/account.writer';
+import { TRANSACTION_READER } from './application/ports/transaction.reader';
+import { TRANSACTION_WRITER } from './application/ports/transaction.writer';
+import { AccountOrmEntity } from './infrastructure/typeorm/account.orm-entity';
+import { TransactionOrmEntity } from './infrastructure/typeorm/transaction.orm-entity';
+import { TypeormAccountRepository } from './infrastructure/typeorm/typeorm-account.repository';
+import { TypeormTransactionRepository } from './infrastructure/typeorm/typeorm-transaction.repository';
+import { TransactionsController } from './presentation/transactions.controller';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([AccountOrmEntity, TransactionOrmEntity]), CategoriesModule],
+  controllers: [TransactionsController],
+  providers: [
+    TypeormAccountRepository,
+    TypeormTransactionRepository,
+    { provide: ACCOUNT_READER, useExisting: TypeormAccountRepository },
+    { provide: ACCOUNT_WRITER, useExisting: TypeormAccountRepository },
+    { provide: TRANSACTION_READER, useExisting: TypeormTransactionRepository },
+    { provide: TRANSACTION_WRITER, useExisting: TypeormTransactionRepository },
+    AccountUpserter,
+    ImportTransactionsUseCase,
+    ListMonthTransactionsUseCase,
+  ],
+  exports: [ImportTransactionsUseCase],
+})
+export class TransactionsModule {}

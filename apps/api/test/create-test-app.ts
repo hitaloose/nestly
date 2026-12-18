@@ -1,13 +1,18 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { configureApp } from '../src/configure-app';
 
-export async function createTestApp(databaseUrl: string): Promise<INestApplication> {
+export type CustomizeTestModule = (builder: TestingModuleBuilder) => TestingModuleBuilder;
+
+export async function createTestApp(
+  databaseUrl: string,
+  customize: CustomizeTestModule = (builder) => builder,
+): Promise<INestApplication> {
   process.env.DATABASE_URL = databaseUrl;
   setFakePluggyEnvironment();
   // Imported lazily because ConfigModule validates the environment when AppModule loads.
   const { AppModule } = await import('../src/app.module');
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const moduleRef = await customize(Test.createTestingModule({ imports: [AppModule] })).compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();

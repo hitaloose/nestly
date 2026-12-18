@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { CategoriesModule } from './features/categories/categories.module';
+import { TransactionsModule } from './features/transactions/transactions.module';
 import { validateEnvironment } from './shared/infrastructure/config/environment';
 import { DatabaseModule } from './shared/infrastructure/database/database.module';
 import { HealthController } from './shared/presentation/health.controller';
@@ -23,6 +24,7 @@ const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
     ServeStaticModule.forRoot({ rootPath: WEB_BUILD_PATH, exclude: ['/api/{*path}'] }),
     DatabaseModule,
     CategoriesModule,
+    TransactionsModule,
   ],
   controllers: [HealthController],
 })

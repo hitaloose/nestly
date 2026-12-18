@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
-import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
+import { startPostgresContainer } from '../src/shared/testing/postgres-test-database';
 import { createTestApp } from './create-test-app';
 
 describe('GET /api/health (e2e)', () => {
@@ -8,7 +9,7 @@ describe('GET /api/health (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer('postgres:17-alpine').start();
+    container = await startPostgresContainer();
     app = await createTestApp(container.getConnectionUri());
   });
 
