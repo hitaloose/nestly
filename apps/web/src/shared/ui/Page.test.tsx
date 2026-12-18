@@ -43,4 +43,18 @@ describe('Page', () => {
     expect(screen.getByRole('main')).toHaveClass('overflow-y-auto');
     expect(screen.getByRole('banner')).not.toHaveClass('overflow-y-auto');
   });
+
+  it('shows extra header content next to the title', () => {
+    render(
+      <MemoryRouter>
+        <Page title="Despesas" headerAside={<button type="button">Próximo mês</button>}>
+          <p>Conteúdo</p>
+        </Page>
+      </MemoryRouter>,
+    );
+
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Próximo mês' }),
+    ).toBeInTheDocument();
+  });
 });
