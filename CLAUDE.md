@@ -219,6 +219,14 @@ Alvos de toque com no mínimo 44px.
 - **Categoria nunca é excluída, só arquivada.** Arquivada some das opções de classificação e de novas recorrentes, mas continua nas compras, lançamentos e orçamentos que já a usam.
 - Cada categoria tem uma **cor** (escolhida no seletor de cor do formulário de criação). O avatar mostra a **inicial do nome** sobre essa cor; a letra não é guardada no banco, é derivada do nome.
 - Cores padrão do seed (texto branco por cima, contraste ≥ 4,5:1; o Hitalo pode trocar depois em produção): Mercado `#2A5F96`, Restaurantes `#A4541A`, Transporte `#5B4B98`, Moradia `#0F5E54`, Contas da casa `#4D6B1F`, Saúde `#B23A48`, Lazer `#B8417A`, Compras `#7A5F17`, Assinaturas `#1F6F8B`, Educação `#6B4E2E`, Outros `#5E6863`.
+- O seletor de cor oferece **só essas 11 cores** (`CATEGORY_COLORS` em `packages/shared`); a API valida apenas o formato `#RRGGBB`.
+- O avatar usa a **inicial branca sobre a cor cheia** (não o fundo suave do design).
+- Seed: `SeedDefaultCategoriesUseCase` roda no `OnApplicationBootstrap` e **só insere se não houver nenhuma categoria** (renomear ou arquivar um padrão nunca o recria).
+- Nome: obrigatório, aparado, **até 40 caracteres**, **único ignorando maiúsculas e acentos**, inclusive contra arquivadas (coluna `normalized_name` com unique). Lista em **ordem alfabética pt-BR**.
+- Tela: tocar numa categoria abre um **BottomSheet de edição** (nome, cor, Arquivar/Reativar). Arquivadas ficam num card **"Arquivadas"** embaixo e podem ser **reativadas**. A linha não tem subtítulo por enquanto (limite e lojas aprendidas entram nas fases 3 e 5).
+- Ajustes mostra o card **Cadastros**: "Categorias N ›" (N = ativas) e "Despesas recorrentes ›".
+- API: `GET /api/categories` (todas, com `archived`), `POST /api/categories` `{ name, color }`, `PATCH /api/categories/:id` `{ name?, color? }`, `POST /api/categories/:id/archive` e `/unarchive`. Resposta: `CategoryResponse` de `packages/shared`.
+- Outras features usam o `ListCategoriesUseCase` exportado pelo `CategoriesModule`.
 
 ### Classificação
 1. Se existe **regra aprendida** para o estabelecimento → usa a categoria da regra.
