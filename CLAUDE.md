@@ -336,6 +336,11 @@ Docker Compose no homelab com **dois serviços: Postgres e API**. A API (NestJS)
 
 No PATH desta máquina, o `bin` do Node 24 vem antes dos shims do asdf. Rode os comandos com `export PATH="$HOME/.asdf/shims:$PATH"` para usar as versões do `.tool-versions`.
 
+- **`pnpm dev`** (na raiz): sobe o Postgres do `docker-compose.yml` (`docker compose up -d --wait postgres`), builda o `packages/shared` e roda em paralelo a API (`nest start --watch`) e a web (Vite em http://localhost:5173, com proxy de `/api` para a API).
+- **Um único `.env` na raiz** (copie do `.env.example`). A API lê esse arquivo (`envFilePath` no `ConfigModule`; variáveis já definidas no processo têm prioridade) e o Vite lê dele só o `PORT`, para apontar o proxy (padrão 3000). Para o Postgres do compose: `DATABASE_URL=postgres://nestly:nestly@localhost:5432/nestly`.
+- Nesta máquina as portas 3000 e 3001 estão ocupadas por outros projetos, por isso o `.env` local usa `PORT=3100`.
+- O `docker-compose.yml` tem por enquanto só o Postgres de desenvolvimento; a fase 9 (Deploy) acrescenta o serviço da API.
+
 ## Tarefas futuras (não implementar agora)
 
 - Design e formato da mensagem diária do Telegram.

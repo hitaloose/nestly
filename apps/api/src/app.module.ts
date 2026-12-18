@@ -9,10 +9,16 @@ import { DatabaseModule } from './shared/infrastructure/database/database.module
 import { HealthController } from './shared/presentation/health.controller';
 
 const WEB_BUILD_PATH = join(__dirname, '..', '..', 'web', 'dist');
+// One .env at the monorepo root; variables already set in the process win over it.
+const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ROOT_ENV_FILE,
+      validate: validateEnvironment,
+    }),
     ScheduleModule.forRoot(),
     ServeStaticModule.forRoot({ rootPath: WEB_BUILD_PATH, exclude: ['/api/{*path}'] }),
     DatabaseModule,
