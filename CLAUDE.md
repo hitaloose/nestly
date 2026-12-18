@@ -130,7 +130,10 @@ features/recurring/
 `presentation → application → domain` e `infrastructure → application/domain`.
 
 - **domain** não importa nada de Nest, TypeORM, HTTP ou SDKs. É TypeScript puro e 100% testável em unidade.
-- **application** depende só do domain e de **interfaces** (portas). Nunca de implementações.
+- **application** depende só do domain e de **interfaces** (portas). Nunca de implementações. **Exceção permitida:** os casos de uso podem usar `@Injectable()` e `@Inject(TOKEN)` do `@nestjs/common`.
+- Portas e seus tokens (`Symbol`) ficam junto da interface. A porta `Clock` (e o token `CLOCK`) fica em `shared/domain/clock.ts`; o `SystemClock` em `shared/infrastructure/clock`; os fakes de teste (`FakeClock`, repositórios in-memory) em pastas `testing/`, fora do build.
+- **Erros de domínio → HTTP** (filtro global): subclasses de `NotFoundError` → 404, de `ConflictError` → 409, qualquer outro `DomainError` → 422. Corpo: `{ error: <nome da classe>, message }`.
+- `GET /api/health` roda `SELECT 1` no banco e responde `{ status: 'ok' }` (usado no healthcheck do Docker).
 - **infrastructure** implementa as portas (TypeORM, Pluggy, Claude Agent SDK, Telegram).
 - **presentation** só traduz HTTP ↔ caso de uso. Controller não tem regra de negócio.
 - Entidade do TypeORM (`*.orm-entity.ts`) **não é** a entidade de domínio. Converta com um mapper.
@@ -299,6 +302,7 @@ PLUGGY_ITEM_ID=
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 TZ=America/Sao_Paulo
+PORT=3000          # opcional, padrão 3000
 ```
 
 Mantenha um `.env.example` com as chaves vazias. `.env` no `.gitignore`.
