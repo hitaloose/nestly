@@ -1,0 +1,320 @@
+# CLAUDE.md — Nestly
+
+> **Nestly** — app de controle financeiro do casal (código e pacotes: `nestly`)
+
+## Como trabalhar neste projeto (leia primeiro)
+
+1. **Não tome decisões sozinho.** Qualquer escolha que não esteja escrita aqui (biblioteca nova, padrão novo, mudança de schema, mudança de regra de negócio, nome de algo público) deve ser **perguntada antes** de implementar. Na dúvida, pergunte.
+2. **TDD obrigatório.** Ciclo vermelho → verde → refatorar. Nenhum código de produção sem um teste que falhou antes.
+3. **Passos pequenos.** Uma feature / um caso de uso por vez. Commits pequenos e com mensagem clara.
+4. Ao terminar uma tarefa, rode testes, lint e type-check antes de dizer que está pronto.
+5. Mantenha este arquivo atualizado quando uma decisão nova for tomada com o Hitalo.
+
+## O que é o app
+
+App web (PWA, mobile first) de controle financeiro para 2 pessoas (Hitalo e esposa), rodando no homelab, acessado **só pela VPN** — por isso **não há autenticação** por enquanto.
+
+- As compras dos cartões e contas (Nubank e Mercado Pago, todas no CPF da esposa) chegam pela **Pluggy** (conector gratuito **Meu Pluggy**, 1 conta, Open Finance).
+- A Pluggy atualiza os dados **1x por dia**; o app sincroniza por **cron diário** e por um **botão manual**.
+- Cada compra nova é **classificada automaticamente** em uma categoria (regras aprendidas primeiro, depois Claude Haiku).
+- Orçamento por categoria, despesas recorrentes (fixas e estimadas), previsão dos próximos meses (faturas + parcelas + recorrentes).
+- Resumo diário no **Telegram** (tarefa futura, ver fim do arquivo).
+
+### Telas (design de referência)
+
+Design: https://claude.ai/artifact/9dWELHcsFJLLaEXYZbvw4J
+
+| Tela | Rota (web) | Feature principal |
+|---|---|---|
+| Hoje | `/` | summary |
+| Despesas › Compras | `/transactions` | transactions |
+| Despesas › Contas do mês | `/transactions/bills` | recurring (lançamentos do mês) |
+| Orçamento | `/budget` | budget |
+| Próximos meses | `/forecast` | forecast |
+| Ajustes | `/settings` | settings, sync |
+| Recorrentes (+ modal nova, + modal reajuste) | `/settings/recurring` | recurring |
+| Categorias | `/settings/categories` | categories |
+
+Navegação inferior: Hoje · Despesas · Orçamento · Próximos · Ajustes.
+
+## Stack
+
+| Camada | Escolha |
+|---|---|
+| Linguagem | TypeScript (strict) em todo o projeto |
+| Monorepo | pnpm workspaces |
+| Back-end | Node + **NestJS** |
+| ORM | **TypeORM** |
+| Banco | **PostgreSQL** |
+| Front-end | **React + Vite**, PWA |
+| Dados no front | **TanStack Query** |
+| Rotas no front | **React Router** |
+| Estilo | **Tailwind**, com os tokens do design no config |
+| Classificação | **Claude Agent SDK (TypeScript)**, modelo Haiku, usando o login do Claude já existente no homelab (sem chave de API) |
+| Agendamento | `@nestjs/schedule` (cron diário; horário configurável na tela de Ajustes) |
+| Testes | **Jest** na API e em `packages/shared`, **Vitest** na web, Testing Library no front, **Testcontainers** (Postgres) nos testes de integração |
+| Lint e formatação | **ESLint + Prettier** |
+| Migrações | Geradas pelo TypeORM a partir das entidades (`migration:generate`) e **revisadas à mão** antes do commit |
+| Deploy | **Docker Compose** no homelab |
+| Versões | Node **22.15.0** e pnpm **10.34.5** fixados em `.tool-versions` (asdf) |
+| Integração bancária | SDK oficial **`pluggy-sdk`**, isolado em `features/sync/infrastructure` |
+| Datas e fuso | **`date-fns` + `@date-fns/tz`** |
+| Validação de entrada (API) | **`class-validator` + `class-transformer`** com `ValidationPipe` |
+| Servir a web | **`@nestjs/serve-static`**; todas as rotas da API sob o prefixo **`/api`** |
+| PWA | **`vite-plugin-pwa`** (manifest + service worker) |
+| Idioma | **Código em inglês** (variáveis, funções, classes, tabelas, colunas, rotas da API **e rotas do front**). **Interface em português (pt-BR)** |
+
+## Estrutura do monorepo
+
+```
+nestly/
+├─ apps/
+│  ├─ api/            # NestJS
+│  └─ web/            # React + Vite (PWA)
+├─ packages/
+│  └─ shared/         # tipos e contratos compartilhados (DTOs de resposta, enums, YearMonth, formatação de dinheiro)
+├─ docker-compose.yml
+├─ pnpm-workspace.yaml
+└─ CLAUDE.md
+```
+
+## Arquitetura do back-end (apps/api)
+
+**Organização por feature, com camadas dentro de cada feature.** Cada feature é um módulo Nest.
+
+```
+apps/api/src/
+├─ features/
+│  ├─ transactions/        # compras vindas da Pluggy
+│  ├─ categories/
+│  ├─ classification/      # regras aprendidas + Claude Haiku
+│  ├─ budget/
+│  ├─ recurring/           # recorrentes, versões de valor, lançamentos mensais
+│  ├─ forecast/            # próximos meses
+│  ├─ sync/                # integração Pluggy + cron
+│  ├─ summary/             # resumo do dia (tela Hoje, Telegram)
+│  └─ settings/
+├─ shared/
+│  ├─ domain/              # Money, erros de domínio (YearMonth vem de packages/shared)
+│  └─ infrastructure/      # config, conexão TypeORM, clock
+└─ main.ts
+```
+
+Dentro de cada feature:
+
+```
+features/recurring/
+├─ domain/                 # entidades e regras puras (sem Nest, sem TypeORM)
+│  ├─ recurring-expense.ts
+│  ├─ recurring-value-version.ts
+│  └─ monthly-entry.ts
+├─ application/            # casos de uso + portas (interfaces)
+│  ├─ create-recurring-expense.use-case.ts
+│  ├─ adjust-recurring-value.use-case.ts
+│  ├─ settle-monthly-entry.use-case.ts
+│  └─ ports/
+│     └─ recurring-expense.repository.ts   # interface
+├─ infrastructure/         # implementações das portas
+│  ├─ typeorm/
+│  │  ├─ recurring-expense.orm-entity.ts
+│  │  ├─ recurring-expense.mapper.ts
+│  │  └─ typeorm-recurring-expense.repository.ts
+├─ presentation/           # HTTP
+│  ├─ recurring.controller.ts
+│  └─ dto/
+└─ recurring.module.ts
+```
+
+### Regra de dependência
+
+`presentation → application → domain` e `infrastructure → application/domain`.
+
+- **domain** não importa nada de Nest, TypeORM, HTTP ou SDKs. É TypeScript puro e 100% testável em unidade.
+- **application** depende só do domain e de **interfaces** (portas). Nunca de implementações.
+- **infrastructure** implementa as portas (TypeORM, Pluggy, Claude Agent SDK, Telegram).
+- **presentation** só traduz HTTP ↔ caso de uso. Controller não tem regra de negócio.
+- Entidade do TypeORM (`*.orm-entity.ts`) **não é** a entidade de domínio. Converta com um mapper.
+- Portas são injetadas por token no módulo Nest (`{ provide: RECURRING_EXPENSE_REPOSITORY, useClass: TypeormRecurringExpenseRepository }`).
+- Uma feature não acessa o repositório de outra: usa o caso de uso / porta pública exportada pelo módulo dela.
+
+## Arquitetura do front-end (apps/web)
+
+Também **por feature**:
+
+```
+apps/web/src/
+├─ features/
+│  ├─ summary/
+│  │  ├─ api/          # funções que chamam a API (fetch tipado)
+│  │  ├─ hooks/        # hooks do TanStack Query (useTodaySummary...)
+│  │  ├─ components/   # componentes da feature
+│  │  └─ pages/        # página ligada à rota
+│  ├─ transactions/
+│  ├─ budget/
+│  ├─ forecast/
+│  ├─ recurring/
+│  ├─ categories/
+│  └─ settings/
+├─ shared/
+│  ├─ ui/              # componentes visuais reutilizáveis (Card, Chip, ProgressBar, BottomSheet, BottomNav...)
+│  ├─ lib/             # formatação de dinheiro/data, cliente http
+│  └─ styles/
+├─ app/                # router, providers (QueryClient), layout
+└─ main.tsx
+```
+
+- Página = composição. Lógica de dados fica em hooks; formatação em `shared/lib`; componentes de UI não fazem fetch.
+- Modais "de baixo pra cima" usam um único componente `BottomSheet` em `shared/ui`.
+- Textos da interface em pt-BR; valores formatados com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`.
+
+### Tokens do design (Tailwind)
+
+| Token | Valor |
+|---|---|
+| ground (fundo) | `#F5F6F3` |
+| surface (cards) | `#FFFFFF` |
+| border | `#E3E6E0` |
+| divider | `#EEF0EC` |
+| ink (texto) | `#17211C` |
+| muted (texto secundário) | `#5E6863` |
+| primary | `#0F5E54` |
+| primary-soft | `#E2EFEC` |
+| warning (perto do limite) | `#D9772B` |
+| danger (estourou / revisar) | `#9A3412` |
+| danger-soft | `#FBEADF` |
+| success | `#1B6B47` / soft `#E1F1E8` |
+| Fonte do texto | Inter |
+| Fonte de títulos e números | Space Grotesk (números com `tabular-nums`) |
+| Raio | cards 16px, chips 17px, sheets 24px no topo |
+
+Alvos de toque com no mínimo 44px.
+
+## Regras de domínio
+
+### Dinheiro
+- **Sempre inteiro em centavos** (`R$ 22,50` = `2250`). Nunca `float` para dinheiro.
+- Value object `Money` em `shared/domain` (soma, subtração, comparação, formatação delegada).
+- No Postgres: `integer`/`bigint` em colunas `*_cents`.
+
+### Datas e meses
+- Fuso: `America/Sao_Paulo`.
+- Mês de referência como value object `YearMonth` (`"2026-12"`), com **uma única implementação em `packages/shared`** (TS puro), usada pelo domínio da API e pela web.
+- Use um `Clock` injetado (porta) para "hoje"; nunca `new Date()` direto em domínio ou caso de uso, para os testes serem determinísticos.
+
+### Compras (transactions)
+- Origem: Pluggy. A chave de idempotência é o **id da transação na Pluggy** — sincronizar duas vezes nunca duplica.
+- Campos: valor, data, descrição/estabelecimento, conta/cartão (Nubank ou Mercado Pago), parcela (n de N, quando houver), categoria, status da classificação (`auto`, `needs_review`, `manual`).
+
+### Categorias
+- Seed inicial (idempotente) na primeira execução: Mercado, Restaurantes, Transporte, Moradia, Contas da casa, Saúde, Lazer, Compras, Assinaturas, Educação, Outros. Editáveis depois em Ajustes › Categorias.
+
+### Classificação
+1. Se existe **regra aprendida** para o estabelecimento → usa a categoria da regra.
+2. Senão → pede ao **Claude Haiku** (via Claude Agent SDK) escolher entre as categorias existentes, retornando categoria + confiança.
+3. Confiança **abaixo de 80%** → status `needs_review` (aparece em "Revisar" na tela de Despesas).
+4. Quando o usuário corrige e marca "usar sempre", cria/atualiza a regra do estabelecimento.
+- A classificação fica atrás de uma porta (`TransactionClassifier`), para trocar a implementação e testar com fake.
+
+### Recorrentes (versionadas — lançamentos antigos nunca mudam)
+- `recurring_expense`: nome, tipo (`fixed` | `estimated`), categoria, dia de vencimento, mês de início, mês de fim (opcional).
+- `recurring_value_version`: recorrente, valor, `effective_from` (YearMonth). **Reajuste = nova versão**, nunca editar a anterior.
+- `monthly_entry`: recorrente, mês, `expected_cents` (copiado na geração), `actual_cents` (opcional), status.
+- Cada mês gera seu próprio lançamento com o valor **copiado** da versão vigente naquele mês. Meses já gerados não mudam quando entra um reajuste.
+- **Estimada**: o valor esperado é a média dos `actual_cents` dos últimos meses. O usuário acerta o valor real **na tela Despesas › Contas do mês**, e isso altera **só o lançamento daquele mês**.
+- A média usa os **últimos 6 meses** com valor real.
+
+### Faturas de cartão e parcelas (modelo aprovado)
+
+Como a Pluggy entrega os dados:
+- Compra recente vem `PENDING` e **sem `billId`**; depois que a fatura vence vem `POSTED` **com `billId`**.
+- A fatura (`/bills`) traz `dueDate`, `totalAmount`, `minimumPaymentAmount`, `financeCharges` e `payments`.
+- Cada parcela é uma transação própria (`creditCardMetadata.installmentNumber` / `totalInstallments`). Na maioria dos bancos as parcelas futuras só aparecem mês a mês.
+- Não existe id que agrupe as parcelas de uma mesma compra.
+- Uma transação que some por 1–3 dias volta com **outro id**.
+- Encargos (juros, IOF) também aparecem como transações: **nunca** criar lançamentos a partir de `financeCharges`.
+
+Modelo:
+- `card_bill`: cartão, mês de referência, vencimento, `total_cents`, status (`open` | `closed` | `paid`), id da Pluggy quando existir. A fatura aberta é criada pelo app e confirmada quando a Pluggy entrega a fatura.
+- Compra **sem `billId`** entra na fatura aberta pela data da compra e pelo dia de fechamento do cartão; quando o `billId` chega, é religada à fatura real.
+- `installment_plan`: agrupa as parcelas de uma compra (estabelecimento + total de parcelas + valor) e **projeta as parcelas futuras** para Próximos meses. Quando a parcela real chega, ela substitui a projeção daquele mês.
+- Deduplicação: primeiro pelo id da Pluggy; se não achar, por impressão digital (cartão, data, valor, descrição, nº da parcela).
+- Dia de fechamento e vencimento do cartão: usar o que a Pluggy fornecer; se não fornecer, cadastro manual em Ajustes.
+- **Validar em produção** (o Hitalo vai testar com a conta real): se Nubank e Mercado Pago retornam `/bills` pelo Meu Pluggy e se a Pluggy fornece fechamento e vencimento. Se algo não bater, avise e pergunte antes de mudar o modelo.
+
+### Orçamento
+- Limite mensal por categoria. Gasto = compras + lançamentos de recorrentes da categoria no mês.
+- Estados: normal, **perto do limite (a partir de 80%)**, estourou (acima de 100%).
+
+### Próximos meses (forecast)
+- Para cada mês futuro: faturas dos cartões (com parcelas já contratadas) + recorrentes fixas (versão vigente) + estimadas (média).
+
+### Sync
+- Cron diário + endpoint para sincronização manual.
+- O horário do cron é **configurável pelo usuário na tela de Ajustes** (salvo no banco, não em variável de ambiente), com padrão **07:00**. O agendamento é recriado quando o horário muda. O campo fica em **Ajustes › Conexões · Meu Pluggy** ("Buscar dados todo dia às"), com a próxima busca mostrada embaixo.
+- Registra a última sincronização por conexão (para a tela de Ajustes).
+- Credenciais da Pluggy só em variáveis de ambiente.
+
+### Resumo diário
+- Um caso de uso gera o resumo do dia (gasto do dia, total do mês × orçamento, categorias perto do limite, compras do dia).
+- O resumo serve a tela Hoje agora; o envio ao Telegram é tarefa futura e deve reaproveitar o mesmo caso de uso com outro presenter.
+
+## SOLID — como aplicar aqui
+
+- **S (responsabilidade única):** um caso de uso por arquivo e por classe (`AdjustRecurringValueUseCase`). Controller só traduz HTTP; repositório só persiste; mapper só converte.
+- **O (aberto/fechado):** novas fontes de dados ou novos destinos de resumo entram como novas implementações de uma porta, sem mexer nos casos de uso.
+- **L (substituição de Liskov):** qualquer implementação de uma porta (TypeORM, in-memory de teste) precisa respeitar o mesmo contrato; os testes de contrato rodam contra todas.
+- **I (segregação de interfaces):** portas pequenas e específicas (`TransactionReader`, `TransactionWriter`), não um repositório gigante.
+- **D (inversão de dependência):** casos de uso dependem de interfaces; o módulo Nest liga a implementação concreta.
+
+## Código limpo — regras obrigatórias
+
+- **Uma função = uma responsabilidade.** Se dá pra descrever o que ela faz usando "e", divida em funções novas.
+- Prefira **criar uma função nova com nome claro** a adicionar um bloco a uma função existente.
+- Funções curtas. Se uma função passou de ~20 linhas, provavelmente faz mais de uma coisa.
+- Nomes que revelam intenção (`calculateEstimatedAverage`, não `calc`). Sem abreviações obscuras.
+- Sem parâmetro booleano que muda o comportamento da função: crie duas funções.
+- No máximo 3 parâmetros; acima disso, use um objeto tipado.
+- Retorno antecipado (guard clauses) em vez de `if` aninhado.
+- Sem números ou strings mágicas: constantes nomeadas.
+- Sem `any`. TypeScript em modo `strict`.
+- Comentário explica **por quê**, nunca **o quê**. Se precisa explicar o quê, renomeie ou extraia uma função.
+- Erros de domínio como classes próprias (`RecurringExpenseNotFoundError`), traduzidos para HTTP na camada de apresentação.
+- Sem código morto, sem `console.log` esquecido.
+
+## Testes (TDD)
+
+- **Domínio:** testes de unidade puros, sem banco e sem Nest. Toda regra de dinheiro, média, versão de valor e orçamento tem teste.
+- **Casos de uso:** testes de unidade com portas falsas (in-memory) e `Clock` falso.
+- **Infraestrutura:** testes de integração dos repositórios contra um Postgres real via Testcontainers; clientes externos (Pluggy, Claude, Telegram) testados com respostas gravadas/fakes.
+- **Front:** hooks e componentes com Testing Library; páginas testadas pelo comportamento visível (o que o usuário vê e clica).
+- Nome do teste descreve o comportamento: `it('keeps past monthly entries unchanged when the rent is adjusted')`.
+
+## Variáveis de ambiente (nunca commitar valores)
+
+```
+DATABASE_URL=
+PLUGGY_CLIENT_ID=
+PLUGGY_CLIENT_SECRET=
+PLUGGY_ITEM_ID=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+TZ=America/Sao_Paulo
+```
+
+Mantenha um `.env.example` com as chaves vazias. `.env` no `.gitignore`.
+
+## Deploy
+
+Docker Compose no homelab com **dois serviços: Postgres e API**. A API (NestJS) **serve o build estático da web** na mesma origem (sem CORS). Acesso só pela VPN.
+
+## Ordem das entregas (fatias verticais, uma por vez)
+
+0. Base do monorepo · 1. Categorias · 2. Sync + Compras · 3. Classificação · 4. Recorrentes · 5. Orçamento · 6. Hoje · 7. Faturas e parcelas · 8. Próximos meses · 9. Deploy.
+
+## Ambiente local
+
+No PATH desta máquina, o `bin` do Node 24 vem antes dos shims do asdf. Rode os comandos com `export PATH="$HOME/.asdf/shims:$PATH"` para usar as versões do `.tool-versions`.
+
+## Tarefas futuras (não implementar agora)
+
+- Design e formato da mensagem diária do Telegram.
