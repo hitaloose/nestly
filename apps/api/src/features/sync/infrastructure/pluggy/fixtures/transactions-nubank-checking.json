@@ -1,0 +1,30 @@
+[
+  {
+    "id": "tx-pix-joao",
+    "accountId": "nubank-checking",
+    "date": "2026-12-17T13:10:00.000Z",
+    "description": "Pix enviado Joao Silva",
+    "descriptionRaw": null,
+    "type": "DEBIT",
+    "amount": -22.5,
+    "amountInAccountCurrency": null,
+    "balance": 1250.4,
+    "currencyCode": "BRL",
+    "category": "Transfer - PIX",
+    "status": "POSTED",
+    "paymentData": {
+      "payer": { "documentNumber": { "type": "CPF", "value": "123.456.789-00" } },
+      "receiver": {
+        "name": "Joao Silva",
+        "documentNumber": { "type": "CPF", "value": "987.654.321-00" }
+      }
+    },
+    "creditCardMetadata": null,
+    "categoryId": null,
+    "operationType": "PIX",
+    "operationTypeAdditionalInfo": null,
+    "providerId": null,
+    "createdAt": "2026-12-17T14:00:00.000Z",
+    "updatedAt": "2026-12-17T14:00:00.000Z"
+  }
+]
