@@ -1,0 +1,112 @@
+import { YearMonth } from '@nestly/shared';
+import { FakeClock } from '../../../shared/testing/fake-clock';
+import { AccountUpserter } from '../../transactions/application/account-upserter';
+import { ImportTransactionsUseCase } from '../../transactions/application/import-transactions.use-case';
+import { InMemoryAccountRepository } from '../../transactions/testing/in-memory-account.repository';
+import { InMemoryTransactionRepository } from '../../transactions/testing/in-memory-transaction.repository';
+import { SyncAlreadyRunningError } from '../domain/sync-errors';
+import { mercadoPagoItem, nubankItem } from '../testing/bank-fixtures';
+import { FakeBankDataSource } from '../testing/fake-bank-data-source';
+import { InMemoryConnectionRepository } from '../testing/in-memory-connection.repository';
+import { ConnectionRecorder } from './connection-recorder';
+import { ItemSynchronizer } from './item-synchronizer';
+import { SyncConnectionsUseCase } from './sync-connections.use-case';
+
+const NOW = new Date('2026-12-18T10:00:00.000Z');
+
+describe('SyncConnectionsUseCase', () => {
+  let bank: FakeBankDataSource;
+  let transactions: InMemoryTransactionRepository;
+  let connections: InMemoryConnectionRepository;
+  let clock: FakeClock;
+  let syncConnections: SyncConnectionsUseCase;
+
+  beforeEach(() => {
+    bank = new FakeBankDataSource();
+    bank.addItem(nubankItem());
+    bank.addItem(mercadoPagoItem());
+    const accounts = new InMemoryAccountRepository();
+    transactions = new InMemoryTransactionRepository();
+    connections = new InMemoryConnectionRepository();
+    clock = new FakeClock(NOW);
+    const importTransactions = new ImportTransactionsUseCase(
+      new AccountUpserter(accounts, accounts),
+      transactions,
+      transactions,
+    );
+    syncConnections = new SyncConnectionsUseCase(
+      { itemIds: ['item-nubank', 'item-mercado-pago'] },
+      new ItemSynchronizer(bank, importTransactions, clock),
+      new ConnectionRecorder(connections, connections),
+    );
+  });
+
+  async function importedIds(): Promise<string[]> {
+    const december = await transactions.findByMonth(YearMonth.parse('2026-12'));
+    return december.map((transaction) => transaction.pluggyTransactionId).sort();
+  }
+
+  it('imports only the purchases of every configured item', async () => {
+    const result = await syncConnections.execute();
+
+    expect(result).toEqual({ created: 2, updated: 0, syncedAt: NOW });
+    expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
+  });
+
+  it('stores checking debits as positive amounts', async () => {
+    await syncConnections.execute();
+
+    const [shell] = await transactions.findByPluggyIds(['mp-shell']);
+    expect(shell?.facts.amount.cents).toBe(10000);
+  });
+
+  it('reads the last 90 days of every account', async () => {
+    await syncConnections.execute();
+
+    expect(bank.transactionRequests).toEqual([
+      { pluggyAccountId: 'nubank-card', from: '2026-09-19' },
+      { pluggyAccountId: 'mp-checking', from: '2026-09-19' },
+    ]);
+  });
+
+  it('records each connection with its institution and status', async () => {
+    await syncConnections.execute();
+
+    const nubank = await connections.findByItemId('item-nubank');
+    const mercadoPago = await connections.findByItemId('item-mercado-pago');
+    expect(nubank?.institution).toBe('Nubank');
+    expect(nubank?.lastSyncedAt).toEqual(NOW);
+    expect(mercadoPago?.status).toBe('needs_action');
+  });
+
+  it('never duplicates when synced twice', async () => {
+    await syncConnections.execute();
+    clock.setNow(new Date('2026-12-19T10:00:00.000Z'));
+
+    const result = await syncConnections.execute();
+
+    expect(result.created).toBe(0);
+    expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
+    expect((await connections.findByItemId('item-nubank'))?.lastSyncedAt).toEqual(
+      new Date('2026-12-19T10:00:00.000Z'),
+    );
+  });
+
+  it('refuses to start while another sync is running', async () => {
+    let release: () => void = () => undefined;
+    bank.holdFetchesUntil(new Promise((resolve) => (release = resolve)));
+
+    const first = syncConnections.execute();
+    await expect(syncConnections.execute()).rejects.toThrow(SyncAlreadyRunningError);
+
+    release();
+    await first;
+  });
+
+  it('allows a new sync after a failed one', async () => {
+    bank.failNextFetch(new Error('Pluggy is down'));
+    await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
+
+    await expect(syncConnections.execute()).resolves.toMatchObject({ created: 2 });
+  });
+});
