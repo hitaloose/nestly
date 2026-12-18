@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { createQueryWrapper } from '../test/render-with-providers';
 import { stubFetch } from '../test/stub-fetch';
@@ -42,6 +42,23 @@ describe('routes', () => {
     renderAt('/budget');
 
     expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+  });
+
+  it.each([
+    { path: '/settings/categories', back: '/settings' },
+    { path: '/settings/recurring', back: '/settings' },
+  ])('keeps the back link to Ajustes in the header at $path', ({ path, back }) => {
+    renderAt(path);
+
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', back);
+  });
+
+  it('keeps the bottom navigation outside the scrolling body', () => {
+    renderAt('/settings');
+
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(screen.getByRole('main')).not.toContainElement(nav);
   });
 
   it('shows a not found message for unknown paths', () => {

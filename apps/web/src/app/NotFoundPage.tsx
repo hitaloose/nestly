@@ -1,5 +1,5 @@
-import { PageTitle } from '../shared/ui/PageTitle';
+import { Page } from '../shared/ui/Page';
 
 export function NotFoundPage() {
-  return <PageTitle>Página não encontrada</PageTitle>;
+  return <Page title="Página não encontrada" />;
 }

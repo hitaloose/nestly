@@ -1,5 +1,5 @@
-import { PageTitle } from '../../../shared/ui/PageTitle';
+import { Page } from '../../../shared/ui/Page';
 
 export function BudgetPage() {
-  return <PageTitle>Orçamento</PageTitle>;
+  return <Page title="Orçamento" />;
 }

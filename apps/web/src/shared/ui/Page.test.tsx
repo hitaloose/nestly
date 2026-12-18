@@ -1,0 +1,46 @@
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { Page } from './Page';
+
+function renderPage(backTo?: { to: string; label: string }) {
+  render(
+    <MemoryRouter>
+      <Page title="Categorias" backTo={backTo}>
+        <p>Conteúdo</p>
+      </Page>
+    </MemoryRouter>,
+  );
+}
+
+describe('Page', () => {
+  it('shows the title in a header outside the scrolling body', () => {
+    renderPage();
+
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).getByRole('heading', { level: 1, name: 'Categorias' }),
+    ).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('Conteúdo')).toBeInTheDocument();
+    expect(within(header).queryByText('Conteúdo')).not.toBeInTheDocument();
+  });
+
+  it('keeps the back link in the header', () => {
+    renderPage({ to: '/settings', label: 'Ajustes' });
+
+    const backLink = within(screen.getByRole('banner')).getByRole('link', { name: 'Ajustes' });
+    expect(backLink).toHaveAttribute('href', '/settings');
+  });
+
+  it('has no back link on top-level pages', () => {
+    renderPage();
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('lets only the body scroll', () => {
+    renderPage();
+
+    expect(screen.getByRole('main')).toHaveClass('overflow-y-auto');
+    expect(screen.getByRole('banner')).not.toHaveClass('overflow-y-auto');
+  });
+});

@@ -1,5 +1,5 @@
-import { PageTitle } from '../../../shared/ui/PageTitle';
+import { Page } from '../../../shared/ui/Page';
 
 export function ForecastPage() {
-  return <PageTitle>Próximos meses</PageTitle>;
+  return <Page title="Próximos meses" />;
 }

@@ -1,5 +1,5 @@
-import { PageTitle } from '../../../shared/ui/PageTitle';
+import { Page } from '../../../shared/ui/Page';
 
 export function TodayPage() {
-  return <PageTitle>Hoje</PageTitle>;
+  return <Page title="Hoje" />;
 }

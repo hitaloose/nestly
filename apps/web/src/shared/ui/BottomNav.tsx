@@ -20,7 +20,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 flex justify-around border-t border-border bg-surface px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),12px)]"
+      className="flex flex-none justify-around border-t border-border bg-surface px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),12px)]"
     >
       {NAV_ITEMS.map(({ label, to, Icon }) => (
         <NavLink

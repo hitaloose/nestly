@@ -1,5 +1,5 @@
-import { PageTitle } from '../../../shared/ui/PageTitle';
+import { Page } from '../../../shared/ui/Page';
 
 export function RecurringPage() {
-  return <PageTitle>Recorrentes</PageTitle>;
+  return <Page title="Recorrentes" backTo={{ to: '/settings', label: 'Ajustes' }} />;
 }

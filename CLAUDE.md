@@ -171,6 +171,8 @@ apps/web/src/
 
 - Página = composição. Lógica de dados fica em hooks; formatação em `shared/lib`; componentes de UI não fazem fetch.
 - Modais "de baixo pra cima" usam um único componente `BottomSheet` em `shared/ui`.
+- **Layout mobile first:** o app é uma coluna de celular (`max-w-md`, centralizada em telas largas) com a altura da tela (`h-dvh`). **Cabeçalho e navegação inferior ficam sempre visíveis; só o corpo rola.** O BottomSheet é a única coisa que cobre os dois.
+- Toda página usa o componente **`Page`** de `shared/ui`: `<Page title="Categorias" backTo={{ to: '/settings', label: 'Ajustes' }}>…corpo…</Page>`. Ele desenha o cabeçalho fixo (voltar + título) e o `<main>` com rolagem. Telas de primeiro nível (as da navegação inferior) não têm `backTo`.
 - Textos da interface em pt-BR; valores formatados com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })`.
 
 ### Tokens do design (Tailwind `@theme`)

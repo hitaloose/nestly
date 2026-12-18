@@ -1,12 +1,12 @@
 import type { CategoryResponse } from '@nestly/shared';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { ChevronLeftIcon } from '../../../shared/ui/icons';
-import { PageTitle } from '../../../shared/ui/PageTitle';
+import { Page, type BackLink } from '../../../shared/ui/Page';
 import { CategoryList } from '../components/CategoryList';
 import { EditCategorySheet } from '../components/EditCategorySheet';
 import { NewCategoryForm } from '../components/NewCategoryForm';
 import { useCategories } from '../hooks/useCategories';
+
+const BACK_TO_SETTINGS: BackLink = { to: '/settings', label: 'Ajustes' };
 
 export function CategoriesPage() {
   const { data: categories = [], isPending, isError } = useCategories();
@@ -17,9 +17,7 @@ export function CategoriesPage() {
   const select = (category: CategoryResponse) => setSelectedId(category.id);
 
   return (
-    <>
-      <BackToSettings />
-      <PageTitle>Categorias</PageTitle>
+    <Page title="Categorias" backTo={BACK_TO_SETTINGS}>
       {isPending && <p className="text-sm text-muted">Carregando…</p>}
       {isError && <p className="text-sm text-danger">Não foi possível carregar as categorias.</p>}
       {active.length > 0 && (
@@ -39,18 +37,6 @@ export function CategoriesPage() {
           onClose={() => setSelectedId(null)}
         />
       )}
-    </>
-  );
-}
-
-function BackToSettings() {
-  return (
-    <Link
-      to="/settings"
-      className="-mb-3 flex min-h-8 items-center gap-0.5 self-start text-sm font-semibold text-primary"
-    >
-      <ChevronLeftIcon />
-      Ajustes
-    </Link>
+    </Page>
   );
 }

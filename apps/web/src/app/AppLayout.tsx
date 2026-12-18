@@ -1,13 +1,12 @@
 import { Outlet } from 'react-router';
 import { BottomNav } from '../shared/ui/BottomNav';
 
+// A phone-width column filling the viewport: pages own the header and the scrolling body.
 export function AppLayout() {
   return (
-    <>
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),24px)] pb-28">
-        <Outlet />
-      </main>
+    <div className="mx-auto flex h-dvh max-w-md flex-col bg-ground">
+      <Outlet />
       <BottomNav />
-    </>
+    </div>
   );
 }
