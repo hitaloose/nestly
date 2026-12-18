@@ -68,3 +68,27 @@ export function SlidersIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <IconBase width={16} height={16} strokeWidth={2} {...props}>
+      <path d="M9 6l6 6-6 6" />
+    </IconBase>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <IconBase width={18} height={18} strokeWidth={2} {...props}>
+      <path d="M15 6l-6 6 6 6" />
+    </IconBase>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <IconBase width={20} height={20} strokeWidth={2} {...props}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </IconBase>
+  );
+}
