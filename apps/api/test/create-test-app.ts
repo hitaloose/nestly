@@ -4,6 +4,7 @@ import { configureApp } from '../src/configure-app';
 
 export async function createTestApp(databaseUrl: string): Promise<INestApplication> {
   process.env.DATABASE_URL = databaseUrl;
+  setFakePluggyEnvironment();
   // Imported lazily because ConfigModule validates the environment when AppModule loads.
   const { AppModule } = await import('../src/app.module');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -11,4 +12,11 @@ export async function createTestApp(databaseUrl: string): Promise<INestApplicati
   configureApp(app);
   await app.init();
   return app;
+}
+
+// Real credentials from the root .env must never reach tests; process env wins over the file.
+function setFakePluggyEnvironment(): void {
+  process.env.PLUGGY_CLIENT_ID = 'test-client-id';
+  process.env.PLUGGY_CLIENT_SECRET = 'test-client-secret';
+  process.env.PLUGGY_ITEM_IDS = 'test-item-nubank,test-item-mercado-pago';
 }

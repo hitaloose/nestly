@@ -59,7 +59,7 @@ Navegação inferior: Hoje · Despesas · Orçamento · Próximos · Ajustes.
 | Lint e formatação | **ESLint + Prettier** |
 | Migrações | Geradas pelo TypeORM a partir das entidades (`migration:generate`) e **revisadas à mão** antes do commit |
 | Deploy | **Docker Compose** no homelab |
-| Versões | Node **22.15.0** e pnpm **10.34.5** fixados em `.tool-versions` (asdf) |
+| Versões | Node **22.24.0** e pnpm **10.34.5** fixados em `.tool-versions` (asdf) |
 | Integração bancária | SDK oficial **`pluggy-sdk`**, isolado em `features/sync/infrastructure` |
 | Datas e fuso | **`date-fns` + `@date-fns/tz`** |
 | Validação de entrada (API) | **`class-validator` + `class-transformer`** com `ValidationPipe` |
@@ -317,7 +317,7 @@ Modelo:
 DATABASE_URL=
 PLUGGY_CLIENT_ID=
 PLUGGY_CLIENT_SECRET=
-PLUGGY_ITEM_ID=
+PLUGGY_ITEM_IDS=   # um Item por banco no Meu Pluggy, separados por vírgula
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 TZ=America/Sao_Paulo

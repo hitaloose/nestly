@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.34.5",
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "dev": "docker compose up -d --wait postgres && pnpm build:shared && pnpm --parallel --filter @nestly/api --filter @nestly/web dev",

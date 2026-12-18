@@ -1,34 +1,71 @@
 import { validateEnvironment } from './environment';
 
+const VALID_RAW = {
+  DATABASE_URL: 'postgres://localhost/nestly',
+  PLUGGY_CLIENT_ID: 'client-id',
+  PLUGGY_CLIENT_SECRET: 'client-secret',
+  PLUGGY_ITEM_IDS: 'item-nubank,item-mercado-pago',
+};
+
 describe('validateEnvironment', () => {
   it('accepts an environment with DATABASE_URL', () => {
-    const environment = validateEnvironment({ DATABASE_URL: 'postgres://localhost/nestly' });
+    const environment = validateEnvironment(VALID_RAW);
 
     expect(environment.DATABASE_URL).toBe('postgres://localhost/nestly');
   });
 
   it('defaults the port to 3000', () => {
-    const environment = validateEnvironment({ DATABASE_URL: 'postgres://localhost/nestly' });
+    const environment = validateEnvironment(VALID_RAW);
 
     expect(environment.PORT).toBe(3000);
   });
 
   it('reads the port as a number', () => {
-    const environment = validateEnvironment({
-      DATABASE_URL: 'postgres://localhost/nestly',
-      PORT: '8080',
-    });
+    const environment = validateEnvironment({ ...VALID_RAW, PORT: '8080' });
 
     expect(environment.PORT).toBe(8080);
   });
 
   it('fails when DATABASE_URL is missing', () => {
-    expect(() => validateEnvironment({})).toThrow(/DATABASE_URL/);
+    const raw: Record<string, unknown> = { ...VALID_RAW };
+    delete raw.DATABASE_URL;
+
+    expect(() => validateEnvironment(raw)).toThrow(/DATABASE_URL/);
   });
 
   it('fails when PORT is not a number', () => {
-    expect(() =>
-      validateEnvironment({ DATABASE_URL: 'postgres://localhost/nestly', PORT: 'abc' }),
-    ).toThrow(/PORT/);
+    expect(() => validateEnvironment({ ...VALID_RAW, PORT: 'abc' })).toThrow(/PORT/);
+  });
+
+  it('reads the Pluggy credentials', () => {
+    const environment = validateEnvironment(VALID_RAW);
+
+    expect(environment.PLUGGY_CLIENT_ID).toBe('client-id');
+    expect(environment.PLUGGY_CLIENT_SECRET).toBe('client-secret');
+  });
+
+  it.each(['PLUGGY_CLIENT_ID', 'PLUGGY_CLIENT_SECRET', 'PLUGGY_ITEM_IDS'])(
+    'fails when %s is missing',
+    (key) => {
+      const raw: Record<string, unknown> = { ...VALID_RAW };
+      delete raw[key];
+
+      expect(() => validateEnvironment(raw)).toThrow(new RegExp(key));
+    },
+  );
+
+  it('splits PLUGGY_ITEM_IDS into a trimmed list without empty entries', () => {
+    const environment = validateEnvironment({
+      ...VALID_RAW,
+      PLUGGY_ITEM_IDS: ' item-nubank , item-mercado-pago ,',
+    });
+
+    expect(environment.PLUGGY_ITEM_IDS).toEqual(['item-nubank', 'item-mercado-pago']);
+  });
+
+  it('fails when PLUGGY_ITEM_IDS has no ids', () => {
+    expect(() => validateEnvironment({ ...VALID_RAW, PLUGGY_ITEM_IDS: ' , ' })).toThrow(
+      /PLUGGY_ITEM_IDS/,
+    );
   });
 });
