@@ -218,6 +218,7 @@ Alvos de toque com no mínimo 44px.
 - Os nomes do seed valem sobre os do design (o design mostra Alimentação, Casa e Pets só como exemplo).
 - **Categoria nunca é excluída, só arquivada.** Arquivada some das opções de classificação e de novas recorrentes, mas continua nas compras, lançamentos e orçamentos que já a usam.
 - Cada categoria tem uma **cor** (escolhida no seletor de cor do formulário de criação). O avatar mostra a **inicial do nome** sobre essa cor; a letra não é guardada no banco, é derivada do nome.
+- Cores padrão do seed (texto branco por cima, contraste ≥ 4,5:1; o Hitalo pode trocar depois em produção): Mercado `#2A5F96`, Restaurantes `#A4541A`, Transporte `#5B4B98`, Moradia `#0F5E54`, Contas da casa `#4D6B1F`, Saúde `#B23A48`, Lazer `#B8417A`, Compras `#7A5F17`, Assinaturas `#1F6F8B`, Educação `#6B4E2E`, Outros `#5E6863`.
 
 ### Classificação
 1. Se existe **regra aprendida** para o estabelecimento → usa a categoria da regra.
