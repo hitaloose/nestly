@@ -1,0 +1,36 @@
+import { Money } from '../../../shared/domain/money';
+import { CalendarDate } from './calendar-date';
+import { sumTransactionAmounts } from './sum-transaction-amounts';
+import { Transaction } from './transaction';
+
+function transactionOf(id: string, cents: number): Transaction {
+  return Transaction.create({
+    id,
+    pluggyTransactionId: `pluggy-${id}`,
+    facts: {
+      accountId: 'account-1',
+      description: 'Compra',
+      merchantName: null,
+      amount: Money.fromCents(cents),
+      occurredOn: CalendarDate.parse('2026-12-17'),
+      installment: null,
+      pluggyStatus: 'posted',
+    },
+  });
+}
+
+describe('sumTransactionAmounts', () => {
+  it('is zero without transactions', () => {
+    expect(sumTransactionAmounts([]).cents).toBe(0);
+  });
+
+  it('subtracts refunds from purchases', () => {
+    const total = sumTransactionAmounts([
+      transactionOf('a', 10000),
+      transactionOf('b', 2250),
+      transactionOf('c', -5000),
+    ]);
+
+    expect(total.cents).toBe(7250);
+  });
+});
