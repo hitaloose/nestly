@@ -1,0 +1,48 @@
+import { Money } from '../../../../shared/domain/money';
+import { CalendarDate } from '../../domain/calendar-date';
+import { Installment } from '../../domain/installment';
+import { Transaction } from '../../domain/transaction';
+import { TransactionOrmEntity } from './transaction.orm-entity';
+
+export function toTransaction(entity: TransactionOrmEntity): Transaction {
+  return Transaction.restore({
+    id: entity.id,
+    pluggyTransactionId: entity.pluggyTransactionId,
+    facts: {
+      accountId: entity.accountId,
+      description: entity.description,
+      merchantName: entity.merchantName,
+      amount: Money.fromCents(entity.amountCents),
+      occurredOn: CalendarDate.parse(entity.occurredOn),
+      installment: toInstallment(entity),
+      pluggyStatus: entity.pluggyStatus,
+    },
+    categoryId: entity.categoryId,
+    classificationStatus: entity.classificationStatus,
+  });
+}
+
+export function toTransactionOrmEntity(transaction: Transaction): TransactionOrmEntity {
+  const { facts } = transaction;
+  const entity = new TransactionOrmEntity();
+  entity.id = transaction.id;
+  entity.pluggyTransactionId = transaction.pluggyTransactionId;
+  entity.accountId = facts.accountId;
+  entity.description = facts.description;
+  entity.merchantName = facts.merchantName;
+  entity.amountCents = facts.amount.cents;
+  entity.occurredOn = facts.occurredOn.value;
+  entity.installmentNumber = facts.installment?.number ?? null;
+  entity.totalInstallments = facts.installment?.total ?? null;
+  entity.pluggyStatus = facts.pluggyStatus;
+  entity.categoryId = transaction.categoryId;
+  entity.classificationStatus = transaction.classificationStatus;
+  return entity;
+}
+
+function toInstallment(entity: TransactionOrmEntity): Installment | null {
+  if (entity.installmentNumber === null || entity.totalInstallments === null) {
+    return null;
+  }
+  return Installment.create(entity.installmentNumber, entity.totalInstallments);
+}

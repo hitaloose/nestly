@@ -1,0 +1,70 @@
+import { ClassificationStatus } from '@nestly/shared';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { CategoryOrmEntity } from '../../../categories/infrastructure/typeorm/category.orm-entity';
+import { PluggyTransactionStatus } from '../../domain/transaction';
+import { AccountOrmEntity } from './account.orm-entity';
+
+const STATUS_LENGTH = 20;
+
+@Entity({ name: 'transaction' })
+export class TransactionOrmEntity {
+  @PrimaryColumn('uuid')
+  id: string;
+
+  @Column({ name: 'pluggy_transaction_id', type: 'varchar', unique: true })
+  pluggyTransactionId: string;
+
+  @Column({ name: 'account_id', type: 'uuid' })
+  accountId: string;
+
+  @ManyToOne(() => AccountOrmEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'account_id' })
+  account?: AccountOrmEntity;
+
+  @Column({ type: 'varchar' })
+  description: string;
+
+  @Column({ name: 'merchant_name', type: 'varchar', nullable: true })
+  merchantName: string | null;
+
+  @Column({ name: 'amount_cents', type: 'integer' })
+  amountCents: number;
+
+  @Index()
+  @Column({ name: 'occurred_on', type: 'date' })
+  occurredOn: string;
+
+  @Column({ name: 'installment_number', type: 'integer', nullable: true })
+  installmentNumber: number | null;
+
+  @Column({ name: 'total_installments', type: 'integer', nullable: true })
+  totalInstallments: number | null;
+
+  @Column({ name: 'pluggy_status', type: 'varchar', length: STATUS_LENGTH })
+  pluggyStatus: PluggyTransactionStatus;
+
+  @Column({ name: 'category_id', type: 'uuid', nullable: true })
+  categoryId: string | null;
+
+  @ManyToOne(() => CategoryOrmEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'category_id' })
+  category?: CategoryOrmEntity;
+
+  @Column({ name: 'classification_status', type: 'varchar', length: STATUS_LENGTH })
+  classificationStatus: ClassificationStatus;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}

@@ -1,27 +1,23 @@
-import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { DataSource } from 'typeorm';
-import { buildTypeormOptions } from '../../../../shared/infrastructure/database/typeorm-options';
+import {
+  PostgresTestDatabase,
+  startPostgresTestDatabase,
+} from '../../../../shared/testing/postgres-test-database';
 import { describeCategoryRepositoryContract } from '../../testing/category-repository.contract';
 import { CategoryOrmEntity } from './category.orm-entity';
 import { TypeormCategoryRepository } from './typeorm-category.repository';
 
 describe('TypeormCategoryRepository (integration)', () => {
-  let container: StartedPostgreSqlContainer;
+  let database: PostgresTestDatabase;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer('postgres:17-alpine').start();
-    dataSource = new DataSource({
-      ...buildTypeormOptions(container.getConnectionUri()),
-      entities: [CategoryOrmEntity],
-    });
-    await dataSource.initialize();
-    await dataSource.runMigrations();
+    database = await startPostgresTestDatabase([CategoryOrmEntity]);
+    dataSource = database.dataSource;
   });
 
   afterAll(async () => {
-    await dataSource?.destroy();
-    await container?.stop();
+    await database?.stop();
   });
 
   describeCategoryRepositoryContract(async () => {
