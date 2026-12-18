@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
+import { FakeCategoriesApi } from '../../categories/testing/fake-categories-api';
+import { FakeSyncApi } from '../testing/fake-sync-api';
 import { SettingsPage } from './SettingsPage';
 
 const CATEGORIES = [
@@ -11,7 +13,15 @@ const CATEGORIES = [
 
 describe('SettingsPage', () => {
   beforeEach(() => {
-    stubFetch(() => ({ status: 200, body: CATEGORIES }));
+    const categories = new FakeCategoriesApi(CATEGORIES);
+    const sync = new FakeSyncApi({
+      connections: [],
+      schedule: { time: '07:00', nextRunAt: '2026-12-18T10:00:00.000Z' },
+      syncResult: { created: 0, updated: 0, syncedAt: '2026-12-17T13:00:00.000Z' },
+    });
+    stubFetch((request) =>
+      request.path.startsWith('/api/sync') ? sync.handle(request) : categories.handle(request),
+    );
   });
 
   afterEach(() => {
@@ -39,5 +49,12 @@ describe('SettingsPage', () => {
     renderWithProviders(<SettingsPage />);
 
     expect(screen.getByRole('heading', { name: 'Cadastros' })).toBeInTheDocument();
+  });
+
+  it('shows the Meu Pluggy connections', async () => {
+    renderWithProviders(<SettingsPage />);
+
+    expect(screen.getByRole('heading', { name: 'Conexões · Meu Pluggy' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar agora' })).toBeInTheDocument();
   });
 });

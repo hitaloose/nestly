@@ -1,0 +1,16 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { TRANSACTIONS_QUERY_KEY } from '../../transactions/hooks/transaction-query-keys';
+import { runSync } from '../api/sync-api';
+import { CONNECTIONS_QUERY_KEY } from './sync-query-keys';
+
+export function useRunSync() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: runSync,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CONNECTIONS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY }),
+      ]),
+  });
+}
