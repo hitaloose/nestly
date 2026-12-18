@@ -213,7 +213,13 @@ Alvos de toque com no mínimo 44px.
 
 ### Compras (transactions)
 - Origem: Pluggy. A chave de idempotência é o **id da transação na Pluggy** — sincronizar duas vezes nunca duplica.
-- Campos: valor, data, descrição/estabelecimento, conta/cartão (Nubank ou Mercado Pago), parcela (n de N, quando houver), categoria, status da classificação (`auto`, `needs_review`, `manual`).
+- Campos: valor, data, descrição/estabelecimento, conta/cartão (Nubank ou Mercado Pago), parcela (n de N, quando houver), categoria, status da classificação (`unclassified`, `auto`, `needs_review`, `manual`).
+- Compra nova entra **`unclassified`, sem categoria**; a classificação (fase 3) processa as que estiverem assim. Um sync que traz fatos novos (valor, data, descrição, status da Pluggy, parcela) **nunca** mexe na categoria nem no status de classificação.
+- **O que entra:** compras no cartão (valor positivo), débitos da conta (Pix, boleto, débito, gravados positivos) e **estornos** do cartão (gravados negativos, abatem o gasto). **Fica de fora:** crédito na conta, pagamento de fatura (`operationType` `PAGAMENTO_FATURA` ou categoria "Credit card payment") e transferência para conta do mesmo titular (documento do recebedor = `taxNumber` da conta). Regra pura em `features/sync/domain/importable-amount.ts`.
+- **Data da compra:** `date` da Pluggy convertida para `America/Sao_Paulo` (`occurred_on`, tipo `date`). Compra no exterior usa `amountInAccountCurrency`.
+- **Nome exibido:** `merchant.name` quando houver, senão `description` (os dois são gravados).
+- Parcela "1 de 1" é compra à vista; parcela inconsistente é ignorada em vez de falhar o sync.
+- API: `GET /api/transactions?month=YYYY-MM` (mês **obrigatório**) → `TransactionListResponse`. Tela: mês na URL (`?month=`), chips por banco (filtro no cliente), grupos por dia.
 
 ### Categorias
 - Seed inicial (idempotente) na primeira execução: Mercado, Restaurantes, Transporte, Moradia, Contas da casa, Saúde, Lazer, Compras, Assinaturas, Educação, Outros. Editáveis depois em Ajustes › Categorias.
@@ -274,7 +280,11 @@ Modelo:
 - Cron diário + endpoint para sincronização manual.
 - O horário do cron é **configurável pelo usuário na tela de Ajustes** (salvo no banco, não em variável de ambiente), com padrão **07:00**. O agendamento é recriado quando o horário muda. O campo fica em **Ajustes › Conexões · Meu Pluggy** ("Buscar dados todo dia às"), com a próxima busca mostrada embaixo.
 - Registra a última sincronização por conexão (para a tela de Ajustes).
-- Credenciais da Pluggy só em variáveis de ambiente.
+- Credenciais da Pluggy só em variáveis de ambiente. No Meu Pluggy cada banco é **um Item**: `PLUGGY_ITEM_IDS` lista os ids separados por vírgula; o nome do banco vem de `item.connector.name`.
+- Sem webhooks (acesso só pela VPN): todo sync, inclusive o primeiro, lê os **últimos 90 dias** (`fetchAllTransactions` com `dateFrom`, API por cursor `/v2`) e faz upsert pelo id da Pluggy.
+- `POST /api/sync` **espera terminar** e devolve `{ created, updated, syncedAt }`; um sync em andamento (cron ou manual) faz o outro responder **409** (`SyncAlreadyRunningError`). Falha no cron é só logada.
+- `GET /api/sync/connections` (status `active` | `needs_action` | `outdated`, último sync, vencimento do consentimento) e `GET`/`PUT /api/sync/schedule` `{ time: "HH:mm" }`.
+- **Validar em produção:** se `connector.name` dos Items proxy do Meu Pluggy traz o nome do banco (e não "MeuPluggy"), se as datas convertidas para São Paulo batem com o app do banco, e se pagamento de fatura e transferência própria são reconhecidos. Se não bater, avise e pergunte antes de mudar.
 
 ### Resumo diário
 - Um caso de uso gera o resumo do dia (gasto do dia, total do mês × orçamento, categorias perto do limite, compras do dia).
