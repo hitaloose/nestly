@@ -13,3 +13,9 @@ export class InvalidCalendarDateError extends DomainError {
     super(`Date must be a valid YYYY-MM-DD value, received "${raw}"`);
   }
 }
+
+export class UnknownPluggyAccountError extends DomainError {
+  constructor(pluggyAccountId: string) {
+    super(`Transaction refers to Pluggy account ${pluggyAccountId}, which was not imported`);
+  }
+}

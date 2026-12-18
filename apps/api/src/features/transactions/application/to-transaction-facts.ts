@@ -1,0 +1,28 @@
+import { Money } from '../../../shared/domain/money';
+import { Account } from '../domain/account';
+import { CalendarDate } from '../domain/calendar-date';
+import { Installment } from '../domain/installment';
+import { TransactionFacts } from '../domain/transaction';
+import { UnknownPluggyAccountError } from '../domain/transaction-errors';
+import { IncomingTransaction } from './import-transactions.command';
+
+export function toTransactionFacts(
+  incoming: IncomingTransaction,
+  accountsByPluggyId: ReadonlyMap<string, Account>,
+): TransactionFacts {
+  const account = accountsByPluggyId.get(incoming.pluggyAccountId);
+  if (!account) {
+    throw new UnknownPluggyAccountError(incoming.pluggyAccountId);
+  }
+  return {
+    accountId: account.id,
+    description: incoming.description,
+    merchantName: incoming.merchantName,
+    amount: Money.fromCents(incoming.amountCents),
+    occurredOn: CalendarDate.parse(incoming.occurredOn),
+    installment: incoming.installment
+      ? Installment.create(incoming.installment.number, incoming.installment.total)
+      : null,
+    pluggyStatus: incoming.pluggyStatus,
+  };
+}
