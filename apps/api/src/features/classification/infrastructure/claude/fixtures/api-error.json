@@ -1,0 +1,15 @@
+[
+  {
+    "type": "system",
+    "subtype": "init",
+    "model": "claude-haiku-5-5",
+    "tools": ["StructuredOutput"]
+  },
+  {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "num_turns": 1,
+    "result": "API Error: 529 Overloaded"
+  }
+]

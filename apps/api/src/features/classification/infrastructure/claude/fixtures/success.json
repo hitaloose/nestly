@@ -1,0 +1,31 @@
+[
+  {
+    "type": "system",
+    "subtype": "init",
+    "model": "claude-haiku-5-5",
+    "tools": ["StructuredOutput"]
+  },
+  {
+    "type": "result",
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "result": "",
+    "structured_output": {
+      "classifications": [
+        {
+          "transactionId": "tx-ifood",
+          "categoryId": "restaurants",
+          "alternativeCategoryIds": ["market"],
+          "confidence": 0.94
+        },
+        {
+          "transactionId": "tx-pag",
+          "categoryId": "leisure",
+          "alternativeCategoryIds": ["home", "restaurants"],
+          "confidence": 0.41
+        }
+      ]
+    }
+  }
+]

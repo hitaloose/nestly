@@ -1,0 +1,14 @@
+[
+  {
+    "type": "result",
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "result": "",
+    "structured_output": {
+      "classifications": [
+        { "transactionId": "tx-ifood", "categoryId": "restaurants", "confidence": "high" }
+      ]
+    }
+  }
+]

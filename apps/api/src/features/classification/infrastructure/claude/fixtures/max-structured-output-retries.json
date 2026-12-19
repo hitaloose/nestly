@@ -1,0 +1,15 @@
+[
+  {
+    "type": "system",
+    "subtype": "init",
+    "model": "claude-haiku-5-5",
+    "tools": ["StructuredOutput"]
+  },
+  {
+    "type": "result",
+    "subtype": "error_max_structured_output_retries",
+    "is_error": true,
+    "num_turns": 3,
+    "errors": ["Structured output did not match the schema"]
+  }
+]
