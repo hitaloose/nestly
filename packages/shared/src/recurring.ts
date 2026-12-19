@@ -1,0 +1,96 @@
+export const RECURRING_NAME_MAX_LENGTH = 40;
+export const FIRST_DUE_DAY = 1;
+export const LAST_DUE_DAY = 31;
+/** Estimated recurring expenses average the actual amounts of up to this many settled months. */
+export const ESTIMATED_AVERAGE_MONTHS = 6;
+
+export type RecurringKind = 'fixed' | 'estimated';
+
+export type MonthlyEntryStatus = 'open' | 'settled';
+
+export interface RecurringCategoryResponse {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface RecurringValueVersionResponse {
+  /** YYYY-MM */
+  effectiveFrom: string;
+  /** YYYY-MM of the last month this value applies to; null for the latest version. */
+  effectiveUntil: string | null;
+  amountCents: number;
+}
+
+export interface RecurringSettlementResponse {
+  /** YYYY-MM */
+  month: string;
+  actualCents: number;
+}
+
+export interface RecurringExpenseResponse {
+  id: string;
+  name: string;
+  kind: RecurringKind;
+  category: RecurringCategoryResponse;
+  dueDay: number;
+  /** YYYY-MM */
+  startMonth: string;
+  /** YYYY-MM of the last month with an entry; null when it has no end. */
+  endMonth: string | null;
+  /** Fixed: the value in force this month. Estimated: the average expected this month. */
+  currentAmountCents: number;
+  /** Oldest first. An estimated expense has a single version: its initial average. */
+  valueVersions: RecurringValueVersionResponse[];
+  /** The latest settled months (up to 3), oldest first. */
+  recentSettlements: RecurringSettlementResponse[];
+}
+
+export interface CreateRecurringExpenseRequest {
+  name: string;
+  kind: RecurringKind;
+  categoryId: string;
+  dueDay: number;
+  startMonth: string;
+  endMonth?: string | null;
+  amountCents: number;
+}
+
+export interface UpdateRecurringExpenseRequest {
+  name?: string;
+  categoryId?: string;
+  dueDay?: number;
+}
+
+export interface AdjustRecurringValueRequest {
+  amountCents: number;
+  effectiveFrom: string;
+}
+
+export interface MonthlyEntryResponse {
+  /** null for a projected entry of a future month, which is not stored yet. */
+  id: string | null;
+  recurringExpenseId: string;
+  name: string;
+  kind: RecurringKind;
+  category: RecurringCategoryResponse;
+  /** YYYY-MM-DD */
+  dueDate: string;
+  expectedCents: number;
+  actualCents: number | null;
+  status: MonthlyEntryStatus;
+  projected: boolean;
+}
+
+export interface MonthlyEntryListResponse {
+  month: string;
+  /** Actual amount of settled entries plus the expected amount of open ones. */
+  totalCents: number;
+  openCount: number;
+  entries: MonthlyEntryResponse[];
+}
+
+export interface SettleMonthlyEntryRequest {
+  /** Required for estimated entries; must be left out for fixed ones. */
+  actualCents?: number;
+}

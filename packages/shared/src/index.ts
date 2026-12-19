@@ -23,3 +23,23 @@ export type {
   LearnedMerchantCountResponse,
   LearnedMerchantCountsResponse,
 } from './classification';
+export {
+  ESTIMATED_AVERAGE_MONTHS,
+  FIRST_DUE_DAY,
+  LAST_DUE_DAY,
+  RECURRING_NAME_MAX_LENGTH,
+} from './recurring';
+export type {
+  AdjustRecurringValueRequest,
+  CreateRecurringExpenseRequest,
+  MonthlyEntryListResponse,
+  MonthlyEntryResponse,
+  MonthlyEntryStatus,
+  RecurringCategoryResponse,
+  RecurringExpenseResponse,
+  RecurringKind,
+  RecurringSettlementResponse,
+  RecurringValueVersionResponse,
+  SettleMonthlyEntryRequest,
+  UpdateRecurringExpenseRequest,
+} from './recurring';
