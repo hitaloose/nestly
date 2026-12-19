@@ -1,4 +1,4 @@
-import { DomainError } from '../../../shared/domain/domain-error';
+import { DomainError, NotFoundError } from '../../../shared/domain/domain-error';
 
 export class InvalidInstallmentError extends DomainError {
   constructor(number: number, total: number) {
@@ -17,5 +17,11 @@ export class InvalidCalendarDateError extends DomainError {
 export class UnknownPluggyAccountError extends DomainError {
   constructor(pluggyAccountId: string) {
     super(`Transaction refers to Pluggy account ${pluggyAccountId}, which was not imported`);
+  }
+}
+
+export class TransactionNotFoundError extends NotFoundError {
+  constructor(id: string) {
+    super(`Transaction ${id} was not found`);
   }
 }
