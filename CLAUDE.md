@@ -242,6 +242,16 @@ Alvos de toque com no mínimo 44px.
 3. Confiança **abaixo de 80%** → status `needs_review` (aparece em "Revisar" na tela de Despesas).
 4. Quando o usuário corrige e marca "usar sempre", cria/atualiza a regra do estabelecimento.
 - A classificação fica atrás de uma porta (`TransactionClassifier`), para trocar a implementação e testar com fake.
+- **Quando roda:** em segundo plano depois de cada sync com sucesso (manual ou cron, pela porta `SyncCompletedListener` do sync, implementada em `classification/infrastructure/sync`) e pelo botão **"Classificar agora"** em Ajustes › Conexões. Uma trava impede duas execuções juntas (`ClassificationAlreadyRunningError` → 409). Só processa compras `unclassified`.
+- **Chave da loja** (`merchant_key`, função `toMerchantKey` em `shared/domain`): nome exibido sem diferença de maiúsculas e acentos, espaços repetidos colapsados e pontuação/espaços aparados nas pontas; **os números ficam**. Tabela `merchant_rule` (`merchant_key` único → `category_id`).
+- Regra que aponta para categoria **arquivada é ignorada** (a compra vai para o Haiku); volta a valer se a categoria for reativada. Compra classificada por regra fica `auto`.
+- **Haiku:** lotes de até **20** compras por chamada (`CLASSIFICATION_BATCH_SIZE`). Lote que falha fica `unclassified` para a próxima execução. Devolve categoria + até 2 alternativas + confiança (0–1), por saída estruturada (JSON schema). Modelo `claude-haiku-5-5`, sem ferramentas, sem carregar settings/CLAUDE.md, com o login do Claude da máquina. Sugestão com categoria fora das ativas é descartada. Os testes nunca chamam o Claude (o `createTestApp` troca o classificador por um fake).
+- **Revisão:** confiança abaixo de 0,8 → `needs_review` com o palpite em `category_id` (já conta no orçamento) e as sugestões em `suggested_category_ids` (palpite + alternativas). Na tela: chip **"Revisar · N"** (só quando N > 0), avatar "?", subtítulo "Sem certeza da categoria", chips com as sugestões + "Outra…" e "Usar sempre" **marcado**.
+- **Correção manual:** tocar em qualquer compra abre um BottomSheet com as categorias ativas; a compra vira `manual` e "Usar sempre" vem **desmarcado**. Categoria arquivada → `InactiveCategoryError` (422).
+- Criar/atualizar uma regra **reclassifica na hora** as compras da loja que estejam `unclassified`, `needs_review` ou `auto`; **nunca mexe nas `manual`**.
+- A linha da categoria mostra **"N lojas aprendidas"**. Não há tela de gerenciar regras por enquanto.
+- API: `POST /api/classification/run` (espera terminar, devolve `{ classified, needsReview, failed }`; `classified` não inclui as que foram para revisão), `POST /api/transactions/:id/category` `{ categoryId, rememberMerchant }` → 204 (controller na feature classification) e `GET /api/classification/learned-merchants` → `[{ categoryId, count }]`.
+- **Validar em produção:** a qualidade da classificação com as lojas reais de Nubank e Mercado Pago e se o limite de 0,8 deixa poucas compras em revisão.
 
 ### Recorrentes (versionadas — lançamentos antigos nunca mudam)
 - `recurring_expense`: nome, tipo (`fixed` | `estimated`), categoria, dia de vencimento, mês de início, mês de fim (opcional).
