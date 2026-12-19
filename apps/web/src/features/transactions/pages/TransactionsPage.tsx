@@ -1,6 +1,7 @@
 import type { TransactionResponse } from '@nestly/shared';
 import { useState } from 'react';
 import { Page } from '../../../shared/ui/Page';
+import { useMonthlyEntries } from '../../recurring/hooks/useMonthlyEntries';
 import { ExpensesNav } from '../../../shared/ui/ExpensesNav';
 import { MonthSummary } from '../components/MonthSummary';
 import { MonthSwitcher } from '../../../shared/ui/MonthSwitcher';
@@ -20,6 +21,7 @@ import {
 export function TransactionsPage() {
   const [month, selectMonth] = useSelectedMonth();
   const { data, isPending, isError } = useMonthTransactions(month);
+  const { data: bills } = useMonthlyEntries(month);
   const [filter, setFilter] = useState<TransactionFilter>(ALL_TRANSACTIONS);
   const all = data?.transactions ?? [];
   const visible = filterTransactions(all, filter);
@@ -27,7 +29,7 @@ export function TransactionsPage() {
   return (
     <Page title="Despesas" headerAside={<MonthSwitcher month={month} onChange={selectMonth} />}>
       <MonthSummary totalCents={sumAmounts(visible)} count={visible.length} />
-      <ExpensesNav />
+      <ExpensesNav hasBillsToSettle={(bills?.openCount ?? 0) > 0} />
       <TransactionFilterChips
         institutions={institutionsOf(all)}
         reviewCount={countNeedingReview(all)}

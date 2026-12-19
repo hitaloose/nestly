@@ -1,0 +1,208 @@
+import type { MonthlyEntryResponse } from '@nestly/shared';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { createTestQueryClient } from '../../../test/render-with-providers';
+import { stubFetch } from '../../../test/stub-fetch';
+import { FakeRecurringApi } from '../testing/fake-recurring-api';
+import { aMonthlyEntry } from '../testing/recurring-builders';
+import { MonthlyBillsPage } from './MonthlyBillsPage';
+
+// 19 dez 2026 in São Paulo.
+const NOW = new Date('2026-12-19T12:00:00.000Z');
+
+const RENT = aMonthlyEntry({ actualCents: 180000, status: 'settled' });
+const INTERNET = aMonthlyEntry({
+  id: 'internet-2026-12',
+  recurringExpenseId: 'internet',
+  name: 'Internet',
+  dueDate: '2026-12-15',
+  expectedCents: 15000,
+});
+const WATER = aMonthlyEntry({
+  id: 'water-2026-12',
+  recurringExpenseId: 'water',
+  name: 'Água',
+  kind: 'estimated',
+  dueDate: '2026-12-22',
+  expectedCents: 9500,
+  actualCents: 10230,
+  status: 'settled',
+});
+const ENERGY = aMonthlyEntry({
+  id: 'energy-2026-12',
+  recurringExpenseId: 'energy',
+  name: 'Energia',
+  kind: 'estimated',
+  dueDate: '2026-12-20',
+  expectedCents: 23000,
+});
+const PROJECTED_RENT = aMonthlyEntry({
+  id: null,
+  dueDate: '2027-02-05',
+  expectedCents: 195000,
+  projected: true,
+});
+
+function renderPage(
+  entriesByMonth: Record<string, MonthlyEntryResponse[]> = {
+    '2026-12': [RENT, INTERNET, ENERGY, WATER],
+  },
+  path = '/transactions/bills',
+) {
+  const api = new FakeRecurringApi([], entriesByMonth);
+  stubFetch(api.handle);
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <MonthlyBillsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return api;
+}
+
+function paragraphWithText(container: HTMLElement, text: string) {
+  return within(container).getByText(
+    (_, element) => element?.tagName === 'P' && element.textContent?.replace(/\s+/g, ' ') === text,
+  );
+}
+
+const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+describe('MonthlyBillsPage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('sums the month and counts the bills to settle', async () => {
+    renderPage();
+
+    await screen.findByText('Energia');
+    expect(
+      paragraphWithText(document.body, 'R$ 2.282,30 em 4 contas · 2 para acertar'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Contas do mês/ })).toHaveAccessibleName(
+      /Há contas para acertar/,
+    );
+  });
+
+  it('settles an estimated bill with the amount of the bill', async () => {
+    const api = renderPage();
+    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+    const energy = within(toSettle).getByRole('listitem', { name: 'Energia' });
+
+    expect(energy).toHaveTextContent('Estimada · vence 20/12');
+    expect(energy).toHaveTextContent('≈ R$ 230,00');
+    await user().type(within(energy).getByLabelText('Valor da conta de dezembro'), '251,30');
+    await user().click(within(energy).getByRole('button', { name: 'Acertar' }));
+
+    expect(api.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/monthly-entries/energy-2026-12/settle',
+      body: { actualCents: 25130 },
+    });
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+    expect(await within(settled).findByRole('button', { name: /Energia/ })).toBeInTheDocument();
+  });
+
+  it('marks a fixed bill as paid', async () => {
+    const api = renderPage();
+    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+    const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+
+    expect(internet).toHaveTextContent('Fixa · venceu 15/12');
+    await user().click(within(internet).getByRole('button', { name: 'Marcar como pago' }));
+
+    expect(api.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/monthly-entries/internet-2026-12/settle',
+      body: {},
+    });
+  });
+
+  it('lists the settled bills with what was paid', async () => {
+    renderPage();
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+
+    expect(within(settled).getByRole('button', { name: /Aluguel/ })).toHaveTextContent(
+      'Fixa · venceu 05/12',
+    );
+    expect(within(settled).getByRole('button', { name: /Aluguel/ })).toHaveTextContent('Pago');
+    const water = within(settled).getByRole('button', { name: /Água/ });
+    expect(water).toHaveTextContent('Acertada · média era ≈ R$ 95,00');
+    expect(water).toHaveTextContent('R$ 102,30');
+  });
+
+  it('changes the amount of a settled estimated bill or undoes it', async () => {
+    const api = renderPage();
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+
+    await user().click(within(settled).getByRole('button', { name: /Água/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Água · dezembro' });
+    const amount = within(sheet).getByLabelText('Valor da conta');
+    expect(amount).toHaveValue('102,30');
+    await user().clear(amount);
+    await user().type(amount, '99,90');
+    await user().click(within(sheet).getByRole('button', { name: 'Salvar valor' }));
+
+    expect(api.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/monthly-entries/water-2026-12/settle',
+      body: { actualCents: 9990 },
+    });
+
+    await user().click(within(settled).getByRole('button', { name: /Água/ }));
+    await user().click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Desfazer acerto' }),
+    );
+    expect(api.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/monthly-entries/water-2026-12/reopen',
+      body: undefined,
+    });
+  });
+
+  it('undoes the payment of a fixed bill', async () => {
+    const api = renderPage();
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+
+    await user().click(within(settled).getByRole('button', { name: /Aluguel/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Aluguel · dezembro' });
+    expect(within(sheet).queryByLabelText('Valor da conta')).not.toBeInTheDocument();
+    await user().click(within(sheet).getByRole('button', { name: 'Desfazer pagamento' }));
+
+    expect(api.calls).toContainEqual({
+      method: 'POST',
+      path: '/api/monthly-entries/rent-2026-12/reopen',
+      body: undefined,
+    });
+  });
+
+  it('shows a future month as a read-only forecast', async () => {
+    renderPage({ '2027-02': [PROJECTED_RENT] }, '/transactions/bills?month=2027-02');
+
+    const forecast = await screen.findByRole('list', { name: 'Previstas' });
+    expect(within(forecast).getByText('Aluguel')).toBeInTheDocument();
+    expect(within(forecast).getByText('R$ 1.950,00')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Marcar como pago' })).not.toBeInTheDocument();
+    expect(screen.getByText(/ainda podem mudar/)).toBeInTheDocument();
+  });
+
+  it('explains an empty month and links to the recurring expenses', async () => {
+    renderPage({});
+
+    expect(await screen.findByText('Nenhuma conta neste mês.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gerenciar recorrentes ›' })).toHaveAttribute(
+      'href',
+      '/settings/recurring',
+    );
+  });
+});

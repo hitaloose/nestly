@@ -4,7 +4,9 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { createTestQueryClient } from '../../../test/render-with-providers';
-import { stubFetch } from '../../../test/stub-fetch';
+import { stubFetch, type StubHandler } from '../../../test/stub-fetch';
+import { FakeRecurringApi } from '../../recurring/testing/fake-recurring-api';
+import { aMonthlyEntry } from '../../recurring/testing/recurring-builders';
 import { FakeTransactionsApi } from '../testing/fake-transactions-api';
 import { aTransaction } from '../testing/transaction-builders';
 import { TransactionsPage } from './TransactionsPage';
@@ -44,8 +46,14 @@ const NOVEMBER = aTransaction({
 function renderPage(
   transactions: TransactionResponse[] = [IFOOD, SHELL, MAGALU, REFUND, NOVEMBER],
   path = '/transactions',
+  bills = new FakeRecurringApi(),
 ) {
-  stubFetch(new FakeTransactionsApi(transactions).handle);
+  const purchases = new FakeTransactionsApi(transactions);
+  const handle: StubHandler = (request) =>
+    request.path.startsWith('/api/monthly-entries')
+      ? bills.handle(request)
+      : purchases.handle(request);
+  stubFetch(handle);
   render(
     <QueryClientProvider client={createTestQueryClient()}>
       <MemoryRouter initialEntries={[path]}>
@@ -158,5 +166,14 @@ describe('TransactionsPage', () => {
       '/transactions/bills',
     );
     expect(screen.getByRole('link', { name: 'Compras' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks the month bills tab when some bill is still open', async () => {
+    renderPage(undefined, undefined, new FakeRecurringApi([], { '2026-12': [aMonthlyEntry()] }));
+
+    expect(await screen.findByRole('link', { name: /Há contas para acertar/ })).toHaveAttribute(
+      'href',
+      '/transactions/bills',
+    );
   });
 });
