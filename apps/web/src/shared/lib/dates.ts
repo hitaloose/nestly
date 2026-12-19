@@ -27,6 +27,12 @@ const FULL_DATE_IN_APP_ZONE = new Intl.DateTimeFormat(LOCALE, {
 });
 // Calendar dates (YYYY-MM-DD) have no zone; formatting them as UTC keeps the same day.
 const SHORT_MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+const LONG_MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: 'UTC' });
+const DAY_AND_MONTH = new Intl.DateTimeFormat(LOCALE, {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+});
 
 const DAY_NAMES_BY_OFFSET: Record<number, string> = { 0: 'Hoje', [-1]: 'Ontem' };
 const MOMENT_NAMES_BY_OFFSET: Record<number, string> = { 0: 'hoje', 1: 'amanhã', [-1]: 'ontem' };
@@ -49,6 +55,21 @@ export function formatMonthLabel(month: YearMonth): string {
   const firstDay = parseCalendarDate(`${month.toString()}-01`);
   const monthName = shortMonthOf(firstDay);
   return `${monthName.charAt(0).toLocaleUpperCase(LOCALE)}${monthName.slice(1)} ${month.year}`;
+}
+
+/** The month of the instant in São Paulo. */
+export function currentMonthOf(now: Date): YearMonth {
+  return YearMonth.fromDate(now, APP_TIME_ZONE);
+}
+
+/** "dezembro". */
+export function formatMonthName(month: YearMonth): string {
+  return LONG_MONTH.format(parseCalendarDate(`${month.toString()}-01`));
+}
+
+/** "05/12" for 2026-12-05. */
+export function formatDayAndMonth(calendarDate: string): string {
+  return DAY_AND_MONTH.format(parseCalendarDate(calendarDate));
 }
 
 /** "hoje às 07:02", "amanhã às 07:00", "ontem às 19:30" or "10/12 às 07:00". */

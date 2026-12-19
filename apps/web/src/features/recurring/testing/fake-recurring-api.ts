@@ -1,0 +1,179 @@
+import {
+  YearMonth,
+  type AdjustRecurringValueRequest,
+  type CategoryResponse,
+  type CreateRecurringExpenseRequest,
+  type MonthlyEntryListResponse,
+  type MonthlyEntryResponse,
+  type RecurringExpenseResponse,
+  type SettleMonthlyEntryRequest,
+  type UpdateRecurringExpenseRequest,
+} from '@nestly/shared';
+import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-fetch';
+
+const CATEGORIES_PATH = '/api/categories';
+const RECURRING_PATH = '/api/recurring';
+const RECURRING_ITEM_PATH = /^\/api\/recurring\/([^/]+)(?:\/(value-versions|end))?$/;
+const MONTH_PATH = /^\/api\/monthly-entries\?month=(\d{4}-\d{2})$/;
+const ENTRY_ACTION_PATH = /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen)$/;
+const CURRENT_MONTH = '2026-12';
+
+interface MonthEntry {
+  month: string;
+  entry: MonthlyEntryResponse;
+}
+
+export interface RecordedCall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+// Mirrors the recurring endpoints the screens use; the current month is December 2026.
+export class FakeRecurringApi {
+  readonly calls: RecordedCall[] = [];
+  private readonly expenses: RecurringExpenseResponse[];
+  private readonly entries: MonthEntry[];
+  private nextId = 1;
+
+  constructor(
+    expenses: RecurringExpenseResponse[] = [],
+    entriesByMonth: Record<string, MonthlyEntryResponse[]> = {},
+    private readonly categories: CategoryResponse[] = [],
+  ) {
+    this.expenses = expenses.map((expense) => structuredClone(expense));
+    this.entries = Object.entries(entriesByMonth).flatMap(([month, entries]) =>
+      entries.map((entry) => ({ month, entry: structuredClone(entry) })),
+    );
+  }
+
+  readonly handle: StubHandler = (request) => {
+    if (request.method !== 'GET') {
+      this.calls.push({ method: request.method, path: request.path, body: request.body });
+    }
+    if (request.path === CATEGORIES_PATH) {
+      return { status: 200, body: this.categories };
+    }
+    if (request.path === RECURRING_PATH) {
+      return request.method === 'POST' ? this.create(request) : this.listExpenses();
+    }
+    return this.handleRecurringItem(request) ?? this.handleEntries(request) ?? notFound();
+  };
+
+  private listExpenses(): StubResponse {
+    const sorted = [...this.expenses].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    return { status: 200, body: sorted };
+  }
+
+  private create(request: StubRequest): StubResponse {
+    const input = request.body as CreateRecurringExpenseRequest;
+    const category = this.categories.find((candidate) => candidate.id === input.categoryId);
+    const id = `new-${this.nextId++}`;
+    this.expenses.push({
+      id,
+      name: input.name,
+      kind: input.kind,
+      category: { id: input.categoryId, name: category?.name ?? '', color: category?.color ?? '' },
+      dueDay: input.dueDay,
+      startMonth: input.startMonth,
+      endMonth: input.endMonth ?? null,
+      currentAmountCents: input.amountCents,
+      valueVersions: [
+        { effectiveFrom: input.startMonth, effectiveUntil: null, amountCents: input.amountCents },
+      ],
+      recentSettlements: [],
+    });
+    return { status: 201, body: { id } };
+  }
+
+  private handleRecurringItem(request: StubRequest): StubResponse | null {
+    const [, id, action] = RECURRING_ITEM_PATH.exec(request.path) ?? [];
+    if (!id) {
+      return null;
+    }
+    const expense = this.expenses.find((candidate) => candidate.id === id);
+    if (!expense) {
+      return notFound();
+    }
+    if (action === 'value-versions') {
+      return adjust(expense, request.body as AdjustRecurringValueRequest);
+    }
+    if (action === 'end') {
+      expense.endMonth = CURRENT_MONTH;
+      return noContent();
+    }
+    Object.assign(expense, request.body as UpdateRecurringExpenseRequest);
+    return noContent();
+  }
+
+  private handleEntries(request: StubRequest): StubResponse | null {
+    const [, month] = MONTH_PATH.exec(request.path) ?? [];
+    if (month) {
+      return { status: 200, body: this.listMonth(month) };
+    }
+    const [, id, action] = ENTRY_ACTION_PATH.exec(request.path) ?? [];
+    const entry = this.entries.find((candidate) => id && candidate.entry.id === id)?.entry;
+    if (!entry) {
+      return null;
+    }
+    return action === 'reopen'
+      ? reopen(entry)
+      : settle(entry, request.body as SettleMonthlyEntryRequest);
+  }
+
+  private listMonth(month: string): MonthlyEntryListResponse {
+    const entries = this.entries
+      .filter((candidate) => candidate.month === month)
+      .map((candidate) => candidate.entry);
+    return {
+      month,
+      totalCents: entries.reduce(
+        (total, entry) => total + (entry.actualCents ?? entry.expectedCents),
+        0,
+      ),
+      openCount: entries.filter((entry) => !entry.projected && entry.status === 'open').length,
+      entries,
+    };
+  }
+}
+
+function adjust(
+  expense: RecurringExpenseResponse,
+  input: AdjustRecurringValueRequest,
+): StubResponse {
+  if (!YearMonth.parse(input.effectiveFrom).isAfter(YearMonth.parse(CURRENT_MONTH))) {
+    return {
+      status: 422,
+      body: { error: 'InvalidAdjustmentMonthError', message: 'invalid month' },
+    };
+  }
+  const latest = expense.valueVersions.at(-1);
+  if (latest) {
+    latest.effectiveUntil = YearMonth.parse(input.effectiveFrom).previous().toString();
+  }
+  expense.valueVersions.push({ ...input, effectiveUntil: null });
+  return noContent();
+}
+
+function settle(entry: MonthlyEntryResponse, input: SettleMonthlyEntryRequest): StubResponse {
+  if (entry.kind === 'estimated' && input.actualCents === undefined) {
+    return { status: 422, body: { error: 'MissingActualAmountError', message: 'missing' } };
+  }
+  entry.actualCents = input.actualCents ?? entry.expectedCents;
+  entry.status = 'settled';
+  return noContent();
+}
+
+function reopen(entry: MonthlyEntryResponse): StubResponse {
+  entry.actualCents = null;
+  entry.status = 'open';
+  return noContent();
+}
+
+function noContent(): StubResponse {
+  return { status: 204 };
+}
+
+function notFound(): StubResponse {
+  return { status: 404, body: { error: 'NotFound', message: 'not found' } };
+}

@@ -1,8 +1,11 @@
 import { YearMonth } from '@nestly/shared';
 import {
+  currentMonthOf,
   formatCalendarDate,
+  formatDayAndMonth,
   formatDayHeading,
   formatMonthLabel,
+  formatMonthName,
   formatRelativeMoment,
 } from './dates';
 
@@ -55,5 +58,23 @@ describe('formatRelativeMoment', () => {
 describe('formatCalendarDate', () => {
   it('shows the São Paulo date as DD/MM/AAAA', () => {
     expect(formatCalendarDate('2027-03-12T00:00:00.000Z')).toBe('11/03/2027');
+  });
+});
+
+describe('currentMonthOf', () => {
+  it('uses the São Paulo month', () => {
+    expect(currentMonthOf(new Date('2027-01-01T02:00:00.000Z')).toString()).toBe('2026-12');
+  });
+});
+
+describe('formatMonthName', () => {
+  it('names the month in full, in lower case', () => {
+    expect(formatMonthName(YearMonth.parse('2026-12'))).toBe('dezembro');
+  });
+});
+
+describe('formatDayAndMonth', () => {
+  it('writes a calendar date as day/month', () => {
+    expect(formatDayAndMonth('2026-12-05')).toBe('05/12');
   });
 });

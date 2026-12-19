@@ -1,5 +1,6 @@
-import { APP_TIME_ZONE, YearMonth } from '@nestly/shared';
+import { YearMonth } from '@nestly/shared';
 import { useSearchParams } from 'react-router';
+import { currentMonthOf } from './dates';
 
 const MONTH_PARAM = 'month';
 
@@ -13,12 +14,8 @@ export function useSelectedMonth(): [YearMonth, (month: YearMonth) => void] {
 
 function parseMonth(value: string | null): YearMonth {
   try {
-    return value ? YearMonth.parse(value) : currentMonth();
+    return value ? YearMonth.parse(value) : currentMonthOf(new Date());
   } catch {
-    return currentMonth();
+    return currentMonthOf(new Date());
   }
-}
-
-function currentMonth(): YearMonth {
-  return YearMonth.fromDate(new Date(), APP_TIME_ZONE);
 }
