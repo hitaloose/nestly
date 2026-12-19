@@ -27,15 +27,20 @@ export {
   ESTIMATED_AVERAGE_MONTHS,
   FIRST_DUE_DAY,
   LAST_DUE_DAY,
+  PAYMENT_CANDIDATE_LIMIT,
   RECURRING_NAME_MAX_LENGTH,
 } from './recurring';
 export type {
   AdjustRecurringValueRequest,
+  BillPaymentListResponse,
+  BillPaymentResponse,
   CreatedRecurringExpenseResponse,
   CreateRecurringExpenseRequest,
+  LinkEntryPaymentRequest,
   MonthlyEntryListResponse,
   MonthlyEntryResponse,
   MonthlyEntryStatus,
+  PaymentCandidateResponse,
   RecurringCategoryResponse,
   RecurringExpenseResponse,
   RecurringKind,
@@ -44,3 +49,13 @@ export type {
   SettleMonthlyEntryRequest,
   UpdateRecurringExpenseRequest,
 } from './recurring';
+export { NEAR_LIMIT_PERCENTAGE } from './budget';
+export type {
+  BudgetCategoryResponse,
+  BudgetStatus,
+  CategoryBudgetResponse,
+  CategoryLimitResponse,
+  CategoryLimitsResponse,
+  MonthBudgetResponse,
+  SetCategoryLimitRequest,
+} from './budget';

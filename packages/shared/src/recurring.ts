@@ -3,6 +3,8 @@ export const FIRST_DUE_DAY = 1;
 export const LAST_DUE_DAY = 31;
 /** Estimated recurring expenses average the actual amounts of up to this many settled months. */
 export const ESTIMATED_AVERAGE_MONTHS = 6;
+/** The payment candidates of a bill list at most this many purchases, closest amount first. */
+export const PAYMENT_CANDIDATE_LIMIT = 30;
 
 export type RecurringKind = 'fixed' | 'estimated';
 
@@ -67,6 +69,16 @@ export interface AdjustRecurringValueRequest {
   effectiveFrom: string;
 }
 
+/** A purchase that paid, or could pay, a monthly entry. */
+export interface PaymentCandidateResponse {
+  transactionId: string;
+  displayName: string;
+  amountCents: number;
+  /** YYYY-MM-DD */
+  occurredOn: string;
+  institution: string;
+}
+
 export interface MonthlyEntryResponse {
   /** null for a projected entry of a future month, which is not stored yet. */
   id: string | null;
@@ -98,3 +110,16 @@ export interface SettleMonthlyEntryRequest {
 export interface CreatedRecurringExpenseResponse {
   id: string;
 }
+
+export interface LinkEntryPaymentRequest {
+  transactionId: string;
+}
+
+export interface BillPaymentResponse {
+  transactionId: string;
+  monthlyEntryId: string;
+  /** Name of the recurring expense the purchase paid. */
+  name: string;
+}
+
+export type BillPaymentListResponse = BillPaymentResponse[];
