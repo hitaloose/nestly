@@ -10,6 +10,11 @@
 4. Ao terminar uma tarefa, rode testes, lint e type-check antes de dizer que está pronto.
 5. Mantenha este arquivo atualizado quando uma decisão nova for tomada com o Hitalo.
 
+### Fluxo de git
+
+- **Até a primeira release, todo trabalho é feito direto na `main`**: sem branches de feature e sem PR. Commits pequenos, cada um com testes, lint e type-check passando.
+- Não há remote configurado por enquanto (nada de push).
+
 ## O que é o app
 
 App web (PWA, mobile first) de controle financeiro para 2 pessoas (Hitalo e esposa), rodando no homelab, acessado **só pela VPN** — por isso **não há autenticação** por enquanto.
