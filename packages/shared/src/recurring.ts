@@ -94,3 +94,7 @@ export interface SettleMonthlyEntryRequest {
   /** Required for estimated entries; must be left out for fixed ones. */
   actualCents?: number;
 }
+
+export interface CreatedRecurringExpenseResponse {
+  id: string;
+}

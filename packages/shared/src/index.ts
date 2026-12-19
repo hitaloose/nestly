@@ -31,6 +31,7 @@ export {
 } from './recurring';
 export type {
   AdjustRecurringValueRequest,
+  CreatedRecurringExpenseResponse,
   CreateRecurringExpenseRequest,
   MonthlyEntryListResponse,
   MonthlyEntryResponse,

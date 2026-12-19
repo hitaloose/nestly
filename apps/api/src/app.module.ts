@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { CategoriesModule } from './features/categories/categories.module';
 import { ClassificationModule } from './features/classification/classification.module';
+import { RecurringModule } from './features/recurring/recurring.module';
 import { SyncModule } from './features/sync/sync.module';
 import { TransactionsModule } from './features/transactions/transactions.module';
 import { validateEnvironment } from './shared/infrastructure/config/environment';
@@ -28,6 +29,7 @@ const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
     CategoriesModule,
     TransactionsModule,
     ClassificationModule,
+    RecurringModule,
     SyncModule,
   ],
   controllers: [HealthController],
