@@ -2,7 +2,10 @@ import { aPurchase, importPurchases } from '../../transactions/testing/import-pu
 import { ClassificationAlreadyRunningError } from '../domain/classification-errors';
 import { MerchantRule } from '../domain/merchant-rule';
 import { ClassificationTestWorld } from '../testing/classification-test-world';
+import { BatchTransactionClassifier } from './batch-transaction-classifier';
 import { ClassifyPendingTransactionsUseCase } from './classify-pending-transactions.use-case';
+import { MerchantRuleClassifier } from './merchant-rule-classifier';
+import { PendingClassificationLoader } from './pending-classification-loader';
 import { ClassificationSuggestion } from './ports/transaction-classifier';
 
 const RESTAURANTS = 'restaurants';
@@ -21,11 +24,9 @@ describe('ClassifyPendingTransactionsUseCase', () => {
     await world.addCategory(LEISURE, 'Lazer');
     await world.addArchivedCategory(ARCHIVED, 'Pets');
     classifyPending = new ClassifyPendingTransactionsUseCase(
-      world.listUnclassified,
-      world.listCategories,
-      world.rules,
-      world.classifier,
-      world.saveClassifications,
+      new PendingClassificationLoader(world.listUnclassified, world.listCategories),
+      new MerchantRuleClassifier(world.rules, world.saveClassifications),
+      new BatchTransactionClassifier(world.classifier, world.saveClassifications),
     );
   });
 
