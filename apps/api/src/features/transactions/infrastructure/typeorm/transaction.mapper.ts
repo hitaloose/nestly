@@ -19,6 +19,7 @@ export function toTransaction(entity: TransactionOrmEntity): Transaction {
     },
     categoryId: entity.categoryId,
     classificationStatus: entity.classificationStatus,
+    suggestedCategoryIds: entity.suggestedCategoryIds,
   });
 }
 
@@ -30,6 +31,7 @@ export function toTransactionOrmEntity(transaction: Transaction): TransactionOrm
   entity.accountId = facts.accountId;
   entity.description = facts.description;
   entity.merchantName = facts.merchantName;
+  entity.merchantKey = transaction.merchantKey;
   entity.amountCents = facts.amount.cents;
   entity.occurredOn = facts.occurredOn.value;
   entity.installmentNumber = facts.installment?.number ?? null;
@@ -37,6 +39,7 @@ export function toTransactionOrmEntity(transaction: Transaction): TransactionOrm
   entity.pluggyStatus = facts.pluggyStatus;
   entity.categoryId = transaction.categoryId;
   entity.classificationStatus = transaction.classificationStatus;
+  entity.suggestedCategoryIds = [...transaction.suggestedCategoryIds];
   return entity;
 }
 

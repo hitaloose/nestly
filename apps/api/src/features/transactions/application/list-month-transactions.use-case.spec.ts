@@ -99,6 +99,7 @@ describe('ListMonthTransactionsUseCase', () => {
         facts: ifood!.facts,
         categoryId: restaurants.id,
         classificationStatus: 'auto',
+        suggestedCategoryIds: [],
       }),
     ]);
 
@@ -108,6 +109,25 @@ describe('ListMonthTransactionsUseCase', () => {
       result.items.find((item) => item.transaction.pluggyTransactionId === id);
     expect(byPluggyId('pluggy-ifood')?.category?.name.value).toBe('Restaurantes');
     expect(byPluggyId('pluggy-carrefour')?.category).toBeNull();
+  });
+
+  it('brings the suggested categories of a transaction flagged for review, in order', async () => {
+    const createCategory = new CreateCategoryUseCase(categories, categories);
+    const restaurants = await createCategory.execute({ name: 'Restaurantes', color: '#A4541A' });
+    const market = await createCategory.execute({ name: 'Mercado', color: '#2A5F96' });
+    const [ifood] = await transactions.findByPluggyIds(['pluggy-ifood']);
+    ifood!.flagForReview(restaurants.id, [restaurants.id, market.id]);
+    await transactions.saveMany([ifood!]);
+
+    const result = await listMonthTransactions.execute(DECEMBER);
+
+    const item = result.items.find(
+      (each) => each.transaction.pluggyTransactionId === 'pluggy-ifood',
+    );
+    expect(item?.suggestedCategories.map((category) => category.name.value)).toEqual([
+      'Restaurantes',
+      'Mercado',
+    ]);
   });
 
   it('answers an empty month', async () => {

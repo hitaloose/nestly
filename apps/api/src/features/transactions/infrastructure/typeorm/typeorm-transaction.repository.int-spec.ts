@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { CategoryOrmEntity } from '../../../categories/infrastructure/typeorm/category.orm-entity';
+import { TypeormCategoryRepository } from '../../../categories/infrastructure/typeorm/typeorm-category.repository';
 import {
   PostgresTestDatabase,
   startPostgresTestDatabase,
@@ -29,7 +30,7 @@ describe('TypeORM transaction and account repositories (integration)', () => {
   });
 
   async function emptyTables(): Promise<void> {
-    await dataSource.query('TRUNCATE TABLE "transaction", "account" CASCADE');
+    await dataSource.query('TRUNCATE TABLE "transaction", "account", "category" CASCADE');
   }
 
   function accountRepository(): TypeormAccountRepository {
@@ -51,6 +52,7 @@ describe('TypeORM transaction and account repositories (integration)', () => {
           dataSource.getRepository(TransactionOrmEntity),
         ),
         accounts: accountRepository(),
+        categories: new TypeormCategoryRepository(dataSource.getRepository(CategoryOrmEntity)),
       };
     });
   });
@@ -64,9 +66,9 @@ describe('TypeORM transaction and account repositories (integration)', () => {
     const insert = (id: string) =>
       dataSource.query(
         `INSERT INTO "transaction"
-           (id, pluggy_transaction_id, account_id, description, amount_cents, occurred_on,
-            pluggy_status, classification_status)
-         VALUES ($1, 'pluggy-tx', '3f1c2b4a-5d6e-4f70-8a91-b2c3d4e5f601', 'Compra', 100,
+           (id, pluggy_transaction_id, account_id, description, merchant_key, amount_cents,
+            occurred_on, pluggy_status, classification_status)
+         VALUES ($1, 'pluggy-tx', '3f1c2b4a-5d6e-4f70-8a91-b2c3d4e5f601', 'Compra', 'compra', 100,
                  '2026-12-17', 'posted', 'unclassified')`,
         [id],
       );

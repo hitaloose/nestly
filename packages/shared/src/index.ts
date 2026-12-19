@@ -17,3 +17,9 @@ export type {
   TransactionResponse,
 } from './transactions';
 export { APP_TIME_ZONE } from './time-zone';
+export type {
+  CategorizeTransactionRequest,
+  ClassificationRunResponse,
+  LearnedMerchantCountResponse,
+  LearnedMerchantCountsResponse,
+} from './classification';

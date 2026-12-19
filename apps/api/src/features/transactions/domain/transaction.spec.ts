@@ -67,6 +67,7 @@ describe('Transaction', () => {
       facts: FACTS,
       categoryId: 'category-restaurants',
       classificationStatus: 'manual',
+      suggestedCategoryIds: [],
     });
 
     transaction.updateFacts({ ...FACTS, pluggyStatus: 'posted' });
@@ -74,5 +75,60 @@ describe('Transaction', () => {
     expect(transaction.facts.pluggyStatus).toBe('posted');
     expect(transaction.categoryId).toBe('category-restaurants');
     expect(transaction.classificationStatus).toBe('manual');
+  });
+
+  it('derives the merchant key from the display name', () => {
+    expect(createIfood().merchantKey).toBe('ifood');
+  });
+
+  it('starts without suggested categories', () => {
+    expect(createIfood().suggestedCategoryIds).toEqual([]);
+  });
+
+  it('is classified automatically with a category and no suggestions', () => {
+    const transaction = createIfood();
+    transaction.flagForReview('category-market', ['category-market', 'category-leisure']);
+
+    transaction.classifyAutomatically('category-restaurants');
+
+    expect(transaction.categoryId).toBe('category-restaurants');
+    expect(transaction.classificationStatus).toBe('auto');
+    expect(transaction.suggestedCategoryIds).toEqual([]);
+  });
+
+  it('is flagged for review keeping the best guess and the suggestions', () => {
+    const transaction = createIfood();
+
+    transaction.flagForReview('category-restaurants', ['category-restaurants', 'category-market']);
+
+    expect(transaction.categoryId).toBe('category-restaurants');
+    expect(transaction.classificationStatus).toBe('needs_review');
+    expect(transaction.suggestedCategoryIds).toEqual(['category-restaurants', 'category-market']);
+  });
+
+  it('is categorized manually without suggestions', () => {
+    const transaction = createIfood();
+    transaction.flagForReview('category-market', ['category-market']);
+
+    transaction.categorizeManually('category-restaurants');
+
+    expect(transaction.categoryId).toBe('category-restaurants');
+    expect(transaction.classificationStatus).toBe('manual');
+    expect(transaction.suggestedCategoryIds).toEqual([]);
+  });
+
+  it('can be reclassified unless the user categorized it', () => {
+    const unclassified = createIfood();
+    const reviewed = createIfood();
+    reviewed.flagForReview('category-market', ['category-market']);
+    const automatic = createIfood();
+    automatic.classifyAutomatically('category-market');
+    const manual = createIfood();
+    manual.categorizeManually('category-market');
+
+    expect(unclassified.isReclassifiable()).toBe(true);
+    expect(reviewed.isReclassifiable()).toBe(true);
+    expect(automatic.isReclassifiable()).toBe(true);
+    expect(manual.isReclassifiable()).toBe(false);
   });
 });

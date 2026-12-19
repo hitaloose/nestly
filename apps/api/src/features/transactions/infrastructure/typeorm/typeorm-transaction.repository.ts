@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { YearMonth } from '@nestly/shared';
-import { And, In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
+import { And, In, LessThan, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { TransactionReader } from '../../application/ports/transaction.reader';
 import { TransactionWriter } from '../../application/ports/transaction.writer';
 import { Transaction } from '../../domain/transaction';
@@ -25,6 +25,24 @@ export class TypeormTransactionRepository implements TransactionReader, Transact
   async findByPluggyIds(pluggyTransactionIds: readonly string[]): Promise<Transaction[]> {
     const entities = await this.repository.findBy({
       pluggyTransactionId: In([...pluggyTransactionIds]),
+    });
+    return entities.map(toTransaction);
+  }
+
+  async findById(id: string): Promise<Transaction | null> {
+    const entity = await this.repository.findOneBy({ id });
+    return entity ? toTransaction(entity) : null;
+  }
+
+  async findUnclassified(): Promise<Transaction[]> {
+    const entities = await this.repository.findBy({ classificationStatus: 'unclassified' });
+    return entities.map(toTransaction);
+  }
+
+  async findReclassifiableByMerchantKey(merchantKey: string): Promise<Transaction[]> {
+    const entities = await this.repository.findBy({
+      merchantKey,
+      classificationStatus: Not('manual'),
     });
     return entities.map(toTransaction);
   }

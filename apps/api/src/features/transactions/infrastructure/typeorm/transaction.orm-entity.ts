@@ -36,6 +36,10 @@ export class TransactionOrmEntity {
   @Column({ name: 'merchant_name', type: 'varchar', nullable: true })
   merchantName: string | null;
 
+  @Index()
+  @Column({ name: 'merchant_key', type: 'varchar' })
+  merchantKey: string;
+
   @Column({ name: 'amount_cents', type: 'integer' })
   amountCents: number;
 
@@ -61,6 +65,9 @@ export class TransactionOrmEntity {
 
   @Column({ name: 'classification_status', type: 'varchar', length: STATUS_LENGTH })
   classificationStatus: ClassificationStatus;
+
+  @Column({ name: 'suggested_category_ids', type: 'uuid', array: true, default: () => "'{}'" })
+  suggestedCategoryIds: string[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

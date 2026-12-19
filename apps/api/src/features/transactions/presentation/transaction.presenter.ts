@@ -1,4 +1,9 @@
-import { TransactionListResponse, TransactionResponse } from '@nestly/shared';
+import {
+  TransactionCategoryResponse,
+  TransactionListResponse,
+  TransactionResponse,
+} from '@nestly/shared';
+import { Category } from '../../categories/domain/category';
 import {
   MonthTransactionItem,
   MonthTransactions,
@@ -14,7 +19,7 @@ export function toTransactionListResponse(month: MonthTransactions): Transaction
 }
 
 function toTransactionResponse(item: MonthTransactionItem): TransactionResponse {
-  const { transaction, account, category } = item;
+  const { transaction, account, category, suggestedCategories } = item;
   const { facts } = transaction;
   return {
     id: transaction.id,
@@ -26,9 +31,12 @@ function toTransactionResponse(item: MonthTransactionItem): TransactionResponse 
     installment: facts.installment
       ? { number: facts.installment.number, total: facts.installment.total }
       : null,
-    category: category
-      ? { id: category.id, name: category.name.value, color: category.color.value }
-      : null,
+    category: category ? toCategoryResponse(category) : null,
     classificationStatus: transaction.classificationStatus,
+    suggestedCategories: suggestedCategories.map(toCategoryResponse),
   };
+}
+
+function toCategoryResponse(category: Category): TransactionCategoryResponse {
+  return { id: category.id, name: category.name.value, color: category.color.value };
 }

@@ -88,6 +88,7 @@ describe('ImportTransactionsUseCase', () => {
         facts: stored!.facts,
         categoryId: 'category-restaurants',
         classificationStatus: 'manual',
+        suggestedCategoryIds: [],
       }),
     ]);
 

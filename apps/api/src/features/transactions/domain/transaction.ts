@@ -1,4 +1,5 @@
 import { ClassificationStatus } from '@nestly/shared';
+import { toMerchantKey } from '../../../shared/domain/merchant-key';
 import { Money } from '../../../shared/domain/money';
 import { CalendarDate } from './calendar-date';
 import { Installment } from './installment';
@@ -25,6 +26,7 @@ export interface NewTransactionProps {
 export interface TransactionProps extends NewTransactionProps {
   categoryId: string | null;
   classificationStatus: ClassificationStatus;
+  suggestedCategoryIds: readonly string[];
 }
 
 export class Transaction {
@@ -33,6 +35,7 @@ export class Transaction {
   private currentFacts: TransactionFacts;
   private currentCategoryId: string | null;
   private currentClassificationStatus: ClassificationStatus;
+  private currentSuggestedCategoryIds: readonly string[];
 
   private constructor(props: TransactionProps) {
     this.id = props.id;
@@ -40,10 +43,16 @@ export class Transaction {
     this.currentFacts = props.facts;
     this.currentCategoryId = props.categoryId;
     this.currentClassificationStatus = props.classificationStatus;
+    this.currentSuggestedCategoryIds = [...props.suggestedCategoryIds];
   }
 
   static create(props: NewTransactionProps): Transaction {
-    return new Transaction({ ...props, categoryId: null, classificationStatus: 'unclassified' });
+    return new Transaction({
+      ...props,
+      categoryId: null,
+      classificationStatus: 'unclassified',
+      suggestedCategoryIds: [],
+    });
   }
 
   static restore(props: TransactionProps): Transaction {
@@ -62,8 +71,16 @@ export class Transaction {
     return this.currentClassificationStatus;
   }
 
+  get suggestedCategoryIds(): readonly string[] {
+    return this.currentSuggestedCategoryIds;
+  }
+
   get displayName(): string {
     return this.currentFacts.merchantName ?? this.currentFacts.description;
+  }
+
+  get merchantKey(): string {
+    return toMerchantKey(this.displayName);
   }
 
   hasFacts(facts: TransactionFacts): boolean {
@@ -73,6 +90,34 @@ export class Transaction {
   // Classification belongs to the user and the classifier, so new facts from Pluggy never reset it.
   updateFacts(facts: TransactionFacts): void {
     this.currentFacts = facts;
+  }
+
+  classifyAutomatically(categoryId: string): void {
+    this.classify(categoryId, 'auto', []);
+  }
+
+  // The best guess still counts toward the budget while the user has not reviewed it.
+  flagForReview(bestGuessCategoryId: string, suggestedCategoryIds: readonly string[]): void {
+    this.classify(bestGuessCategoryId, 'needs_review', suggestedCategoryIds);
+  }
+
+  categorizeManually(categoryId: string): void {
+    this.classify(categoryId, 'manual', []);
+  }
+
+  // A category the user chose is final; only the classifier's own work may be redone.
+  isReclassifiable(): boolean {
+    return this.currentClassificationStatus !== 'manual';
+  }
+
+  private classify(
+    categoryId: string,
+    status: ClassificationStatus,
+    suggestedCategoryIds: readonly string[],
+  ): void {
+    this.currentCategoryId = categoryId;
+    this.currentClassificationStatus = status;
+    this.currentSuggestedCategoryIds = [...suggestedCategoryIds];
   }
 }
 

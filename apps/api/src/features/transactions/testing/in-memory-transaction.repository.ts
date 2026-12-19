@@ -16,6 +16,21 @@ export class InMemoryTransactionRepository implements TransactionReader, Transac
     );
   }
 
+  async findById(id: string): Promise<Transaction | null> {
+    const snapshot = this.snapshots.get(id);
+    return snapshot ? Transaction.restore(snapshot) : null;
+  }
+
+  async findUnclassified(): Promise<Transaction[]> {
+    return this.restoreWhere((snapshot) => snapshot.classificationStatus === 'unclassified');
+  }
+
+  async findReclassifiableByMerchantKey(merchantKey: string): Promise<Transaction[]> {
+    return this.restoreWhere(() => true).filter(
+      (transaction) => transaction.merchantKey === merchantKey && transaction.isReclassifiable(),
+    );
+  }
+
   async saveMany(transactions: readonly Transaction[]): Promise<void> {
     for (const transaction of transactions) {
       this.snapshots.set(transaction.id, snapshotOf(transaction));
@@ -36,5 +51,6 @@ function snapshotOf(transaction: Transaction): TransactionProps {
     facts: { ...transaction.facts },
     categoryId: transaction.categoryId,
     classificationStatus: transaction.classificationStatus,
+    suggestedCategoryIds: [...transaction.suggestedCategoryIds],
   };
 }

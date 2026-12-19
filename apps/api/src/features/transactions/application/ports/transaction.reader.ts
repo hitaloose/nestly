@@ -6,4 +6,7 @@ export const TRANSACTION_READER = Symbol('TransactionReader');
 export interface TransactionReader {
   findByMonth(month: YearMonth): Promise<Transaction[]>;
   findByPluggyIds(pluggyTransactionIds: readonly string[]): Promise<Transaction[]>;
+  findById(id: string): Promise<Transaction | null>;
+  findUnclassified(): Promise<Transaction[]>;
+  findReclassifiableByMerchantKey(merchantKey: string): Promise<Transaction[]>;
 }

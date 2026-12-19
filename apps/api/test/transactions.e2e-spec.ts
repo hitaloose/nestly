@@ -72,6 +72,7 @@ describe('/api/transactions (e2e)', () => {
         installment: null,
         category: null,
         classificationStatus: 'unclassified',
+        suggestedCategories: [],
       },
       expect.objectContaining({
         displayName: 'MAGAZINELUIZA',

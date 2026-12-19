@@ -1,5 +1,9 @@
 import { YearMonth } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
+import { CategoryWriter } from '../../categories/application/ports/category.writer';
+import { Category } from '../../categories/domain/category';
+import { CategoryColor } from '../../categories/domain/category-color';
+import { CategoryName } from '../../categories/domain/category-name';
 import { CalendarDate } from '../domain/calendar-date';
 import { Installment } from '../domain/installment';
 import { Transaction, TransactionFacts } from '../domain/transaction';
@@ -13,6 +17,26 @@ export type TransactionRepository = TransactionReader & TransactionWriter;
 export interface TransactionRepositoryFixture {
   transactions: TransactionRepository;
   accounts: AccountWriter;
+  categories: CategoryWriter;
+}
+
+const HOME_CATEGORY_ID = '8e617f9a-a2b3-44c5-9de6-07182a3b4c56';
+const SHOPPING_CATEGORY_ID = '9f7280ab-b3c4-45d6-aef7-182a3b4c5d67';
+const MARKET_CATEGORY_ID = 'a08391bc-c4d5-46e7-bf08-2a3b4c5d6e78';
+
+function buildCategories(): Category[] {
+  const namesById: ReadonlyArray<readonly [string, string]> = [
+    [HOME_CATEGORY_ID, 'Moradia'],
+    [SHOPPING_CATEGORY_ID, 'Compras'],
+    [MARKET_CATEGORY_ID, 'Mercado'],
+  ];
+  return namesById.map(([id, name]) =>
+    Category.create({
+      id,
+      name: CategoryName.create(name),
+      color: CategoryColor.create('#2A5F96'),
+    }),
+  );
 }
 
 const IFOOD_ID = '5b3e4d6c-7f80-4192-acb3-d4e5f6071823';
@@ -44,6 +68,7 @@ export function describeTransactionRepositoryContract(
   beforeEach(async () => {
     const fixture = await createFixture();
     await fixture.accounts.saveMany([buildNubankCard()]);
+    await fixture.categories.saveMany(buildCategories());
     repository = fixture.transactions;
   });
 
@@ -60,8 +85,9 @@ export function describeTransactionRepositoryContract(
         installment: Installment.create(3, 10),
         pluggyStatus: 'posted',
       },
-      categoryId: null,
+      categoryId: HOME_CATEGORY_ID,
       classificationStatus: 'needs_review',
+      suggestedCategoryIds: [HOME_CATEGORY_ID, SHOPPING_CATEGORY_ID],
     });
     await repository.saveMany([magalu]);
 
@@ -69,8 +95,9 @@ export function describeTransactionRepositoryContract(
 
     expect(found?.id).toBe(MAGALU_ID);
     expect(found?.hasFacts(magalu.facts)).toBe(true);
-    expect(found?.categoryId).toBeNull();
+    expect(found?.categoryId).toBe(HOME_CATEGORY_ID);
     expect(found?.classificationStatus).toBe('needs_review');
+    expect(found?.suggestedCategoryIds).toEqual([HOME_CATEGORY_ID, SHOPPING_CATEGORY_ID]);
   });
 
   it('answers an empty list for unknown or no Pluggy ids', async () => {
@@ -100,5 +127,35 @@ export function describeTransactionRepositoryContract(
     const [found] = await repository.findByPluggyIds([ifood.pluggyTransactionId]);
     expect(found?.facts.pluggyStatus).toBe('posted');
     expect(found?.facts.amount.cents).toBe(1200);
+  });
+
+  it('finds a transaction by id, or null when unknown', async () => {
+    await repository.saveMany([buildTransaction(IFOOD_ID, '2026-12-17')]);
+
+    expect((await repository.findById(IFOOD_ID))?.id).toBe(IFOOD_ID);
+    expect(await repository.findById(UBER_ID)).toBeNull();
+  });
+
+  it('finds only the unclassified transactions', async () => {
+    const classified = buildTransaction(MAGALU_ID, '2026-12-16');
+    classified.classifyAutomatically(HOME_CATEGORY_ID);
+    await repository.saveMany([buildTransaction(IFOOD_ID, '2026-12-17'), classified]);
+
+    const found = await repository.findUnclassified();
+
+    expect(found.map((transaction) => transaction.id)).toEqual([IFOOD_ID]);
+  });
+
+  it('finds the reclassifiable transactions of a merchant, leaving the manual ones out', async () => {
+    const reviewed = buildTransaction(IFOOD_ID, '2026-12-17', { merchantName: 'iFood' });
+    reviewed.flagForReview(MARKET_CATEGORY_ID, [MARKET_CATEGORY_ID]);
+    const manual = buildTransaction(MAGALU_ID, '2026-12-16', { merchantName: 'IFOOD ' });
+    manual.categorizeManually(MARKET_CATEGORY_ID);
+    const otherMerchant = buildTransaction(UBER_ID, '2026-12-15', { merchantName: 'Uber' });
+    await repository.saveMany([reviewed, manual, otherMerchant]);
+
+    const found = await repository.findReclassifiableByMerchantKey('ifood');
+
+    expect(found.map((transaction) => transaction.id)).toEqual([IFOOD_ID]);
   });
 }

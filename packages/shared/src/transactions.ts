@@ -24,6 +24,8 @@ export interface TransactionResponse {
   installment: TransactionInstallmentResponse | null;
   category: TransactionCategoryResponse | null;
   classificationStatus: ClassificationStatus;
+  /** The classifier's best guess and alternatives; empty unless the status is needs_review. */
+  suggestedCategories: TransactionCategoryResponse[];
 }
 
 export interface TransactionListResponse {

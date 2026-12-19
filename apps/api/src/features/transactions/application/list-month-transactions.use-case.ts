@@ -14,6 +14,7 @@ export interface MonthTransactionItem {
   transaction: Transaction;
   account: Account;
   category: Category | null;
+  suggestedCategories: Category[];
 }
 
 export interface MonthTransactions {
@@ -67,5 +68,20 @@ function toMonthItem(
     throw new Error(`Account ${accountId} of transaction ${transaction.id} was not found`);
   }
   const category = transaction.categoryId ? categories.get(transaction.categoryId) : undefined;
-  return { transaction, account, category: category ?? null };
+  return {
+    transaction,
+    account,
+    category: category ?? null,
+    suggestedCategories: findSuggestedCategories(transaction, categories),
+  };
+}
+
+function findSuggestedCategories(
+  transaction: Transaction,
+  categories: ReadonlyMap<string, Category>,
+): Category[] {
+  return transaction.suggestedCategoryIds.flatMap((id) => {
+    const category = categories.get(id);
+    return category ? [category] : [];
+  });
 }
