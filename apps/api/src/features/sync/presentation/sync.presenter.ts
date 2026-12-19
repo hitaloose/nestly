@@ -1,6 +1,6 @@
 import { ConnectionResponse, SyncResultResponse, SyncScheduleResponse } from '@nestly/shared';
 import { ScheduledSync } from '../application/scheduled-sync';
-import { SyncResult } from '../application/sync-connections.use-case';
+import { SyncResult } from '../application/all-items-synchronizer';
 import { Connection } from '../domain/connection';
 
 export function toSyncResultResponse(result: SyncResult): SyncResultResponse {

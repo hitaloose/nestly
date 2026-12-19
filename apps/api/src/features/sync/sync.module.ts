@@ -5,7 +5,10 @@ import { PluggyClient } from 'pluggy-sdk';
 import { CLOCK } from '../../shared/domain/clock';
 import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { Environment } from '../../shared/infrastructure/config/environment';
+import { ClassificationModule } from '../classification/classification.module';
+import { BackgroundClassificationTrigger } from '../classification/infrastructure/sync/background-classification-trigger';
 import { TransactionsModule } from '../transactions/transactions.module';
+import { AllItemsSynchronizer } from './application/all-items-synchronizer';
 import { ConnectionRecorder } from './application/connection-recorder';
 import { GetSyncScheduleUseCase } from './application/get-sync-schedule.use-case';
 import { ItemSynchronizer } from './application/item-synchronizer';
@@ -13,6 +16,7 @@ import { ListConnectionsUseCase } from './application/list-connections.use-case'
 import { BANK_DATA_SOURCE } from './application/ports/bank-data-source';
 import { CONNECTION_READER } from './application/ports/connection.reader';
 import { CONNECTION_WRITER } from './application/ports/connection.writer';
+import { SYNC_COMPLETED_LISTENER } from './application/ports/sync-completed-listener';
 import { SYNC_CONFIG, SyncConfig } from './application/ports/sync-config';
 import { SYNC_JOB_SCHEDULER } from './application/ports/sync-job-scheduler';
 import { SYNC_SCHEDULE_READER } from './application/ports/sync-schedule.reader';
@@ -39,6 +43,7 @@ type Config = ConfigService<Environment, true>;
   imports: [
     TypeOrmModule.forFeature([ConnectionOrmEntity, SyncScheduleOrmEntity]),
     TransactionsModule,
+    ClassificationModule,
   ],
   controllers: [SyncController, SyncScheduleController],
   providers: [
@@ -67,8 +72,10 @@ type Config = ConfigService<Environment, true>;
     },
     { provide: BANK_DATA_SOURCE, useClass: PluggyBankDataSource },
     { provide: SYNC_JOB_SCHEDULER, useClass: CronSyncJobScheduler },
+    { provide: SYNC_COMPLETED_LISTENER, useExisting: BackgroundClassificationTrigger },
     ItemSynchronizer,
     ConnectionRecorder,
+    AllItemsSynchronizer,
     SyncConnectionsUseCase,
     ListConnectionsUseCase,
     GetSyncScheduleUseCase,

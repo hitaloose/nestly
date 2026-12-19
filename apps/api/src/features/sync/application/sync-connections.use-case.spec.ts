@@ -8,6 +8,8 @@ import { SyncAlreadyRunningError } from '../domain/sync-errors';
 import { mercadoPagoItem, nubankItem } from '../testing/bank-fixtures';
 import { FakeBankDataSource } from '../testing/fake-bank-data-source';
 import { InMemoryConnectionRepository } from '../testing/in-memory-connection.repository';
+import { RecordingSyncCompletedListener } from '../testing/recording-sync-completed-listener';
+import { AllItemsSynchronizer } from './all-items-synchronizer';
 import { ConnectionRecorder } from './connection-recorder';
 import { ItemSynchronizer } from './item-synchronizer';
 import { SyncConnectionsUseCase } from './sync-connections.use-case';
@@ -19,6 +21,7 @@ describe('SyncConnectionsUseCase', () => {
   let transactions: InMemoryTransactionRepository;
   let connections: InMemoryConnectionRepository;
   let clock: FakeClock;
+  let listener: RecordingSyncCompletedListener;
   let syncConnections: SyncConnectionsUseCase;
 
   beforeEach(() => {
@@ -34,10 +37,14 @@ describe('SyncConnectionsUseCase', () => {
       transactions,
       transactions,
     );
+    listener = new RecordingSyncCompletedListener();
     syncConnections = new SyncConnectionsUseCase(
-      { itemIds: ['item-nubank', 'item-mercado-pago'] },
-      new ItemSynchronizer(bank, importTransactions, clock),
-      new ConnectionRecorder(connections, connections),
+      new AllItemsSynchronizer(
+        { itemIds: ['item-nubank', 'item-mercado-pago'] },
+        new ItemSynchronizer(bank, importTransactions, clock),
+        new ConnectionRecorder(connections, connections),
+      ),
+      listener,
     );
   });
 
@@ -108,5 +115,18 @@ describe('SyncConnectionsUseCase', () => {
     await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
 
     await expect(syncConnections.execute()).resolves.toMatchObject({ created: 2 });
+  });
+
+  it('tells the listener when a sync completes', async () => {
+    await syncConnections.execute();
+
+    expect(listener.completions).toBe(1);
+  });
+
+  it('does not tell the listener when the sync fails', async () => {
+    bank.failNextFetch(new Error('Pluggy is down'));
+
+    await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
+    expect(listener.completions).toBe(0);
   });
 });

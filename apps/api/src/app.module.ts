@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { CategoriesModule } from './features/categories/categories.module';
+import { ClassificationModule } from './features/classification/classification.module';
 import { SyncModule } from './features/sync/sync.module';
 import { TransactionsModule } from './features/transactions/transactions.module';
 import { validateEnvironment } from './shared/infrastructure/config/environment';
@@ -26,6 +27,7 @@ const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
     DatabaseModule,
     CategoriesModule,
     TransactionsModule,
+    ClassificationModule,
     SyncModule,
   ],
   controllers: [HealthController],
