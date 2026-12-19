@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { createTestQueryClient } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
+import { FakeClassificationApi } from '../testing/fake-classification-api';
 import { FakeSyncApi } from '../testing/fake-sync-api';
 import { ConnectionsSection } from './ConnectionsSection';
 
@@ -25,6 +26,8 @@ const MERCADO_PAGO: ConnectionResponse = {
   consentExpiresAt: null,
 };
 
+const NOTHING_CLASSIFIED = { classified: 0, needsReview: 0, failed: 0 };
+
 function createApi(connections: ConnectionResponse[] = [MERCADO_PAGO, NUBANK]) {
   return new FakeSyncApi({
     connections,
@@ -37,15 +40,20 @@ function createApi(connections: ConnectionResponse[] = [MERCADO_PAGO, NUBANK]) {
   });
 }
 
-function renderSection(api = createApi()) {
-  stubFetch(api.handle);
+function renderSection(
+  api = createApi(),
+  classification = new FakeClassificationApi({ classified: 12, needsReview: 2, failed: 0 }),
+) {
+  stubFetch((request) =>
+    classification.handles(request.path) ? classification.handle(request) : api.handle(request),
+  );
   const queryClient = createTestQueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <ConnectionsSection />
     </QueryClientProvider>,
   );
-  return { api, queryClient };
+  return { api, classification, queryClient };
 }
 
 function connectionRow(institution: string) {
@@ -124,6 +132,34 @@ describe('ConnectionsSection', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível buscar agora. Tente de novo.',
+    );
+  });
+
+  it('classifies on demand and refreshes the purchases', async () => {
+    const { classification, queryClient } = renderSection();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Classificar agora' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '12 classificadas · 2 para revisar',
+    );
+    expect(classification.runRequests).toBe(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
+  });
+
+  it('explains when a classification is already running', async () => {
+    const classification = new FakeClassificationApi(NOTHING_CLASSIFIED);
+    classification.failRunWith = {
+      status: 409,
+      body: { error: 'ClassificationAlreadyRunningError', message: 'running' },
+    };
+    renderSection(createApi(), classification);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Classificar agora' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A classificação já está em andamento.',
     );
   });
 

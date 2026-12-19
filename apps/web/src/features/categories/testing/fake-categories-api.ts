@@ -1,8 +1,9 @@
-import type { CategoryResponse } from '@nestly/shared';
+import type { CategoryResponse, LearnedMerchantCountsResponse } from '@nestly/shared';
 import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-fetch';
 
 const COLLECTION_PATH = '/api/categories';
 const ITEM_PATH = /^\/api\/categories\/([^/]+)(?:\/(archive|unarchive))?$/;
+const LEARNED_MERCHANTS_PATH = '/api/classification/learned-merchants';
 
 interface CategoryInput {
   name?: string;
@@ -13,12 +14,16 @@ interface CategoryInput {
 export class FakeCategoriesApi {
   private categories: CategoryResponse[];
   private nextId = 1;
+  learnedMerchantCounts: LearnedMerchantCountsResponse = [];
 
   constructor(categories: CategoryResponse[] = []) {
     this.categories = categories.map((category) => ({ ...category }));
   }
 
   readonly handle: StubHandler = (request) => {
+    if (request.path === LEARNED_MERCHANTS_PATH) {
+      return { status: 200, body: this.learnedMerchantCounts };
+    }
     if (request.path === COLLECTION_PATH) {
       return request.method === 'POST' ? this.create(request) : this.list();
     }

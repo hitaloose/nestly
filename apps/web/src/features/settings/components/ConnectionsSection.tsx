@@ -5,6 +5,7 @@ import { useConnections } from '../hooks/useConnections';
 import { useRunSync } from '../hooks/useRunSync';
 import { earliestConsentExpiry } from '../lib/earliest-consent-expiry';
 import { describeSyncResult, syncErrorMessage } from '../lib/sync-messages';
+import { ClassificationRow } from './ClassificationRow';
 import { ConnectionRow } from './ConnectionRow';
 import { SyncScheduleRow } from './SyncScheduleRow';
 
@@ -46,6 +47,7 @@ export function ConnectionsSection() {
       <Card>
         <ConnectionList connections={connections} now={now} />
         <SyncScheduleRow now={now} />
+        <ClassificationRow />
         <p className="py-2.5 text-xs leading-relaxed text-muted">
           {refreshNote(connections ?? [])}
         </p>

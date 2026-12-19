@@ -1,4 +1,4 @@
-import type { CategoryResponse } from '@nestly/shared';
+import type { CategoryResponse, LearnedMerchantCountsResponse } from '@nestly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../test/render-with-providers';
@@ -20,8 +20,13 @@ const LEISURE: CategoryResponse = {
   archived: true,
 };
 
-function renderPage(categories: CategoryResponse[] = [HEALTH, MARKET]) {
-  const fetchSpy = stubFetch(new FakeCategoriesApi(categories).handle);
+function renderPage(
+  categories: CategoryResponse[] = [HEALTH, MARKET],
+  learnedMerchantCounts: LearnedMerchantCountsResponse = [],
+) {
+  const api = new FakeCategoriesApi(categories);
+  api.learnedMerchantCounts = learnedMerchantCounts;
+  const fetchSpy = stubFetch(api.handle);
   renderWithProviders(<CategoriesPage />);
   return { fetchSpy };
 }
@@ -52,6 +57,23 @@ describe('CategoriesPage', () => {
       expect(screen.getByRole('button', { name: 'Mercado' })).toBeInTheDocument(),
     );
     expect(await namesIn(activeList())).toEqual(['MMercado', 'SSaúde']);
+  });
+
+  it('shows how many merchants each category learned', async () => {
+    renderPage(
+      [HEALTH, MARKET, LEISURE],
+      [
+        { categoryId: 'market', count: 3 },
+        { categoryId: 'health', count: 1 },
+        { categoryId: 'leisure', count: 2 },
+      ],
+    );
+
+    expect(await screen.findByText('3 lojas aprendidas')).toBeInTheDocument();
+    expect(screen.getByText('1 loja aprendida')).toBeInTheDocument();
+    expect(
+      within(archivedList()).getByRole('button', { name: /2 lojas aprendidas/ }),
+    ).toBeInTheDocument();
   });
 
   it('links back to Ajustes', () => {

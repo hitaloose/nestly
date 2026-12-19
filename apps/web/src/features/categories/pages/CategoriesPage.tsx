@@ -5,11 +5,13 @@ import { CategoryList } from '../components/CategoryList';
 import { EditCategorySheet } from '../components/EditCategorySheet';
 import { NewCategoryForm } from '../components/NewCategoryForm';
 import { useCategories } from '../hooks/useCategories';
+import { useLearnedMerchantCounts } from '../hooks/useLearnedMerchantCounts';
 
 const BACK_TO_SETTINGS: BackLink = { to: '/settings', label: 'Ajustes' };
 
 export function CategoriesPage() {
   const { data: categories = [], isPending, isError } = useCategories();
+  const learnedMerchantCounts = useLearnedMerchantCounts();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = categories.find((category) => category.id === selectedId);
   const active = categories.filter((category) => !category.archived);
@@ -21,13 +23,23 @@ export function CategoriesPage() {
       {isPending && <p className="text-sm text-muted">Carregando…</p>}
       {isError && <p className="text-sm text-danger">Não foi possível carregar as categorias.</p>}
       {active.length > 0 && (
-        <CategoryList label="Categorias ativas" categories={active} onSelect={select} />
+        <CategoryList
+          label="Categorias ativas"
+          categories={active}
+          learnedMerchantCounts={learnedMerchantCounts}
+          onSelect={select}
+        />
       )}
       <NewCategoryForm />
       {archived.length > 0 && (
         <section className="flex flex-col gap-1.5">
           <h2 className="text-xs font-semibold tracking-wider text-muted uppercase">Arquivadas</h2>
-          <CategoryList label="Categorias arquivadas" categories={archived} onSelect={select} />
+          <CategoryList
+            label="Categorias arquivadas"
+            categories={archived}
+            learnedMerchantCounts={learnedMerchantCounts}
+            onSelect={select}
+          />
         </section>
       )}
       {selected && (
