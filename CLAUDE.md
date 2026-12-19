@@ -264,7 +264,17 @@ Alvos de toque com no mínimo 44px.
 - `monthly_entry`: recorrente, mês, `expected_cents` (copiado na geração), `actual_cents` (opcional), status.
 - Cada mês gera seu próprio lançamento com o valor **copiado** da versão vigente naquele mês. Meses já gerados não mudam quando entra um reajuste.
 - **Estimada**: o valor esperado é a média dos `actual_cents` dos últimos meses. O usuário acerta o valor real **na tela Despesas › Contas do mês**, e isso altera **só o lançamento daquele mês**.
-- A média usa os **últimos 6 meses** com valor real.
+- A média usa os **últimos 6 meses** com valor real: até os 6 lançamentos acertados mais recentes **de meses anteriores** ao mês, arredondada ao centavo (meio para cima). Sem nenhum acertado → usa o **valor médio inicial**, gravado como a primeira `recurring_value_version`.
+- **Cadastro:** nome obrigatório, aparado, até **40** caracteres, sem unicidade. Dia de vencimento 1–31; em mês mais curto vale o último dia (31 → 28/02). Categoria precisa estar **ativa** ao criar/editar (`GetActiveCategoryUseCase` exportado pelo `CategoriesModule`; arquivada → `InactiveCategoryError`, 422). Recorrente **nunca é excluída**, só encerrada.
+- **Editar cadastro:** só nome, categoria e dia de vencimento (valem para todos os lançamentos, lidos do cadastro). Tipo, início e valor não mudam.
+- **Reajuste** (só fixas): `effective_from` precisa ser **depois do mês atual**, depois da última versão e até o mês de fim.
+- **Encerrar:** `end_month` = mês atual (último mês com lançamento). Encerrar uma recorrente que ainda não começou → 422.
+- **Geração preguiçosa:** ao pedir as contas de um mês **até o mês atual**, o app cria os `monthly_entry` que faltam (idempotente: unique `(recurring_expense_id, month)` + insert com `ON CONFLICT DO NOTHING`). **Meses futuros não são gravados**: a API devolve a projeção (`projected: true`, `id: null`) e a tela fica só leitura.
+- **Status** `open` | `settled`. **Fixa:** "Marcar como pago" → `actual_cents = expected_cents` (sem trocar valor; valor só muda por reajuste). **Estimada:** "Acertar" com o valor real; dá para trocar o valor depois. As duas podem ser desfeitas (voltam a `open`).
+- Tela: "Para acertar" = lançamentos `open` do mês; "Já definidas" = `settled`. **Bolinha laranja** na aba "Contas do mês" quando o mês tem `open`. A lista de Recorrentes mostra o valor vigente (fixa) ou a média do mês atual (estimada) e os últimos 3 acertados.
+- **Pendência da fase 5 (Orçamento):** a duplicidade entre um lançamento recorrente e a compra do banco que o pagou (ex.: aluguel por Pix) foi ignorada na fase 4; decidir como não contar duas vezes.
+- API: `GET /api/recurring`, `POST /api/recurring` `{ name, kind, categoryId, dueDay, startMonth, endMonth?, amountCents }` → `{ id }`, `PATCH /api/recurring/:id` `{ name?, categoryId?, dueDay? }`, `POST /api/recurring/:id/value-versions` `{ amountCents, effectiveFrom }`, `POST /api/recurring/:id/end`, `GET /api/monthly-entries?month=YYYY-MM` → `MonthlyEntryListResponse`, `POST /api/monthly-entries/:id/settle` `{ actualCents? }` (obrigatório na estimada, proibido na fixa) e `POST /api/monthly-entries/:id/reopen`. Contratos em `packages/shared/src/recurring.ts`.
+- Web: `MonthSwitcher` e `ExpensesNav` (as duas abas de Despesas) ficam em `shared/ui`, `useSelectedMonth` e `parseMoneyInput`/`formatMoneyInput` (campo de dinheiro "1.950,00" ↔ centavos) em `shared/lib`.
 
 ### Faturas de cartão e parcelas (modelo aprovado)
 
