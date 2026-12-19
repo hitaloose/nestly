@@ -69,4 +69,37 @@ describe('MonthlyEntry', () => {
 
     expect(entry.amountToCount.cents).toBe(10230);
   });
+
+  it('has no payment until a purchase is linked', () => {
+    expect(buildEntry().paidByTransactionId).toBeNull();
+  });
+
+  it('remembers the purchase that paid it', () => {
+    const entry = buildEntry();
+
+    entry.linkPayment('purchase');
+
+    expect(entry.paidByTransactionId).toBe('purchase');
+  });
+
+  it('forgets the purchase when the payment is unlinked, staying settled', () => {
+    const entry = buildEntry();
+    entry.settle(Money.fromCents(25130));
+    entry.linkPayment('purchase');
+
+    entry.unlinkPayment();
+
+    expect(entry.paidByTransactionId).toBeNull();
+    expect(entry.status).toBe('settled');
+  });
+
+  it('forgets the purchase when reopened', () => {
+    const entry = buildEntry();
+    entry.settle(Money.fromCents(25130));
+    entry.linkPayment('purchase');
+
+    entry.reopen();
+
+    expect(entry.paidByTransactionId).toBeNull();
+  });
 });

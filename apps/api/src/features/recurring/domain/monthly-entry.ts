@@ -12,6 +12,8 @@ export interface NewMonthlyEntryProps {
 
 export interface MonthlyEntryProps extends NewMonthlyEntryProps {
   actual: Money | null;
+  /** The purchase that paid this entry, so the budget does not count the bill twice. */
+  paidByTransactionId: string | null;
 }
 
 export class MonthlyEntry {
@@ -20,6 +22,7 @@ export class MonthlyEntry {
   readonly month: YearMonth;
   readonly expected: Money;
   private actualAmount: Money | null;
+  private paymentTransactionId: string | null;
 
   private constructor(props: MonthlyEntryProps) {
     this.id = props.id;
@@ -27,10 +30,11 @@ export class MonthlyEntry {
     this.month = props.month;
     this.expected = props.expected;
     this.actualAmount = props.actual;
+    this.paymentTransactionId = props.paidByTransactionId;
   }
 
   static create(props: NewMonthlyEntryProps): MonthlyEntry {
-    return new MonthlyEntry({ ...props, actual: null });
+    return new MonthlyEntry({ ...props, actual: null, paidByTransactionId: null });
   }
 
   static restore(props: MonthlyEntryProps): MonthlyEntry {
@@ -39,6 +43,10 @@ export class MonthlyEntry {
 
   get actual(): Money | null {
     return this.actualAmount;
+  }
+
+  get paidByTransactionId(): string | null {
+    return this.paymentTransactionId;
   }
 
   get status(): MonthlyEntryStatus {
@@ -62,7 +70,17 @@ export class MonthlyEntry {
     this.actualAmount = this.expected;
   }
 
+  linkPayment(transactionId: string): void {
+    this.paymentTransactionId = transactionId;
+  }
+
+  unlinkPayment(): void {
+    this.paymentTransactionId = null;
+  }
+
+  // An open entry was not paid, so no purchase can have paid it.
   reopen(): void {
     this.actualAmount = null;
+    this.unlinkPayment();
   }
 }

@@ -19,6 +19,14 @@ export class InMemoryMonthlyEntryRepository implements MonthlyEntryReader, Month
     return this.findWhere((snapshot) => recurringExpenseIds.includes(snapshot.recurringExpenseId));
   }
 
+  async findByPaidTransactionIds(transactionIds: readonly string[]): Promise<MonthlyEntry[]> {
+    return this.findWhere(
+      (snapshot) =>
+        snapshot.paidByTransactionId !== null &&
+        transactionIds.includes(snapshot.paidByTransactionId),
+    );
+  }
+
   async save(entry: MonthlyEntry): Promise<void> {
     this.snapshots.set(entry.id, snapshotOf(entry));
   }
@@ -53,5 +61,6 @@ function snapshotOf(entry: MonthlyEntry): MonthlyEntryProps {
     month: entry.month,
     expected: entry.expected,
     actual: entry.actual,
+    paidByTransactionId: entry.paidByTransactionId,
   };
 }

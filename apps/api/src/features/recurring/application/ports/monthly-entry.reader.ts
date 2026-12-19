@@ -7,4 +7,5 @@ export interface MonthlyEntryReader {
   findById(id: string): Promise<MonthlyEntry | null>;
   findByMonth(month: YearMonth): Promise<MonthlyEntry[]>;
   findByRecurringExpenses(recurringExpenseIds: readonly string[]): Promise<MonthlyEntry[]>;
+  findByPaidTransactionIds(transactionIds: readonly string[]): Promise<MonthlyEntry[]>;
 }

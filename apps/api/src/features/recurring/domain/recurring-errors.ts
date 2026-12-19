@@ -60,6 +60,15 @@ export class MissingActualAmountError extends DomainError {
   }
 }
 
+export class PaymentPurchaseNotEligibleError extends DomainError {
+  constructor(transactionId: string, month: string) {
+    super(
+      `Purchase ${transactionId} cannot pay the ${month} bill: it must be money spent ` +
+        'in that month or the one before or after it',
+    );
+  }
+}
+
 export class RecurringExpenseNotFoundError extends NotFoundError {
   constructor(id: string) {
     super(`Recurring expense ${id} was not found`);

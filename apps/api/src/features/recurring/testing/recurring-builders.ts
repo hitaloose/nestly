@@ -51,6 +51,7 @@ export interface EntryOverrides {
   month?: string;
   expectedCents?: number;
   actualCents?: number | null;
+  paidByTransactionId?: string | null;
 }
 
 export function aMonthlyEntry(overrides: EntryOverrides = {}): MonthlyEntry {
@@ -60,5 +61,6 @@ export function aMonthlyEntry(overrides: EntryOverrides = {}): MonthlyEntry {
     month: YearMonth.parse(overrides.month ?? '2026-12'),
     expected: Money.fromCents(overrides.expectedCents ?? 180000),
     actual: overrides.actualCents == null ? null : Money.fromCents(overrides.actualCents),
+    paidByTransactionId: overrides.paidByTransactionId ?? null,
   });
 }

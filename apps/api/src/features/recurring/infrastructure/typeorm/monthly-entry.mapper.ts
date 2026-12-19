@@ -10,6 +10,7 @@ export function toMonthlyEntry(entity: MonthlyEntryOrmEntity): MonthlyEntry {
     month: YearMonth.parse(entity.month),
     expected: Money.fromCents(entity.expectedCents),
     actual: entity.actualCents === null ? null : Money.fromCents(entity.actualCents),
+    paidByTransactionId: entity.paidByTransactionId,
   });
 }
 
@@ -21,5 +22,6 @@ export function toMonthlyEntryOrmEntity(entry: MonthlyEntry): MonthlyEntryOrmEnt
   entity.expectedCents = entry.expected.cents;
   entity.actualCents = entry.actual?.cents ?? null;
   entity.status = entry.status;
+  entity.paidByTransactionId = entry.paidByTransactionId;
   return entity;
 }

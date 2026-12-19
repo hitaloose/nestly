@@ -10,6 +10,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { TransactionOrmEntity } from '../../../transactions/infrastructure/typeorm/transaction.orm-entity';
 import { RecurringExpenseOrmEntity } from './recurring-expense.orm-entity';
 import { YEAR_MONTH_LENGTH } from './year-month-column';
 
@@ -40,6 +41,14 @@ export class MonthlyEntryOrmEntity {
 
   @Column({ type: 'varchar', length: STATUS_LENGTH })
   status: MonthlyEntryStatus;
+
+  // Unique: a purchase pays at most one bill.
+  @Column({ name: 'paid_by_transaction_id', type: 'uuid', nullable: true, unique: true })
+  paidByTransactionId: string | null;
+
+  @ManyToOne(() => TransactionOrmEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'paid_by_transaction_id' })
+  paidByTransaction?: TransactionOrmEntity;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

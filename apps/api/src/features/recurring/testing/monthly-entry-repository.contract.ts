@@ -11,6 +11,10 @@ const NOVEMBER_RENT = '8d4c3f6b-0e5a-4b12-9d9e-4f5a6b7c8d94';
 const DECEMBER_ENERGY = '9e5d4a7c-1f6b-4c23-8eaf-5a6b7c8d9ea5';
 const DUPLICATE_DECEMBER_RENT = 'af6e5b8d-2a7c-4d34-9fb0-6b7c8d9eafb6';
 
+/** Purchases the repository under test must already know, since an entry points at them. */
+export const RENT_PIX_ID = 'b07f6c9e-3b8d-4e45-8a01-7c8d9eafb0c7';
+export const ENERGY_BOLETO_ID = 'c18a7d0f-4c9e-4f56-9b12-8d9eafb0c1d8';
+
 export function describeMonthlyEntryRepositoryContract(
   createRepository: () => Promise<MonthlyEntryRepository>,
 ): void {
@@ -78,5 +82,33 @@ export function describeMonthlyEntryRepositoryContract(
     const found = await repository.findByMonth(YearMonth.parse('2026-12'));
     expect(found.map((entry) => entry.id).sort()).toEqual([DECEMBER_RENT, DECEMBER_ENERGY].sort());
     expect((await repository.findById(DECEMBER_RENT))?.actual?.cents).toBe(180000);
+  });
+
+  it('keeps the purchase that paid an entry', async () => {
+    await repository.save(
+      aMonthlyEntry({ id: DECEMBER_RENT, actualCents: 180000, paidByTransactionId: RENT_PIX_ID }),
+    );
+
+    expect((await repository.findById(DECEMBER_RENT))?.paidByTransactionId).toBe(RENT_PIX_ID);
+  });
+
+  it('finds the entries paid by some purchases', async () => {
+    await repository.save(
+      aMonthlyEntry({ id: DECEMBER_RENT, actualCents: 180000, paidByTransactionId: RENT_PIX_ID }),
+    );
+    await repository.save(
+      aMonthlyEntry({
+        id: DECEMBER_ENERGY,
+        recurringExpenseId: ENERGY_ID,
+        actualCents: 23000,
+        paidByTransactionId: ENERGY_BOLETO_ID,
+      }),
+    );
+    await repository.save(aMonthlyEntry({ id: NOVEMBER_RENT, month: '2026-11' }));
+
+    const found = await repository.findByPaidTransactionIds([RENT_PIX_ID]);
+
+    expect(found.map((entry) => entry.id)).toEqual([DECEMBER_RENT]);
+    expect(await repository.findByPaidTransactionIds([])).toEqual([]);
   });
 }

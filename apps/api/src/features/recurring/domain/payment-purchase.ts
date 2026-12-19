@@ -1,0 +1,25 @@
+import { YearMonth } from '@nestly/shared';
+import { Money } from '../../../shared/domain/money';
+
+const YEAR_MONTH_LENGTH = 'YYYY-MM'.length;
+
+/** What recurring needs to know about a bank purchase that may pay a monthly entry. */
+export interface PaymentPurchase {
+  id: string;
+  amount: Money;
+  /** YYYY-MM-DD */
+  occurredOn: string;
+}
+
+// A bill is often paid a few days early or late, so the months around it count too.
+export function canPayBillOf(purchase: PaymentPurchase, month: YearMonth): boolean {
+  return purchase.amount.isGreaterThan(Money.zero()) && isNextTo(monthOf(purchase), month);
+}
+
+function monthOf(purchase: PaymentPurchase): YearMonth {
+  return YearMonth.parse(purchase.occurredOn.slice(0, YEAR_MONTH_LENGTH));
+}
+
+function isNextTo(purchaseMonth: YearMonth, billMonth: YearMonth): boolean {
+  return !purchaseMonth.isBefore(billMonth.previous()) && !purchaseMonth.isAfter(billMonth.next());
+}

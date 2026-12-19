@@ -35,6 +35,16 @@ export class TypeormMonthlyEntryRepository implements MonthlyEntryReader, Monthl
     return entities.map(toMonthlyEntry);
   }
 
+  async findByPaidTransactionIds(transactionIds: readonly string[]): Promise<MonthlyEntry[]> {
+    if (transactionIds.length === 0) {
+      return [];
+    }
+    const entities = await this.repository.findBy({
+      paidByTransactionId: In([...transactionIds]),
+    });
+    return entities.map(toMonthlyEntry);
+  }
+
   async save(entry: MonthlyEntry): Promise<void> {
     await this.repository.save(toMonthlyEntryOrmEntity(entry));
   }
