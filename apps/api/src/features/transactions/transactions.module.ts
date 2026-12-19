@@ -8,6 +8,7 @@ import { ListReclassifiableByMerchantUseCase } from './application/list-reclassi
 import { ListUnclassifiedTransactionsUseCase } from './application/list-unclassified-transactions.use-case';
 import { SaveTransactionClassificationsUseCase } from './application/save-transaction-classifications.use-case';
 import { ListMonthTransactionsUseCase } from './application/list-month-transactions.use-case';
+import { ListTransactionsByIdsUseCase } from './application/list-transactions-by-ids.use-case';
 import { ACCOUNT_READER } from './application/ports/account.reader';
 import { ACCOUNT_WRITER } from './application/ports/account.writer';
 import { TRANSACTION_READER } from './application/ports/transaction.reader';
@@ -31,6 +32,7 @@ import { TransactionsController } from './presentation/transactions.controller';
     AccountUpserter,
     ImportTransactionsUseCase,
     ListMonthTransactionsUseCase,
+    ListTransactionsByIdsUseCase,
     ListUnclassifiedTransactionsUseCase,
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,
@@ -38,6 +40,8 @@ import { TransactionsController } from './presentation/transactions.controller';
   ],
   exports: [
     ImportTransactionsUseCase,
+    ListMonthTransactionsUseCase,
+    ListTransactionsByIdsUseCase,
     ListUnclassifiedTransactionsUseCase,
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,

@@ -34,6 +34,14 @@ export class TypeormTransactionRepository implements TransactionReader, Transact
     return entity ? toTransaction(entity) : null;
   }
 
+  async findByIds(ids: readonly string[]): Promise<Transaction[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const entities = await this.repository.findBy({ id: In([...ids]) });
+    return entities.map(toTransaction);
+  }
+
   async findUnclassified(): Promise<Transaction[]> {
     const entities = await this.repository.findBy({ classificationStatus: 'unclassified' });
     return entities.map(toTransaction);

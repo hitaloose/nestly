@@ -21,6 +21,10 @@ export class InMemoryTransactionRepository implements TransactionReader, Transac
     return snapshot ? Transaction.restore(snapshot) : null;
   }
 
+  async findByIds(ids: readonly string[]): Promise<Transaction[]> {
+    return this.restoreWhere((snapshot) => ids.includes(snapshot.id));
+  }
+
   async findUnclassified(): Promise<Transaction[]> {
     return this.restoreWhere((snapshot) => snapshot.classificationStatus === 'unclassified');
   }

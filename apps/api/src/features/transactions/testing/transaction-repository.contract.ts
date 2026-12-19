@@ -136,6 +136,18 @@ export function describeTransactionRepositoryContract(
     expect(await repository.findById(UBER_ID)).toBeNull();
   });
 
+  it('finds transactions by id, ignoring unknown ids', async () => {
+    await repository.saveMany([
+      buildTransaction(IFOOD_ID, '2026-12-17'),
+      buildTransaction(MAGALU_ID, '2026-12-16'),
+    ]);
+
+    const found = await repository.findByIds([IFOOD_ID, UBER_ID]);
+
+    expect(found.map((transaction) => transaction.id)).toEqual([IFOOD_ID]);
+    expect(await repository.findByIds([])).toEqual([]);
+  });
+
   it('finds only the unclassified transactions', async () => {
     const classified = buildTransaction(MAGALU_ID, '2026-12-16');
     classified.classifyAutomatically(HOME_CATEGORY_ID);
