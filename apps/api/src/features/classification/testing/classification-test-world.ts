@@ -1,3 +1,4 @@
+import { GetActiveCategoryUseCase } from '../../categories/application/get-active-category.use-case';
 import { ListCategoriesUseCase } from '../../categories/application/list-categories.use-case';
 import { Category } from '../../categories/domain/category';
 import { CategoryColor } from '../../categories/domain/category-color';
@@ -24,6 +25,7 @@ export class ClassificationTestWorld {
   readonly classifier = new FakeTransactionClassifier();
 
   readonly listCategories = new ListCategoriesUseCase(this.categories);
+  readonly getActiveCategory = new GetActiveCategoryUseCase(this.categories);
   readonly listUnclassified = new ListUnclassifiedTransactionsUseCase(
     this.transactions,
     this.accounts,

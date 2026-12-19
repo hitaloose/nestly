@@ -1,6 +1,6 @@
 import { TransactionNotFoundError } from '../../transactions/domain/transaction-errors';
 import { aPurchase, importPurchases } from '../../transactions/testing/import-purchases';
-import { InactiveCategoryError } from '../domain/classification-errors';
+import { InactiveCategoryError } from '../../categories/domain/category-errors';
 import { MerchantRule } from '../domain/merchant-rule';
 import { ClassificationTestWorld } from '../testing/classification-test-world';
 import { CategorizeTransactionUseCase } from './categorize-transaction.use-case';
@@ -24,7 +24,7 @@ describe('CategorizeTransactionUseCase', () => {
     await world.addCategory(MARKET, 'Mercado');
     await world.addArchivedCategory(ARCHIVED, 'Pets');
     categorize = new CategorizeTransactionUseCase(
-      world.listCategories,
+      world.getActiveCategory,
       world.saveClassifications,
       new MerchantTeacher(
         world.getTransaction,

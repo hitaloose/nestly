@@ -4,6 +4,7 @@ import { CLOCK } from '../../shared/domain/clock';
 import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { ArchiveCategoryUseCase } from './application/archive-category.use-case';
 import { CreateCategoryUseCase } from './application/create-category.use-case';
+import { GetActiveCategoryUseCase } from './application/get-active-category.use-case';
 import { ListCategoriesUseCase } from './application/list-categories.use-case';
 import { CATEGORY_READER } from './application/ports/category.reader';
 import { CATEGORY_WRITER } from './application/ports/category.writer';
@@ -24,13 +25,14 @@ import { CategoryArchivingController } from './presentation/category-archiving.c
     { provide: CATEGORY_WRITER, useExisting: TypeormCategoryRepository },
     { provide: CLOCK, useClass: SystemClock },
     ListCategoriesUseCase,
+    GetActiveCategoryUseCase,
     CreateCategoryUseCase,
     UpdateCategoryUseCase,
     ArchiveCategoryUseCase,
     UnarchiveCategoryUseCase,
     SeedDefaultCategoriesUseCase,
   ],
-  exports: [ListCategoriesUseCase],
+  exports: [ListCategoriesUseCase, GetActiveCategoryUseCase],
 })
 export class CategoriesModule implements OnApplicationBootstrap {
   constructor(private readonly seedDefaultCategories: SeedDefaultCategoriesUseCase) {}

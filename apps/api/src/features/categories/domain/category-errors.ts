@@ -24,3 +24,9 @@ export class CategoryNameAlreadyExistsError extends ConflictError {
     super(`A category named "${name}" already exists`);
   }
 }
+
+export class InactiveCategoryError extends DomainError {
+  constructor(categoryId: string) {
+    super(`Category ${categoryId} does not exist or is archived`);
+  }
+}
