@@ -3,6 +3,8 @@ import { NavLink } from 'react-router';
 export interface SegmentedNavItem {
   to: string;
   label: string;
+  /** When set, a dot marks the segment and this text describes it to screen readers. */
+  attention?: string;
 }
 
 interface SegmentedNavProps {
@@ -10,7 +12,8 @@ interface SegmentedNavProps {
   items: readonly SegmentedNavItem[];
 }
 
-const SEGMENT = 'flex h-9 flex-1 items-center justify-center rounded-[9px] text-sm font-semibold';
+const SEGMENT =
+  'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-semibold';
 const ACTIVE = 'bg-surface text-ink shadow-sm';
 const INACTIVE = 'text-muted';
 
@@ -25,8 +28,18 @@ export function SegmentedNav({ label, items }: SegmentedNavProps) {
           className={({ isActive }) => `${SEGMENT} ${isActive ? ACTIVE : INACTIVE}`}
         >
           {item.label}
+          {item.attention && <AttentionDot description={item.attention} />}
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+function AttentionDot({ description }: { description: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="size-[7px] rounded-full bg-warning" />
+      <span className="sr-only">{description}</span>
+    </>
   );
 }

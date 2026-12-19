@@ -1,4 +1,4 @@
-import { SegmentedNav, type SegmentedNavItem } from '../../../shared/ui/SegmentedNav';
+import { SegmentedNav, type SegmentedNavItem } from './SegmentedNav';
 
 const EXPENSE_SECTIONS: readonly SegmentedNavItem[] = [
   { to: '/transactions', label: 'Compras' },

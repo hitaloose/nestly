@@ -1,6 +1,6 @@
 import type { YearMonth } from '@nestly/shared';
-import { formatMonthLabel } from '../../../shared/lib/dates';
-import { ChevronLeftIcon, ChevronRightIcon } from '../../../shared/ui/icons';
+import { formatMonthLabel } from '../lib/dates';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 
 interface MonthSwitcherProps {
   month: YearMonth;

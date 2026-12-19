@@ -1,16 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { SegmentedNav } from './SegmentedNav';
+import { SegmentedNav, type SegmentedNavItem } from './SegmentedNav';
 
-const ITEMS = [
+const ITEMS: SegmentedNavItem[] = [
   { to: '/transactions', label: 'Compras' },
   { to: '/transactions/bills', label: 'Contas do mês' },
 ];
 
-function renderAt(path: string) {
+function renderAt(path: string, items = ITEMS) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <SegmentedNav label="Tipo de despesa" items={ITEMS} />
+      <SegmentedNav label="Tipo de despesa" items={items} />
     </MemoryRouter>,
   );
 }
@@ -35,5 +35,14 @@ describe('SegmentedNav', () => {
       'page',
     );
     expect(screen.getByRole('link', { name: 'Compras' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows a marker on a segment that needs attention', () => {
+    renderAt('/transactions', [ITEMS[0]!, { ...ITEMS[1]!, attention: 'Há contas para acertar' }]);
+
+    expect(screen.getByRole('link', { name: /Contas do mês/ })).toHaveAccessibleName(
+      /Há contas para acertar/,
+    );
+    expect(screen.getByRole('link', { name: 'Compras' })).toBeInTheDocument();
   });
 });

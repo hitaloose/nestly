@@ -1,14 +1,13 @@
 import type { TransactionResponse } from '@nestly/shared';
 import { useState } from 'react';
 import { Page } from '../../../shared/ui/Page';
-import { ExpensesNav } from '../components/ExpensesNav';
-
+import { ExpensesNav } from '../../../shared/ui/ExpensesNav';
 import { MonthSummary } from '../components/MonthSummary';
-import { MonthSwitcher } from '../components/MonthSwitcher';
+import { MonthSwitcher } from '../../../shared/ui/MonthSwitcher';
 import { TransactionDayGroup } from '../components/TransactionDayGroup';
 import { TransactionFilterChips } from '../components/TransactionFilterChips';
 import { useMonthTransactions } from '../hooks/useMonthTransactions';
-import { useSelectedMonth } from '../hooks/useSelectedMonth';
+import { useSelectedMonth } from '../../../shared/lib/useSelectedMonth';
 import { groupByDay } from '../lib/group-by-day';
 import { institutionsOf } from '../lib/institutions-of';
 import {
