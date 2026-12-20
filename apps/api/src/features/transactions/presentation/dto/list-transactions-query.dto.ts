@@ -1,8 +1,10 @@
 import { Matches } from 'class-validator';
-
-const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+import {
+  YEAR_MONTH_MESSAGE,
+  YEAR_MONTH_PATTERN,
+} from '../../../../shared/presentation/year-month-pattern';
 
 export class ListTransactionsQueryDto {
-  @Matches(YEAR_MONTH_PATTERN, { message: 'month must be a YYYY-MM value' })
+  @Matches(YEAR_MONTH_PATTERN, { message: `month ${YEAR_MONTH_MESSAGE}` })
   month: string;
 }

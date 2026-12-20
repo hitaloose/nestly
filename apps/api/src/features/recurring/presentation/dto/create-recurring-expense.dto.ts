@@ -1,6 +1,9 @@
 import { RecurringKind } from '@nestly/shared';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
-import { YEAR_MONTH_MESSAGE, YEAR_MONTH_PATTERN } from './year-month-pattern';
+import {
+  YEAR_MONTH_MESSAGE,
+  YEAR_MONTH_PATTERN,
+} from '../../../../shared/presentation/year-month-pattern';
 
 const RECURRING_KINDS: readonly RecurringKind[] = ['fixed', 'estimated'];
 
