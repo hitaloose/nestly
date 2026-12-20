@@ -12,7 +12,9 @@
     "currencyCode": "BRL",
     "category": "Food delivery",
     "status": "PENDING",
-    "creditCardMetadata": null,
+    "creditCardMetadata": {
+      "billForecastDate": "2027-01"
+    },
     "merchant": {
       "name": "iFood",
       "businessName": "IFOOD.COM AGENCIA DE RESTAURANTES ONLINE S.A.",
@@ -38,7 +40,11 @@
     "currencyCode": "BRL",
     "category": "Shopping",
     "status": "POSTED",
-    "creditCardMetadata": { "installmentNumber": 3, "totalInstallments": 10, "billId": "bill-dec" },
+    "creditCardMetadata": {
+      "installmentNumber": 3,
+      "totalInstallments": 10,
+      "billId": "bill-dec"
+    },
     "categoryId": null,
     "operationType": null,
     "operationTypeAdditionalInfo": null,
@@ -59,7 +65,10 @@
     "currencyCode": "USD",
     "category": null,
     "status": "POSTED",
-    "creditCardMetadata": { "installmentNumber": 1, "totalInstallments": 1 },
+    "creditCardMetadata": {
+      "installmentNumber": 1,
+      "totalInstallments": 1
+    },
     "categoryId": null,
     "operationType": null,
     "operationTypeAdditionalInfo": null,

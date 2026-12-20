@@ -1,11 +1,14 @@
-import { Account, Item, PageResponse, Transaction } from 'pluggy-sdk';
+import { Account, CreditCardBills, Item, PageFilters, PageResponse, Transaction } from 'pluggy-sdk';
 import accounts from './fixtures/accounts-nubank.json';
+import bills from './fixtures/bills-nubank-card.json';
 import item from './fixtures/item-nubank.json';
 import cardTransactions from './fixtures/transactions-nubank-card.json';
 import { PluggyApi, PluggyBankDataSource } from './pluggy-bank-data-source';
 
 class FakePluggyApi implements PluggyApi {
   readonly transactionCalls: Array<{ accountId: string; dateFrom?: string }> = [];
+  readonly billCalls: Array<{ accountId: string; page?: number }> = [];
+  billPages: CreditCardBills[][] = [bills.results as unknown as CreditCardBills[]];
 
   async fetchItem(id: string): Promise<Item> {
     return { ...(item as unknown as Item), id };
@@ -21,6 +24,17 @@ class FakePluggyApi implements PluggyApi {
   ): Promise<Transaction[]> {
     this.transactionCalls.push({ accountId, dateFrom: options?.dateFrom });
     return cardTransactions as unknown as Transaction[];
+  }
+
+  async fetchCreditCardBills(
+    accountId: string,
+    options?: PageFilters,
+  ): Promise<PageResponse<CreditCardBills>> {
+    const page = options?.page ?? 1;
+    this.billCalls.push({ accountId, page });
+    const results = this.billPages[page - 1] ?? [];
+    const total = this.billPages.flat().length;
+    return { results, page, total, totalPages: this.billPages.length };
   }
 }
 
@@ -55,5 +69,25 @@ describe('PluggyBankDataSource', () => {
       'tx-magalu-3',
       'tx-steam',
     ]);
+  });
+
+  it('fetches the bills of a card account', async () => {
+    const found = await dataSource.fetchBills('nubank-card');
+
+    expect(found.map((bill) => bill.pluggyBillId)).toEqual(['bill-dec', 'bill-nov']);
+    expect(found[0]?.pluggyAccountId).toBe('nubank-card');
+  });
+
+  it('fetches every page of bills', async () => {
+    const [december, november] = bills.results as unknown as CreditCardBills[];
+    api.billPages = [[december!], [november!]];
+
+    const found = await dataSource.fetchBills('nubank-card');
+
+    expect(api.billCalls).toEqual([
+      { accountId: 'nubank-card', page: 1 },
+      { accountId: 'nubank-card', page: 2 },
+    ]);
+    expect(found.map((bill) => bill.pluggyBillId)).toEqual(['bill-dec', 'bill-nov']);
   });
 });

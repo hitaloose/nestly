@@ -10,11 +10,28 @@ export interface BankItem {
   consentExpiresAt: Date | null;
 }
 
+/** The current cycle of a credit card, as calendar days YYYY-MM-DD. */
+export interface BankBillingCycle {
+  closeDate: string;
+  dueDate: string;
+}
+
 export interface BankAccount {
   pluggyAccountId: string;
   kind: AccountKind;
   name: string;
   ownerDocument: string | null;
+  billingCycle: BankBillingCycle | null;
+}
+
+/** A credit card bill the bank already closed. Dates are calendar days YYYY-MM-DD. */
+export interface BankBill {
+  pluggyBillId: string;
+  pluggyAccountId: string;
+  dueDate: string;
+  closingDate: string | null;
+  totalCents: number;
+  paidCents: number;
 }
 
 export interface BankTransaction extends Pick<
@@ -29,6 +46,10 @@ export interface BankTransaction extends Pick<
   occurredOn: string;
   installment: { number: number; total: number } | null;
   pluggyStatus: 'pending' | 'posted';
+  /** The bill of a posted card transaction. */
+  billId: string | null;
+  /** The month (YYYY-MM) of the bill Pluggy expects a card transaction in. */
+  billForecastMonth: string | null;
 }
 
 export interface BankDataSource {
@@ -36,4 +57,5 @@ export interface BankDataSource {
   fetchAccounts(itemId: string): Promise<BankAccount[]>;
   /** Transactions dated on or after `from` (YYYY-MM-DD). */
   fetchTransactions(pluggyAccountId: string, from: string): Promise<BankTransaction[]>;
+  fetchBills(pluggyAccountId: string): Promise<BankBill[]>;
 }

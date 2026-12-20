@@ -1,12 +1,27 @@
 import { TZDate } from '@date-fns/tz';
 import { AccountKind, APP_TIME_ZONE, ConnectionStatus } from '@nestly/shared';
 import { format } from 'date-fns';
-import { Account, CreditCardMetadata, Item, ItemStatus, Transaction } from 'pluggy-sdk';
-import { BankAccount, BankItem, BankTransaction } from '../../application/ports/bank-data-source';
+import {
+  Account,
+  CreditCardBills,
+  CreditCardMetadata,
+  CreditData,
+  Item,
+  ItemStatus,
+  Transaction,
+} from 'pluggy-sdk';
+import {
+  BankAccount,
+  BankBill,
+  BankBillingCycle,
+  BankItem,
+  BankTransaction,
+} from '../../application/ports/bank-data-source';
 
 const CENTS_PER_REAL = 100;
 const LOCAL_DATE_FORMAT = 'yyyy-MM-dd';
 const FIRST_INSTALLMENT = 1;
+const CALENDAR_DAY_LENGTH = 'YYYY-MM-DD'.length;
 
 const CONNECTION_STATUS_BY_ITEM_STATUS: Record<ItemStatus, ConnectionStatus> = {
   UPDATED: 'active',
@@ -33,6 +48,7 @@ export function toBankAccount(account: Account): BankAccount {
     kind: toAccountKind(account),
     name: account.name,
     ownerDocument: account.taxNumber,
+    billingCycle: toBillingCycle(account.creditData),
   };
 }
 
@@ -49,6 +65,19 @@ export function toBankTransaction(transaction: Transaction): BankTransaction {
     operationType: transaction.operationType,
     category: transaction.category,
     receiverDocument: transaction.paymentData?.receiver?.documentNumber?.value ?? null,
+    billId: transaction.creditCardMetadata?.billId ?? null,
+    billForecastMonth: transaction.creditCardMetadata?.billForecastDate ?? null,
+  };
+}
+
+export function toBankBill(bill: CreditCardBills, pluggyAccountId: string): BankBill {
+  return {
+    pluggyBillId: bill.id,
+    pluggyAccountId,
+    dueDate: toCalendarDay(bill.dueDate),
+    closingDate: bill.billClosingDate ? toCalendarDay(bill.billClosingDate) : null,
+    totalCents: toCents(bill.totalAmount),
+    paidCents: bill.payments.reduce((total, payment) => total + toCents(payment.amount), 0),
   };
 }
 
@@ -63,6 +92,21 @@ function toCents(amountInReais: number): number {
 // Pluggy sends instants in UTC; the purchase date is the one in Brazil.
 function toLocalDate(instant: Date | string): string {
   return format(new TZDate(new Date(instant), APP_TIME_ZONE), LOCAL_DATE_FORMAT);
+}
+
+function toBillingCycle(creditData: CreditData | null | undefined): BankBillingCycle | null {
+  if (!creditData?.balanceCloseDate || !creditData.balanceDueDate) {
+    return null;
+  }
+  return {
+    closeDate: toCalendarDay(creditData.balanceCloseDate),
+    dueDate: toCalendarDay(creditData.balanceDueDate),
+  };
+}
+
+// Bill dates are days, sent as midnight UTC; converting them to Brazil would move them a day back.
+function toCalendarDay(day: Date | string): string {
+  return new Date(day).toISOString().slice(0, CALENDAR_DAY_LENGTH);
 }
 
 // A single "installment" is a regular purchase, and inconsistent numbers must not fail the sync.

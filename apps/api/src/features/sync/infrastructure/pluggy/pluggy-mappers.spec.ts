@@ -1,14 +1,16 @@
-import { Account, Item, Transaction } from 'pluggy-sdk';
+import { Account, CreditCardBills, Item, Transaction } from 'pluggy-sdk';
 import accounts from './fixtures/accounts-nubank.json';
+import bills from './fixtures/bills-nubank-card.json';
 import item from './fixtures/item-nubank.json';
 import cardTransactions from './fixtures/transactions-nubank-card.json';
 import checkingTransactions from './fixtures/transactions-nubank-checking.json';
-import { toBankAccount, toBankItem, toBankTransaction } from './pluggy-mappers';
+import { toBankAccount, toBankBill, toBankItem, toBankTransaction } from './pluggy-mappers';
 
 const recordedItem = item as unknown as Item;
 const [recordedCard, recordedChecking] = accounts.results as unknown as Account[];
 const [ifood, magalu, steam] = cardTransactions as unknown as Transaction[];
 const [pixJoao] = checkingTransactions as unknown as Transaction[];
+const [decemberBill, novemberBill] = bills.results as unknown as CreditCardBills[];
 
 describe('Pluggy mappers', () => {
   describe('toBankItem', () => {
@@ -39,20 +41,47 @@ describe('Pluggy mappers', () => {
   });
 
   describe('toBankAccount', () => {
-    it('maps a credit card with its owner document', () => {
+    it('maps a credit card with its owner document and billing cycle', () => {
       expect(toBankAccount(recordedCard!)).toEqual({
         pluggyAccountId: 'nubank-card',
         kind: 'credit_card',
         name: 'Nubank Ultravioleta',
         ownerDocument: '123.456.789-00',
+        billingCycle: { closeDate: '2026-12-27', dueDate: '2027-01-03' },
       });
     });
 
-    it('maps a bank account as checking', () => {
+    it('maps a bank account as checking, without billing cycle', () => {
       expect(toBankAccount(recordedChecking!)).toMatchObject({
         kind: 'checking',
         ownerDocument: null,
+        billingCycle: null,
       });
+    });
+
+    it('reads the billing cycle dates as calendar days, whatever their time', () => {
+      const card = {
+        ...recordedCard!,
+        creditData: {
+          ...recordedCard!.creditData!,
+          balanceCloseDate: new Date('2026-12-27T00:00:00.000Z'),
+          balanceDueDate: new Date('2027-01-03T00:00:00.000Z'),
+        },
+      };
+
+      expect(toBankAccount(card).billingCycle).toEqual({
+        closeDate: '2026-12-27',
+        dueDate: '2027-01-03',
+      });
+    });
+
+    it('leaves the billing cycle out when the card misses one of its dates', () => {
+      const card = {
+        ...recordedCard!,
+        creditData: { ...recordedCard!.creditData!, balanceDueDate: null },
+      };
+
+      expect(toBankAccount(card).billingCycle).toBeNull();
     });
   });
 
@@ -70,6 +99,15 @@ describe('Pluggy mappers', () => {
         operationType: null,
         category: 'Food delivery',
         receiverDocument: null,
+        billId: null,
+        billForecastMonth: '2027-01',
+      });
+    });
+
+    it('keeps the bill of a posted card transaction', () => {
+      expect(toBankTransaction(magalu!)).toMatchObject({
+        billId: 'bill-dec',
+        billForecastMonth: null,
       });
     });
 
@@ -112,6 +150,27 @@ describe('Pluggy mappers', () => {
       };
 
       expect(toBankTransaction(broken).installment).toBeNull();
+    });
+  });
+
+  describe('toBankBill', () => {
+    it('maps a bill in cents with its calendar dates and the sum of its payments', () => {
+      expect(toBankBill(decemberBill!, 'nubank-card')).toEqual({
+        pluggyBillId: 'bill-dec',
+        pluggyAccountId: 'nubank-card',
+        dueDate: '2026-12-03',
+        closingDate: '2026-11-26',
+        totalCents: 128460,
+        paidCents: 128460,
+      });
+    });
+
+    it('accepts a bill without closing date or payments', () => {
+      expect(toBankBill(novemberBill!, 'nubank-card')).toMatchObject({
+        closingDate: null,
+        totalCents: 98010,
+        paidCents: 0,
+      });
     });
   });
 });

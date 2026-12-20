@@ -16,6 +16,7 @@ export function nubankItem(): FakeBankItem {
         kind: 'credit_card',
         name: 'Nubank Ultravioleta',
         ownerDocument: OWNER_DOCUMENT,
+        billingCycle: { closeDate: '2026-12-27', dueDate: '2027-01-03' },
       },
     ],
     transactions: [
@@ -31,6 +32,8 @@ export function nubankItem(): FakeBankItem {
         operationType: null,
         category: null,
         receiverDocument: null,
+        billId: null,
+        billForecastMonth: null,
       },
       {
         pluggyTransactionId: 'nubank-bill-payment',
@@ -44,6 +47,8 @@ export function nubankItem(): FakeBankItem {
         operationType: 'PAGAMENTO_FATURA',
         category: null,
         receiverDocument: null,
+        billId: null,
+        billForecastMonth: null,
       },
     ],
   };
@@ -63,6 +68,7 @@ export function mercadoPagoItem(): FakeBankItem {
         kind: 'checking',
         name: 'Conta Mercado Pago',
         ownerDocument: OWNER_DOCUMENT,
+        billingCycle: null,
       },
     ],
     transactions: [
@@ -78,6 +84,8 @@ export function mercadoPagoItem(): FakeBankItem {
         operationType: 'PIX',
         category: null,
         receiverDocument: '11.222.333/0001-44',
+        billId: null,
+        billForecastMonth: null,
       },
       {
         pluggyTransactionId: 'mp-salary',
@@ -91,6 +99,8 @@ export function mercadoPagoItem(): FakeBankItem {
         operationType: 'TED',
         category: null,
         receiverDocument: OWNER_DOCUMENT,
+        billId: null,
+        billForecastMonth: null,
       },
     ],
   };

@@ -1,0 +1,58 @@
+{
+  "page": 1,
+  "total": 2,
+  "totalPages": 1,
+  "results": [
+    {
+      "id": "bill-dec",
+      "dueDate": "2026-12-03T00:00:00.000Z",
+      "billClosingDate": "2026-11-26T00:00:00.000Z",
+      "totalAmount": 1284.6,
+      "totalAmountCurrencyCode": "BRL",
+      "minimumPaymentAmount": 192.69,
+      "allowsInstallments": true,
+      "financeCharges": [
+        {
+          "id": "fc-iof",
+          "type": "IOF",
+          "amount": 1.2,
+          "currencyCode": "BRL",
+          "additionalInfo": null
+        }
+      ],
+      "payments": [
+        {
+          "id": "pay-1",
+          "valueType": "OTHER_VALUE_PAID",
+          "paymentDate": "2026-12-02T00:00:00.000Z",
+          "paymentMode": "PIX",
+          "amount": 1000,
+          "currencyCode": "BRL"
+        },
+        {
+          "id": "pay-2",
+          "valueType": "OTHER_VALUE_PAID",
+          "paymentDate": "2026-12-03T00:00:00.000Z",
+          "paymentMode": "PIX",
+          "amount": 284.6,
+          "currencyCode": "BRL"
+        }
+      ],
+      "createdAt": "2026-11-26T10:00:00.000Z",
+      "updatedAt": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "bill-nov",
+      "dueDate": "2026-11-03T00:00:00.000Z",
+      "billClosingDate": null,
+      "totalAmount": 980.1,
+      "totalAmountCurrencyCode": "BRL",
+      "minimumPaymentAmount": null,
+      "allowsInstallments": null,
+      "financeCharges": [],
+      "payments": [],
+      "createdAt": "2026-10-27T10:00:00.000Z",
+      "updatedAt": "2026-10-27T10:00:00.000Z"
+    }
+  ]
+}

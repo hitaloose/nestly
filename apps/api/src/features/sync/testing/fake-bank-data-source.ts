@@ -1,5 +1,6 @@
 import {
   BankAccount,
+  BankBill,
   BankDataSource,
   BankItem,
   BankTransaction,
@@ -9,6 +10,7 @@ export interface FakeBankItem {
   item: BankItem;
   accounts: BankAccount[];
   transactions: BankTransaction[];
+  bills?: BankBill[];
 }
 
 export class FakeBankDataSource implements BankDataSource {
@@ -45,6 +47,12 @@ export class FakeBankDataSource implements BankDataSource {
     return [...this.items.values()]
       .flatMap((fake) => fake.transactions)
       .filter((transaction) => transaction.pluggyAccountId === pluggyAccountId);
+  }
+
+  async fetchBills(pluggyAccountId: string): Promise<BankBill[]> {
+    return [...this.items.values()]
+      .flatMap((fake) => fake.bills ?? [])
+      .filter((bill) => bill.pluggyAccountId === pluggyAccountId);
   }
 
   private throwPendingError(): void {
