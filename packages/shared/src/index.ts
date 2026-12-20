@@ -59,3 +59,4 @@ export type {
   MonthBudgetResponse,
   SetCategoryLimitRequest,
 } from './budget';
+export type { DaySpendingResponse, MonthOutlookResponse, TodaySummaryResponse } from './summary';
