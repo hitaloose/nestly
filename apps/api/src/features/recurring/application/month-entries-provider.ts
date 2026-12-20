@@ -3,7 +3,7 @@ import { YearMonth } from '@nestly/shared';
 import { CLOCK, Clock } from '../../../shared/domain/clock';
 import { MonthlyEntry } from '../domain/monthly-entry';
 import { RecurringExpense } from '../domain/recurring-expense';
-import { currentMonthOf } from './current-month';
+import { currentMonthOf } from '../../../shared/domain/current-month';
 import { MonthlyEntryFactory } from './monthly-entry-factory';
 import { MonthlyEntryGenerator } from './monthly-entry-generator';
 

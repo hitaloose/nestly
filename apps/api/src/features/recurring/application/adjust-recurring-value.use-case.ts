@@ -3,7 +3,7 @@ import { YearMonth } from '@nestly/shared';
 import { CLOCK, Clock } from '../../../shared/domain/clock';
 import { Money } from '../../../shared/domain/money';
 import { RecurringExpense } from '../domain/recurring-expense';
-import { currentMonthOf } from './current-month';
+import { currentMonthOf } from '../../../shared/domain/current-month';
 import { findRecurringExpenseOrFail } from './find-recurring-expense-or-fail';
 import { RECURRING_EXPENSE_READER, RecurringExpenseReader } from './ports/recurring-expense.reader';
 import { RECURRING_EXPENSE_WRITER, RecurringExpenseWriter } from './ports/recurring-expense.writer';

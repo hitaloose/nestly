@@ -6,7 +6,7 @@ import { expectedAmountFor } from '../domain/expected-amount-for';
 import { MonthlyEntry } from '../domain/monthly-entry';
 import { RecurringExpense } from '../domain/recurring-expense';
 import { CategoriesById, categoryFrom } from './categories-by-id';
-import { currentMonthOf } from './current-month';
+import { currentMonthOf } from '../../../shared/domain/current-month';
 import { MONTHLY_ENTRY_READER, MonthlyEntryReader } from './ports/monthly-entry.reader';
 
 const RECENT_SETTLEMENTS = 3;
