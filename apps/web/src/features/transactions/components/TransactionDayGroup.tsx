@@ -8,9 +8,10 @@ import { TransactionRow } from './TransactionRow';
 interface TransactionDayGroupProps {
   day: TransactionDay;
   now: Date;
+  paidBills: ReadonlyMap<string, string>;
 }
 
-export function TransactionDayGroup({ day, now }: TransactionDayGroupProps) {
+export function TransactionDayGroup({ day, now, paidBills }: TransactionDayGroupProps) {
   const headingId = useId();
 
   return (
@@ -26,7 +27,11 @@ export function TransactionDayGroup({ day, now }: TransactionDayGroupProps) {
       <Card>
         <ul>
           {day.transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} transaction={transaction} />
+            <TransactionRow
+              key={transaction.id}
+              transaction={transaction}
+              paidBillName={paidBills.get(transaction.id) ?? null}
+            />
           ))}
         </ul>
       </Card>

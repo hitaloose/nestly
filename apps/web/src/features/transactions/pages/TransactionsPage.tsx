@@ -1,6 +1,7 @@
 import type { TransactionResponse } from '@nestly/shared';
 import { useState } from 'react';
 import { Page } from '../../../shared/ui/Page';
+import { useBillPayments } from '../../recurring/hooks/useBillPayments';
 import { useMonthlyEntries } from '../../recurring/hooks/useMonthlyEntries';
 import { ExpensesNav } from '../../../shared/ui/ExpensesNav';
 import { MonthSummary } from '../components/MonthSummary';
@@ -22,6 +23,7 @@ export function TransactionsPage() {
   const [month, selectMonth] = useSelectedMonth();
   const { data, isPending, isError } = useMonthTransactions(month);
   const { data: bills } = useMonthlyEntries(month);
+  const { data: paidBills = NO_PAID_BILLS } = useBillPayments(month);
   const [filter, setFilter] = useState<TransactionFilter>(ALL_TRANSACTIONS);
   const all = data?.transactions ?? [];
   const visible = filterTransactions(all, filter);
@@ -39,15 +41,22 @@ export function TransactionsPage() {
       {isPending && <p className="text-sm text-muted">Carregando…</p>}
       {isError && <p className="text-sm text-danger">Não foi possível carregar as compras.</p>}
       {data && all.length === 0 && <p className="text-sm text-muted">Nenhuma compra neste mês.</p>}
-      <TransactionDays transactions={visible} />
+      <TransactionDays transactions={visible} paidBills={paidBills} />
     </Page>
   );
 }
 
-function TransactionDays({ transactions }: { transactions: readonly TransactionResponse[] }) {
+const NO_PAID_BILLS: ReadonlyMap<string, string> = new Map();
+
+interface TransactionDaysProps {
+  transactions: readonly TransactionResponse[];
+  paidBills: ReadonlyMap<string, string>;
+}
+
+function TransactionDays({ transactions, paidBills }: TransactionDaysProps) {
   const now = new Date();
   return groupByDay(transactions).map((day) => (
-    <TransactionDayGroup key={day.date} day={day} now={now} />
+    <TransactionDayGroup key={day.date} day={day} now={now} paidBills={paidBills} />
   ));
 }
 

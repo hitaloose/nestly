@@ -9,28 +9,30 @@ import { UnclassifiedAvatar } from './UnclassifiedAvatar';
 
 interface TransactionRowProps {
   transaction: TransactionResponse;
+  /** The monthly bill this purchase paid, if it was linked to one. */
+  paidBillName: string | null;
 }
 
-export function TransactionRow({ transaction }: TransactionRowProps) {
+export function TransactionRow({ transaction, paidBillName }: TransactionRowProps) {
   if (needsReview(transaction)) {
     return (
       <li className="-mx-3.5 border-b border-divider bg-[#FFF8F3] px-3.5 pt-2.5 last:rounded-b-card last:border-b-0">
-        <TransactionSummary transaction={transaction} />
+        <TransactionSummary transaction={transaction} paidBillName={paidBillName} />
         <ReviewPanel transaction={transaction} />
       </li>
     );
   }
-  return <EditableTransactionRow transaction={transaction} />;
+  return <EditableTransactionRow transaction={transaction} paidBillName={paidBillName} />;
 }
 
 // Any purchase can be corrected; a one-off change should not teach the merchant by default.
-function EditableTransactionRow({ transaction }: TransactionRowProps) {
+function EditableTransactionRow({ transaction, paidBillName }: TransactionRowProps) {
   const [editing, setEditing] = useState(false);
 
   return (
     <li className="border-b border-divider last:border-b-0">
       <button type="button" onClick={() => setEditing(true)} className="w-full py-2.5 text-left">
-        <TransactionSummary transaction={transaction} />
+        <TransactionSummary transaction={transaction} paidBillName={paidBillName} />
       </button>
       {editing && (
         <CategorizeTransactionSheet
@@ -43,7 +45,7 @@ function EditableTransactionRow({ transaction }: TransactionRowProps) {
   );
 }
 
-function TransactionSummary({ transaction }: TransactionRowProps) {
+function TransactionSummary({ transaction, paidBillName }: TransactionRowProps) {
   const { category, displayName, amountCents } = transaction;
   const isRefund = amountCents < 0;
   const isUnsure = needsReview(transaction);
@@ -58,7 +60,7 @@ function TransactionSummary({ transaction }: TransactionRowProps) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{displayName}</p>
         <p className={`truncate text-xs ${isUnsure ? 'font-semibold text-danger' : 'text-muted'}`}>
-          {describeTransaction(transaction)}
+          {describeTransaction(transaction, paidBillName)}
         </p>
       </div>
       <span

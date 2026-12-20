@@ -1,6 +1,7 @@
 import {
   YearMonth,
   type AdjustRecurringValueRequest,
+  type BillPaymentResponse,
   type CategoryResponse,
   type CreateRecurringExpenseRequest,
   type MonthlyEntryListResponse,
@@ -15,6 +16,7 @@ import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-
 const CATEGORIES_PATH = '/api/categories';
 const RECURRING_PATH = '/api/recurring';
 const RECURRING_ITEM_PATH = /^\/api\/recurring\/([^/]+)(?:\/(value-versions|end))?$/;
+const BILL_PAYMENTS_PATH = /^\/api\/bill-payments\?month=(\d{4}-\d{2})$/;
 const MONTH_PATH = /^\/api\/monthly-entries\?month=(\d{4}-\d{2})$/;
 const ENTRY_ACTION_PATH =
   /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen|payment|payment-candidates)$/;
@@ -34,6 +36,8 @@ export interface RecordedCall {
 // Mirrors the recurring endpoints the screens use; the current month is December 2026.
 export class FakeRecurringApi {
   readonly calls: RecordedCall[] = [];
+  /** Answers GET /api/bill-payments, keyed by the month of the purchases. */
+  billPayments: Record<string, BillPaymentResponse[]> = {};
   private readonly expenses: RecurringExpenseResponse[];
   private readonly entries: MonthEntry[];
   private nextId = 1;
@@ -60,6 +64,10 @@ export class FakeRecurringApi {
     }
     if (request.path === RECURRING_PATH) {
       return request.method === 'POST' ? this.create(request) : this.listExpenses();
+    }
+    const [, paymentsMonth] = BILL_PAYMENTS_PATH.exec(request.path) ?? [];
+    if (paymentsMonth) {
+      return { status: 200, body: this.billPayments[paymentsMonth] ?? [] };
     }
     return this.handleRecurringItem(request) ?? this.handleEntries(request) ?? notFound();
   };

@@ -43,6 +43,8 @@ const NOVEMBER = aTransaction({
   occurredOn: '2026-11-20',
 });
 
+const BILLS_PATHS = ['/api/monthly-entries', '/api/bill-payments'];
+
 function renderPage(
   transactions: TransactionResponse[] = [IFOOD, SHELL, MAGALU, REFUND, NOVEMBER],
   path = '/transactions',
@@ -50,7 +52,7 @@ function renderPage(
 ) {
   const purchases = new FakeTransactionsApi(transactions);
   const handle: StubHandler = (request) =>
-    request.path.startsWith('/api/monthly-entries')
+    BILLS_PATHS.some((prefix) => request.path.startsWith(prefix))
       ? bills.handle(request)
       : purchases.handle(request);
   stubFetch(handle);
@@ -175,5 +177,16 @@ describe('TransactionsPage', () => {
       'href',
       '/transactions/bills',
     );
+  });
+
+  it('names the bill a purchase paid', async () => {
+    const bills = new FakeRecurringApi();
+    bills.billPayments = {
+      '2026-12': [{ transactionId: MAGALU.id, monthlyEntryId: 'rent-2026-12', name: 'Aluguel' }],
+    };
+    renderPage(undefined, undefined, bills);
+
+    const row = await screen.findByRole('button', { name: /Magazine Luiza/ });
+    expect(await within(row).findByText(/Paga: Aluguel/)).toBeInTheDocument();
   });
 });

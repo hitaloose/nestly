@@ -4,11 +4,15 @@ const SEPARATOR = ' · ';
 const UNCLASSIFIED_LABEL = 'Sem categoria';
 const NEEDS_REVIEW_LABEL = 'Sem certeza da categoria';
 
-/** "Mercado · Parcela 3 de 10 · Nubank". */
-export function describeTransaction(transaction: TransactionResponse): string {
+/** "Moradia · Paga: Aluguel · Parcela 3 de 10 · Nubank". */
+export function describeTransaction(
+  transaction: TransactionResponse,
+  paidBillName: string | null,
+): string {
   const { installment, institution } = transaction;
   const parts = [
     categoryLabel(transaction),
+    paidBillName ? `Paga: ${paidBillName}` : null,
     installment ? `Parcela ${installment.number} de ${installment.total}` : null,
     institution,
   ];
