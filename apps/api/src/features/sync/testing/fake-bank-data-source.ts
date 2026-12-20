@@ -16,6 +16,7 @@ export interface FakeBankItem {
 export class FakeBankDataSource implements BankDataSource {
   private readonly items = new Map<string, FakeBankItem>();
   readonly transactionRequests: Array<{ pluggyAccountId: string; from: string }> = [];
+  readonly billRequests: string[] = [];
   private pendingFetch: Promise<void> | null = null;
   private nextFetchError: Error | null = null;
 
@@ -50,6 +51,7 @@ export class FakeBankDataSource implements BankDataSource {
   }
 
   async fetchBills(pluggyAccountId: string): Promise<BankBill[]> {
+    this.billRequests.push(pluggyAccountId);
     return [...this.items.values()]
       .flatMap((fake) => fake.bills ?? [])
       .filter((bill) => bill.pluggyAccountId === pluggyAccountId);

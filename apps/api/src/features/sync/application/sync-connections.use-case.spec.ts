@@ -2,7 +2,7 @@ import { YearMonth } from '@nestly/shared';
 import { FakeClock } from '../../../shared/testing/fake-clock';
 import { AccountUpserter } from '../../transactions/application/account-upserter';
 import { ImportTransactionsUseCase } from '../../transactions/application/import-transactions.use-case';
-import { InMemoryAccountRepository } from '../../transactions/testing/in-memory-account.repository';
+import { CardBillsTestWorld } from '../../card-bills/testing/card-bills-test-world';
 import { InMemoryTransactionRepository } from '../../transactions/testing/in-memory-transaction.repository';
 import { SyncAlreadyRunningError } from '../domain/sync-errors';
 import { mercadoPagoItem, nubankItem } from '../testing/bank-fixtures';
@@ -10,6 +10,7 @@ import { FakeBankDataSource } from '../testing/fake-bank-data-source';
 import { InMemoryConnectionRepository } from '../testing/in-memory-connection.repository';
 import { RecordingSyncCompletedListener } from '../testing/recording-sync-completed-listener';
 import { AllItemsSynchronizer } from './all-items-synchronizer';
+import { BankDataImporter } from './bank-data-importer';
 import { ConnectionRecorder } from './connection-recorder';
 import { ItemSynchronizer } from './item-synchronizer';
 import { SyncConnectionsUseCase } from './sync-connections.use-case';
@@ -23,13 +24,15 @@ describe('SyncConnectionsUseCase', () => {
   let clock: FakeClock;
   let listener: RecordingSyncCompletedListener;
   let syncConnections: SyncConnectionsUseCase;
+  let cardBills: CardBillsTestWorld;
 
   beforeEach(() => {
     bank = new FakeBankDataSource();
     bank.addItem(nubankItem());
     bank.addItem(mercadoPagoItem());
-    const accounts = new InMemoryAccountRepository();
-    transactions = new InMemoryTransactionRepository();
+    cardBills = new CardBillsTestWorld();
+    const { accounts } = cardBills;
+    transactions = cardBills.transactions;
     connections = new InMemoryConnectionRepository();
     clock = new FakeClock(NOW);
     const importTransactions = new ImportTransactionsUseCase(
@@ -41,7 +44,11 @@ describe('SyncConnectionsUseCase', () => {
     syncConnections = new SyncConnectionsUseCase(
       new AllItemsSynchronizer(
         { itemIds: ['item-nubank', 'item-mercado-pago'] },
-        new ItemSynchronizer(bank, importTransactions, clock),
+        new ItemSynchronizer(
+          bank,
+          new BankDataImporter(importTransactions, cardBills.recordCardBillingUseCase()),
+          clock,
+        ),
         new ConnectionRecorder(connections, connections),
       ),
       listener,
@@ -74,6 +81,19 @@ describe('SyncConnectionsUseCase', () => {
       { pluggyAccountId: 'nubank-card', from: '2026-09-19' },
       { pluggyAccountId: 'mp-checking', from: '2026-09-19' },
     ]);
+  });
+
+  it('places each card purchase in its bill and reads bills of card accounts only', async () => {
+    await syncConnections.execute();
+
+    const [card] = await cardBills.accounts.findByPluggyIds(['nubank-card']);
+    const [january] = await cardBills.bills.findByAccountId(card!.id);
+    expect(january?.month.toString()).toBe('2027-01');
+    const [ifood] = await transactions.findByPluggyIds(['nubank-ifood']);
+    expect(await cardBills.assignments.findByBillIds([january!.id])).toEqual([
+      { transactionId: ifood!.id, cardBillId: january!.id },
+    ]);
+    expect(bank.billRequests).toEqual(['nubank-card']);
   });
 
   it('records each connection with its institution and status', async () => {

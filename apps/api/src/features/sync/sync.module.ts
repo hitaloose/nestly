@@ -5,10 +5,12 @@ import { PluggyClient } from 'pluggy-sdk';
 import { CLOCK } from '../../shared/domain/clock';
 import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { Environment } from '../../shared/infrastructure/config/environment';
+import { CardBillsModule } from '../card-bills/card-bills.module';
 import { ClassificationModule } from '../classification/classification.module';
 import { BackgroundClassificationTrigger } from '../classification/infrastructure/sync/background-classification-trigger';
 import { TransactionsModule } from '../transactions/transactions.module';
 import { AllItemsSynchronizer } from './application/all-items-synchronizer';
+import { BankDataImporter } from './application/bank-data-importer';
 import { ConnectionRecorder } from './application/connection-recorder';
 import { GetSyncScheduleUseCase } from './application/get-sync-schedule.use-case';
 import { ItemSynchronizer } from './application/item-synchronizer';
@@ -43,6 +45,7 @@ type Config = ConfigService<Environment, true>;
   imports: [
     TypeOrmModule.forFeature([ConnectionOrmEntity, SyncScheduleOrmEntity]),
     TransactionsModule,
+    CardBillsModule,
     ClassificationModule,
   ],
   controllers: [SyncController, SyncScheduleController],
@@ -73,6 +76,7 @@ type Config = ConfigService<Environment, true>;
     { provide: BANK_DATA_SOURCE, useClass: PluggyBankDataSource },
     { provide: SYNC_JOB_SCHEDULER, useClass: CronSyncJobScheduler },
     { provide: SYNC_COMPLETED_LISTENER, useExisting: BackgroundClassificationTrigger },
+    BankDataImporter,
     ItemSynchronizer,
     ConnectionRecorder,
     AllItemsSynchronizer,
