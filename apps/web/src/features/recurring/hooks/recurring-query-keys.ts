@@ -6,3 +6,8 @@ export const MONTHLY_ENTRIES_QUERY_KEY = ['monthly-entries'] as const;
 export function monthlyEntriesQueryKey(month: YearMonth) {
   return [...MONTHLY_ENTRIES_QUERY_KEY, month.toString()] as const;
 }
+
+// Under the monthly entries key, so settling or linking any bill refreshes the candidates too.
+export function paymentCandidatesQueryKey(entryId: string) {
+  return [...MONTHLY_ENTRIES_QUERY_KEY, 'payment-candidates', entryId] as const;
+}

@@ -38,6 +38,20 @@ const ENERGY = aMonthlyEntry({
   dueDate: '2026-12-20',
   expectedCents: 23000,
 });
+const RENT_PIX = {
+  transactionId: 'rent-pix',
+  displayName: 'Pix Imobiliária Lar',
+  amountCents: 180000,
+  occurredOn: '2026-11-30',
+  institution: 'Nubank',
+};
+const MARKET_PURCHASE = {
+  transactionId: 'carrefour',
+  displayName: 'Carrefour',
+  amountCents: 35000,
+  occurredOn: '2026-12-12',
+  institution: 'Mercado Pago',
+};
 const PROJECTED_RENT = aMonthlyEntry({
   id: null,
   dueDate: '2027-02-05',
@@ -204,5 +218,75 @@ describe('MonthlyBillsPage', () => {
       'href',
       '/settings/recurring',
     );
+  });
+
+  it('pays an open bill with one of the purchases around its month', async () => {
+    const api = renderPage();
+    api.paymentCandidates = { 'internet-2026-12': [RENT_PIX, MARKET_PURCHASE] };
+    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+    const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+
+    await user().click(within(internet).getByRole('button', { name: 'Pago com uma compra…' }));
+    const sheet = screen.getByRole('dialog', { name: 'Qual compra pagou Internet?' });
+    const carrefour = await within(sheet).findByRole('button', { name: /Carrefour/ });
+    expect(carrefour).toHaveTextContent('Mercado Pago · 12/12');
+    expect(carrefour).toHaveTextContent('R$ 350,00');
+    await user().click(carrefour);
+
+    expect(api.calls).toContainEqual({
+      method: 'PUT',
+      path: '/api/monthly-entries/internet-2026-12/payment',
+      body: { transactionId: 'carrefour' },
+    });
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+    expect(await within(settled).findByRole('button', { name: /Internet/ })).toBeInTheDocument();
+  });
+
+  it('says when no purchase around the month could have paid the bill', async () => {
+    renderPage();
+    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+    const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+
+    await user().click(within(internet).getByRole('button', { name: 'Pago com uma compra…' }));
+
+    expect(
+      await screen.findByText('Nenhuma compra de novembro a janeiro para escolher.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the purchase that paid a settled bill and removes the link', async () => {
+    const api = renderPage({ '2026-12': [{ ...RENT, payment: RENT_PIX }] });
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+
+    await user().click(within(settled).getByRole('button', { name: /Aluguel/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Aluguel · dezembro' });
+    expect(within(sheet).getByText('Pix Imobiliária Lar')).toBeInTheDocument();
+    expect(within(sheet).getByText('Nubank · 30/11 · R$ 1.800,00')).toBeInTheDocument();
+    await user().click(within(sheet).getByRole('button', { name: 'Remover vínculo' }));
+
+    expect(api.calls).toContainEqual({
+      method: 'DELETE',
+      path: '/api/monthly-entries/rent-2026-12/payment',
+      body: undefined,
+    });
+  });
+
+  it('links a purchase to a settled bill that has none', async () => {
+    const api = renderPage();
+    api.paymentCandidates = { 'rent-2026-12': [RENT_PIX] };
+    const settled = await screen.findByRole('list', { name: 'Já definidas' });
+
+    await user().click(within(settled).getByRole('button', { name: /Aluguel/ }));
+    await user().click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Vincular compra' }),
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Qual compra pagou Aluguel?' });
+    await user().click(await within(sheet).findByRole('button', { name: /Pix Imobiliária Lar/ }));
+
+    expect(api.calls).toContainEqual({
+      method: 'PUT',
+      path: '/api/monthly-entries/rent-2026-12/payment',
+      body: { transactionId: 'rent-pix' },
+    });
   });
 });

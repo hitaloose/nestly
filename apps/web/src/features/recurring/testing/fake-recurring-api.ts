@@ -5,6 +5,7 @@ import {
   type CreateRecurringExpenseRequest,
   type MonthlyEntryListResponse,
   type MonthlyEntryResponse,
+  type PaymentCandidateResponse,
   type RecurringExpenseResponse,
   type SettleMonthlyEntryRequest,
   type UpdateRecurringExpenseRequest,
@@ -15,7 +16,8 @@ const CATEGORIES_PATH = '/api/categories';
 const RECURRING_PATH = '/api/recurring';
 const RECURRING_ITEM_PATH = /^\/api\/recurring\/([^/]+)(?:\/(value-versions|end))?$/;
 const MONTH_PATH = /^\/api\/monthly-entries\?month=(\d{4}-\d{2})$/;
-const ENTRY_ACTION_PATH = /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen)$/;
+const ENTRY_ACTION_PATH =
+  /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen|payment|payment-candidates)$/;
 const CURRENT_MONTH = '2026-12';
 
 interface MonthEntry {
@@ -35,6 +37,8 @@ export class FakeRecurringApi {
   private readonly expenses: RecurringExpenseResponse[];
   private readonly entries: MonthEntry[];
   private nextId = 1;
+  /** The purchases each entry may be paid with, by entry id. */
+  paymentCandidates: Record<string, PaymentCandidateResponse[]> = {};
 
   constructor(
     expenses: RecurringExpenseResponse[] = [],
@@ -116,9 +120,29 @@ export class FakeRecurringApi {
     if (!entry) {
       return null;
     }
+    if (action === 'payment-candidates') {
+      return { status: 200, body: this.paymentCandidates[entry.id ?? ''] ?? [] };
+    }
+    if (action === 'payment') {
+      return request.method === 'DELETE' ? unlinkPayment(entry) : this.linkPayment(entry, request);
+    }
     return action === 'reopen'
       ? reopen(entry)
       : settle(entry, request.body as SettleMonthlyEntryRequest);
+  }
+
+  private linkPayment(entry: MonthlyEntryResponse, request: StubRequest): StubResponse {
+    const { transactionId } = request.body as { transactionId: string };
+    const purchase = (this.paymentCandidates[entry.id ?? ''] ?? []).find(
+      (candidate) => candidate.transactionId === transactionId,
+    );
+    if (!purchase) {
+      return notFound();
+    }
+    entry.payment = purchase;
+    entry.status = 'settled';
+    entry.actualCents = entry.kind === 'fixed' ? entry.expectedCents : purchase.amountCents;
+    return noContent();
   }
 
   private listMonth(month: string): MonthlyEntryListResponse {
@@ -167,6 +191,12 @@ function settle(entry: MonthlyEntryResponse, input: SettleMonthlyEntryRequest): 
 function reopen(entry: MonthlyEntryResponse): StubResponse {
   entry.actualCents = null;
   entry.status = 'open';
+  entry.payment = null;
+  return noContent();
+}
+
+function unlinkPayment(entry: MonthlyEntryResponse): StubResponse {
+  entry.payment = null;
   return noContent();
 }
 
