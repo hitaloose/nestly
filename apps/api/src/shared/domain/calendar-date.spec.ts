@@ -41,4 +41,25 @@ describe('CalendarDate', () => {
   ])('counts the days left in the month after %s', (raw, expected) => {
     expect(CalendarDate.parse(raw).daysLeftInMonth()).toBe(expected);
   });
+
+  it('tells its day of the month', () => {
+    expect(CalendarDate.parse('2026-12-07').day).toBe(7);
+  });
+
+  it.each([
+    ['2026-12', 27, '2026-12-27'],
+    ['2027-02', 31, '2027-02-28'],
+    ['2028-02', 30, '2028-02-29'],
+    ['2026-11', 31, '2026-11-30'],
+  ])('builds day %s/%i, falling on the last day of a shorter month', (month, day, expected) => {
+    expect(CalendarDate.inMonth(YearMonth.parse(month), day).value).toBe(expected);
+  });
+
+  it('compares dates', () => {
+    const december17 = CalendarDate.parse('2026-12-17');
+
+    expect(december17.isBefore(CalendarDate.parse('2026-12-18'))).toBe(true);
+    expect(december17.isBefore(CalendarDate.parse('2026-12-17'))).toBe(false);
+    expect(december17.isBefore(CalendarDate.parse('2026-11-30'))).toBe(false);
+  });
 });

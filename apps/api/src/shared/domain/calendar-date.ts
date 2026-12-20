@@ -11,6 +11,8 @@ export class InvalidCalendarDateError extends DomainError {
 
 const YEAR_MONTH_LENGTH = 'YYYY-MM'.length;
 const CALENDAR_DATE_FORMAT = 'yyyy-MM-dd';
+const DAY_START = 'YYYY-MM-'.length;
+const DATE_PART_LENGTH = 2;
 
 export class CalendarDate {
   private constructor(readonly value: string) {}
@@ -24,6 +26,18 @@ export class CalendarDate {
 
   static fromInstant(instant: Date, timeZone: string): CalendarDate {
     return new CalendarDate(format(new TZDate(instant, timeZone), CALENDAR_DATE_FORMAT));
+  }
+
+  /** The given day of the month; a day past the end of a shorter month falls on its last day. */
+  static inMonth(month: YearMonth, day: number): CalendarDate {
+    const clampedDay = Math.min(day, daysIn(month));
+    return CalendarDate.parse(
+      `${month.toString()}-${String(clampedDay).padStart(DATE_PART_LENGTH, '0')}`,
+    );
+  }
+
+  get day(): number {
+    return Number(this.value.slice(DAY_START));
   }
 
   get yearMonth(): YearMonth {
@@ -40,6 +54,11 @@ export class CalendarDate {
     return differenceInCalendarDays(endOfMonth(date), date);
   }
 
+  // YYYY-MM-DD sorts as text in date order.
+  isBefore(other: CalendarDate): boolean {
+    return this.value < other.value;
+  }
+
   equals(other: CalendarDate): boolean {
     return this.value === other.value;
   }
@@ -47,6 +66,11 @@ export class CalendarDate {
   private toDate(): Date {
     return parseCalendarDate(this.value);
   }
+}
+
+// Day 0 of the following month is the last day of this one.
+function daysIn(month: YearMonth): number {
+  return new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
 }
 
 // Formatting back rejects dates date-fns would otherwise accept loosely, such as single-digit days.
