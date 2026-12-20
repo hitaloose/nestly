@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CLOCK } from '../../shared/domain/clock';
+import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { TransactionsModule } from '../transactions/transactions.module';
 import { CardBillPlacer } from './application/card-bill-placer';
 import { CardBillingRecorder } from './application/card-billing-recorder';
 import { CardCycleKeeper } from './application/card-cycle-keeper';
+import { CardForecastCollector } from './application/card-forecast-collector';
+import { GetMonthCardBillsUseCase } from './application/get-month-card-bills.use-case';
+import { MonthCardBillsCollector } from './application/month-card-bills-collector';
+import { StoredBillsCollector } from './application/stored-bills-collector';
 import { InstallmentRecorder } from './application/installment-recorder';
 import {
   BILL_ASSIGNMENT_READER,
@@ -36,6 +42,7 @@ import {
   TypeormCardBillRepository,
   TypeormInstallmentPlanRepository,
 } from './infrastructure/typeorm/typeorm-card-bills.repositories';
+import { CardBillsController } from './presentation/card-bills.controller';
 
 @Module({
   imports: [
@@ -48,6 +55,7 @@ import {
     ]),
     TransactionsModule,
   ],
+  controllers: [CardBillsController],
   providers: [
     TypeormBillingCycleRepository,
     TypeormCardBillRepository,
@@ -68,7 +76,12 @@ import {
     InstallmentRecorder,
     CardBillingRecorder,
     RecordCardBillingUseCase,
+    { provide: CLOCK, useClass: SystemClock },
+    StoredBillsCollector,
+    CardForecastCollector,
+    MonthCardBillsCollector,
+    GetMonthCardBillsUseCase,
   ],
-  exports: [RecordCardBillingUseCase],
+  exports: [RecordCardBillingUseCase, GetMonthCardBillsUseCase],
 })
 export class CardBillsModule {}

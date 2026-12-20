@@ -75,6 +75,10 @@ export class InstallmentPlan {
     return this.props.id;
   }
 
+  get accountId(): string {
+    return this.props.accountId;
+  }
+
   get firstMonth(): YearMonth {
     return this.props.firstMonth;
   }

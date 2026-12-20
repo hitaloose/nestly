@@ -60,4 +60,9 @@ export type {
   SetCategoryLimitRequest,
 } from './budget';
 export type { DaySpendingResponse, MonthOutlookResponse, TodaySummaryResponse } from './summary';
-export type { CardBillStatus } from './card-bills';
+export type {
+  CardBillInstallmentResponse,
+  CardBillListResponse,
+  CardBillResponse,
+  CardBillStatus,
+} from './card-bills';

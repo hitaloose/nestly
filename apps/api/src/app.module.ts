@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { BudgetModule } from './features/budget/budget.module';
+import { CardBillsModule } from './features/card-bills/card-bills.module';
 import { CategoriesModule } from './features/categories/categories.module';
 import { ClassificationModule } from './features/classification/classification.module';
 import { RecurringModule } from './features/recurring/recurring.module';
@@ -34,6 +35,7 @@ const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
     RecurringModule,
     BudgetModule,
     SummaryModule,
+    CardBillsModule,
     SyncModule,
   ],
   controllers: [HealthController],

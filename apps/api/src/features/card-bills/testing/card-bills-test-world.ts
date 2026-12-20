@@ -7,7 +7,12 @@ import { Transaction } from '../../transactions/domain/transaction';
 import { InMemoryAccountRepository } from '../../transactions/testing/in-memory-account.repository';
 import { importPurchases } from '../../transactions/testing/import-purchases';
 import { InMemoryTransactionRepository } from '../../transactions/testing/in-memory-transaction.repository';
+import { Clock } from '../../../shared/domain/clock';
 import { CardBillPlacer } from '../application/card-bill-placer';
+import { CardForecastCollector } from '../application/card-forecast-collector';
+import { GetMonthCardBillsUseCase } from '../application/get-month-card-bills.use-case';
+import { MonthCardBillsCollector } from '../application/month-card-bills-collector';
+import { StoredBillsCollector } from '../application/stored-bills-collector';
 import { CardBillingRecorder } from '../application/card-billing-recorder';
 import { CardCycleKeeper } from '../application/card-cycle-keeper';
 import { InstallmentRecorder } from '../application/installment-recorder';
@@ -49,6 +54,17 @@ export class CardBillsTestWorld {
         new CardBillPlacer(this.bills, this.bills, this.assignments),
         new InstallmentRecorder(this.plans, this.plans),
       ),
+    );
+  }
+
+  getMonthCardBillsUseCase(clock: Clock): GetMonthCardBillsUseCase {
+    return new GetMonthCardBillsUseCase(
+      new MonthCardBillsCollector(
+        new StoredBillsCollector(this.bills, this.assignments, this.purchaseReader),
+        new CardForecastCollector(this.plans, this.cycles),
+        this.accountReader,
+      ),
+      clock,
     );
   }
 
