@@ -98,12 +98,13 @@ apps/api/src/
 │  ├─ classification/      # regras aprendidas + Claude Haiku
 │  ├─ budget/
 │  ├─ recurring/           # recorrentes, versões de valor, lançamentos mensais
+│  ├─ card-bills/          # faturas de cartão, ciclos e planos de parcelas
 │  ├─ forecast/            # próximos meses
 │  ├─ sync/                # integração Pluggy + cron
 │  ├─ summary/             # resumo do dia (tela Hoje, Telegram)
 │  └─ settings/
 ├─ shared/
-│  ├─ domain/              # Money, erros de domínio (YearMonth vem de packages/shared)
+│  ├─ domain/              # Money, CalendarDate, erros de domínio (YearMonth vem de packages/shared)
 │  └─ infrastructure/      # config, conexão TypeORM, clock
 └─ main.ts
 ```
@@ -224,6 +225,7 @@ Alvos de toque com no mínimo 44px.
 - **Data da compra:** `date` da Pluggy convertida para `America/Sao_Paulo` (`occurred_on`, tipo `date`). Compra no exterior usa `amountInAccountCurrency`.
 - **Nome exibido:** `merchant.name` quando houver, senão `description` (os dois são gravados).
 - Parcela "1 de 1" é compra à vista; parcela inconsistente é ignorada em vez de falhar o sync.
+- Compra que a Pluggy manda de volta com outro id é reconhecida pela impressão digital e mantém o que o app sabia dela (ver "Faturas de cartão e parcelas").
 - API: `GET /api/transactions?month=YYYY-MM` (mês **obrigatório**) → `TransactionListResponse`. Tela: mês na URL (`?month=`), chips por banco (filtro no cliente), grupos por dia.
 
 ### Categorias
@@ -297,7 +299,22 @@ Modelo:
 - `installment_plan`: agrupa as parcelas de uma compra (estabelecimento + total de parcelas + valor) e **projeta as parcelas futuras** para Próximos meses. Quando a parcela real chega, ela substitui a projeção daquele mês.
 - Deduplicação: primeiro pelo id da Pluggy; se não achar, por impressão digital (cartão, data, valor, descrição, nº da parcela).
 - Dia de fechamento e vencimento do cartão: usar o que a Pluggy fornecer; se não fornecer, cadastro manual em Ajustes.
-- **Validar em produção** (o Hitalo vai testar com a conta real): se Nubank e Mercado Pago retornam `/bills` pelo Meu Pluggy e se a Pluggy fornece fechamento e vencimento. Se algo não bater, avise e pergunte antes de mudar o modelo.
+
+Como ficou (fase 7, só back-end + API; a tela é a fase 8):
+- Feature **`features/card-bills`**. Transactions não sabe de faturas: card-bills lê compras e contas pelas portas `CardPurchaseReader` e `CardAccountReader`, implementadas em `card-bills/infrastructure/transactions` com casos de uso exportados pelo `TransactionsModule` (`ListTransactionsByIdsUseCase`, `ListTransactionsByPluggyIdsUseCase`, `ListAccountsByIdsUseCase`, `ListAccountsByPluggyIdsUseCase`).
+- **Mês da fatura = mês do vencimento** (fatura de janeiro fecha em dezembro e vence em janeiro).
+- **Ciclo do cartão** (`card_billing_cycle`): dia de fechamento, dia de vencimento e meses entre os dois (0 ou 1), tirados de `creditData.balanceCloseDate`/`balanceDueDate` da conta (datas lidas como dia de calendário, sem converter para São Paulo). Dia que não existe no mês cai no último dia. Ciclo impossível (vencimento antes do fechamento ou mais de 1 mês depois) é ignorado e vale o último ciclo salvo.
+- **Fatura de cada compra do cartão** (`billMonthOfPurchase`): `billId` de uma fatura conhecida → `billForecastDate` (`YYYY-MM`, Open Finance) → data da compra × ciclo. **Compra no dia do fechamento já vai para a próxima fatura.** Sem nenhum dos três, a compra fica sem fatura. Débito em conta nunca entra em fatura.
+- `card_bill`: unique `(account_id, month)` e `pluggy_bill_id`; `closing_date`/`due_date` nulos quando o ciclo é desconhecido; `total_cents`/`paid_cents` só depois que a Pluggy entrega a fatura. Fatura aberta segue o ciclo novo; confirmada fica com as datas do banco (`closingDate` nulo da Pluggy mantém o do ciclo).
+- **Status derivado, não gravado:** `paid` se confirmada e pagamentos ≥ total; `closed` se confirmada ou se o fechamento já chegou (Clock); senão `open`.
+- `card_bill_transaction`: uma fatura por compra (`transaction_id` PK); o sync religa a compra quando a fatura muda.
+- **Total:** confirmada = `totalAmount` da Pluggy; aberta = compras (estornos abatem) + parcelas projetadas do mês. `financeCharges` nunca soma.
+- **Plano de parcelas** (`installment_plan` + `installment_plan_transaction`): chave = conta + `merchant_key` + total de parcelas + valor da parcela + **mês da 1ª parcela** (mês da fatura da parcela n − (n − 1)), o que separa duas compras iguais de meses diferentes. Projeta toda parcela do plano sem transação real (antes e depois das vistas). A parcela que muda de fatura sai do plano antigo; plano sem nenhuma parcela real não projeta nada.
+- **Compra que volta com outro id:** a importação procura a compra gravada com a mesma impressão digital (conta, data, valor, descrição, nº da parcela) que **não veio neste sync**, troca o `pluggy_transaction_id` e mantém categoria, classificação e vínculo com conta paga (regra pura `matchReappearedTransactions` em transactions).
+- **Sync:** busca `/bills` (paginado) só das contas de cartão; o `BankDataImporter` do sync importa as compras e depois chama o `RecordCardBillingUseCase` (exportado pelo `CardBillsModule`). Idempotente: dois syncs iguais não duplicam fatura nem plano.
+- **Leitura do mês** (`GetMonthCardBillsUseCase`, exportado para a fase 8): para cada cartão, a fatura gravada ou, **do mês atual em diante**, uma fatura projetada só com as parcelas (`projected: true`, `id: null`, datas pelo ciclo). Fatura confirmada lista só as parcelas reais; aberta lista reais + projetadas. Ordem: banco e nome da conta (pt-BR).
+- API: `GET /api/card-bills?month=YYYY-MM` (mês obrigatório) → `CardBillListResponse` (`packages/shared/src/card-bills.ts`).
+- **Validar em produção** (o Hitalo vai testar com a conta real): se Nubank e Mercado Pago retornam `/bills` pelo Meu Pluggy; se `creditData` traz fechamento e vencimento e `billForecastDate` vem nas compras pendentes; se a compra feita no dia do fechamento cai mesmo na fatura seguinte; se as parcelas de uma compra têm todas o mesmo valor (centavos diferentes na 1ª parcela criariam dois planos); se a troca de id por impressão digital acha as compras que voltam. Se algo não bater, avise e pergunte antes de mudar o modelo. O cadastro manual de fechamento/vencimento em Ajustes só entra se a Pluggy não fornecer.
 
 ### Orçamento
 - Limite mensal por categoria. Gasto = compras (menos as vinculadas a um lançamento) + lançamentos de recorrentes da categoria no mês. Lançamento `open` conta pelo valor esperado (`amountToCount`).
