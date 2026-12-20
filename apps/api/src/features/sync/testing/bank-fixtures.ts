@@ -105,3 +105,39 @@ export function mercadoPagoItem(): FakeBankItem {
     ],
   };
 }
+
+// A Nubank card with a bill the bank closed and an installment purchase posted to it.
+export function nubankItemWithClosedBill(): FakeBankItem {
+  const base = nubankItem();
+  return {
+    ...base,
+    transactions: [
+      ...base.transactions,
+      {
+        pluggyTransactionId: 'nubank-magalu-3',
+        pluggyAccountId: 'nubank-card',
+        description: 'MAGAZINELUIZA 03/10',
+        merchantName: 'Magazine Luiza',
+        amountCents: 3990,
+        occurredOn: '2026-11-20',
+        installment: { number: 3, total: 10 },
+        pluggyStatus: 'posted',
+        operationType: null,
+        category: null,
+        receiverDocument: null,
+        billId: 'pluggy-bill-dec',
+        billForecastMonth: null,
+      },
+    ],
+    bills: [
+      {
+        pluggyBillId: 'pluggy-bill-dec',
+        pluggyAccountId: 'nubank-card',
+        dueDate: '2026-12-03',
+        closingDate: '2026-11-26',
+        totalCents: 128460,
+        paidCents: 128460,
+      },
+    ],
+  };
+}

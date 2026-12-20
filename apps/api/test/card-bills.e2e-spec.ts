@@ -2,54 +2,17 @@ import { INestApplication } from '@nestjs/common';
 import { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
 import { BANK_DATA_SOURCE } from '../src/features/sync/application/ports/bank-data-source';
-import { mercadoPagoItem, nubankItem } from '../src/features/sync/testing/bank-fixtures';
 import {
-  FakeBankDataSource,
-  FakeBankItem,
-} from '../src/features/sync/testing/fake-bank-data-source';
+  mercadoPagoItem,
+  nubankItemWithClosedBill,
+} from '../src/features/sync/testing/bank-fixtures';
+import { FakeBankDataSource } from '../src/features/sync/testing/fake-bank-data-source';
 import { CLOCK } from '../src/shared/domain/clock';
 import { FakeClock } from '../src/shared/testing/fake-clock';
 import { startPostgresContainer } from '../src/shared/testing/postgres-test-database';
 import { createTestApp } from './create-test-app';
 
 const NOW = new Date('2026-12-20T15:00:00.000Z');
-
-// A Nubank card with a bill the bank closed and an installment purchase posted to it.
-function nubankWithBills(): FakeBankItem {
-  const base = nubankItem();
-  return {
-    ...base,
-    item: { ...base.item, itemId: 'test-item-nubank' },
-    transactions: [
-      ...base.transactions,
-      {
-        pluggyTransactionId: 'nubank-magalu-3',
-        pluggyAccountId: 'nubank-card',
-        description: 'MAGAZINELUIZA 03/10',
-        merchantName: 'Magazine Luiza',
-        amountCents: 3990,
-        occurredOn: '2026-11-20',
-        installment: { number: 3, total: 10 },
-        pluggyStatus: 'posted',
-        operationType: null,
-        category: null,
-        receiverDocument: null,
-        billId: 'pluggy-bill-dec',
-        billForecastMonth: null,
-      },
-    ],
-    bills: [
-      {
-        pluggyBillId: 'pluggy-bill-dec',
-        pluggyAccountId: 'nubank-card',
-        dueDate: '2026-12-03',
-        closingDate: '2026-11-26',
-        totalCents: 128460,
-        paidCents: 128460,
-      },
-    ],
-  };
-}
 
 describe('/api/card-bills (e2e)', () => {
   let container: StartedPostgreSqlContainer;
@@ -58,7 +21,8 @@ describe('/api/card-bills (e2e)', () => {
   beforeAll(async () => {
     container = await startPostgresContainer();
     const bank = new FakeBankDataSource();
-    bank.addItem(nubankWithBills());
+    const nubank = nubankItemWithClosedBill();
+    bank.addItem({ ...nubank, item: { ...nubank.item, itemId: 'test-item-nubank' } });
     const mercadoPago = mercadoPagoItem();
     bank.addItem({
       ...mercadoPago,
