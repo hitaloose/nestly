@@ -13,7 +13,8 @@
     "test:unit": "pnpm -r test:unit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "pnpm build:shared && pnpm -r typecheck"
+    "typecheck": "pnpm build:shared && pnpm -r typecheck",
+    "image:publish": "./scripts/publish-image.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
