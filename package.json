@@ -6,7 +6,7 @@
     "node": ">=22.24.0"
   },
   "scripts": {
-    "dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres && pnpm build:shared && pnpm --parallel --filter @nestly/api --filter @nestly/web dev",
+    "dev": "docker compose up -d --wait postgres && pnpm build:shared && pnpm --parallel --filter @nestly/api --filter @nestly/web dev",
     "build:shared": "pnpm --filter @nestly/shared build",
     "build": "pnpm build:shared && pnpm -r --filter !@nestly/shared build",
     "test": "pnpm -r test",
@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "pnpm build:shared && pnpm -r typecheck",
-    "image:publish": "./scripts/publish-image.sh"
+    "check": "pnpm lint && prettier --check . && pnpm typecheck && pnpm test",
+    "deploy": "scripts/deploy-homelab.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

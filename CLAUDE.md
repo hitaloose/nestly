@@ -81,10 +81,10 @@ nestly/
 │  └─ web/            # React + Vite (PWA)
 ├─ packages/
 │  └─ shared/         # tipos e contratos compartilhados (DTOs de resposta, enums, YearMonth, formatação de dinheiro)
-├─ Dockerfile        # imagem de produção (API + build da web)
-├─ docker-compose.yml       # Postgres + API (homelab)
-├─ docker-compose.dev.yml   # só dev: expõe a porta do Postgres
-├─ scripts/publish-image.sh
+├─ Dockerfile            # imagem de produção (API + build da web)
+├─ docker-compose.yml    # só o Postgres de desenvolvimento
+├─ deploy/homelab/       # compose.yml, service.env e .env.example do serviço no homelab
+├─ scripts/deploy-homelab.sh
 ├─ pnpm-workspace.yaml
 └─ CLAUDE.md
 ```
@@ -416,15 +416,9 @@ TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 TZ=America/Sao_Paulo
 PORT=3000          # opcional, padrão 3000
-
-# Só no Docker Compose (homelab)
-POSTGRES_PASSWORD= # senha do Postgres (padrão "nestly", só para dev)
-NESTLY_IMAGE=      # ghcr.io/<usuário>/nestly
-NESTLY_TAG=        # padrão latest; ou o commit curto para fixar uma versão
-CLAUDE_HOME=       # pasta ~/.claude do usuário logado no Claude (padrão ~/.claude)
-HOST_UID=          # uid/gid do dono dessa pasta (padrão 1000)
-HOST_GID=
 ```
+
+No homelab o `.env` é outro (`deploy/homelab/.env.example`): sem `DATABASE_URL`/`PORT`/`TZ` (o compose define), com `POSTGRES_PASSWORD` (gerada pelo deploy) e `NESTLY_TAG` (opcional).
 
 Mantenha um `.env.example` com as chaves vazias. `.env` no `.gitignore`.
 
@@ -433,13 +427,13 @@ Mantenha um `.env.example` com as chaves vazias. `.env` no `.gitignore`.
 Docker Compose no homelab com **dois serviços: Postgres e API**. A API (NestJS) **serve o build estático da web** na mesma origem (sem CORS). Acesso só pela VPN.
 
 - **Imagem** (`Dockerfile` na raiz): multi-stage em `node:22.24.0-bookworm-slim` (glibc, porque o Agent SDK usa o CLI nativo `claude-agent-sdk-linux-x64`). O `pnpm deploy --prod --legacy` copia só as dependências de produção da API com o `@nestly/shared` (que por isso tem `"files": ["dist"]`); a web vai para `/app/apps/web/dist`, o mesmo caminho relativo que o `ServeStaticModule` espera. Roda como usuário não-root, com `HEALTHCHECK` no `/api/health` (via `node`, a imagem não tem curl). As migrações rodam no boot (`migrationsRun`).
-- **Registry:** **GHCR privado** (`ghcr.io/<usuário>/nestly`). O homelab é **amd64**: a imagem é buildada no Mac com `buildx --platform linux/amd64` e o homelab só dá `pull`.
-- **Publicar** (no Mac, com a árvore limpa e `docker login ghcr.io` feito com um PAT `write:packages`): `NESTLY_IMAGE=ghcr.io/<usuário>/nestly pnpm image:publish` → tags `latest` e o commit curto.
-- **Compose:** o serviço `api` fica no mesmo `docker-compose.yml`. O `env_file: .env` traz Pluggy e afins; o compose sobrescreve `DATABASE_URL` (aponta para o serviço `postgres`), `TZ` e `PORT` (mesma porta dentro e fora do container). O Postgres **não expõe porta** em produção; só o `docker-compose.dev.yml` (usado pelo `pnpm dev`) expõe a 5432.
-- **Login do Claude:** o `~/.claude` do usuário do homelab já logado no Claude é **montado** em `/home/node/.claude` (leitura e escrita, porque o CLI renova o token), e o container roda com o uid/gid desse usuário (`HOST_UID`/`HOST_GID`).
-- **Homelab, uma vez:** uma pasta com **só** o `docker-compose.yml` e um `.env` (Pluggy, `POSTGRES_PASSWORD`, `NESTLY_IMAGE`, `CLAUDE_HOME`, `HOST_UID`/`HOST_GID`, `PORT`) e `docker login ghcr.io` com um PAT `read:packages`. Depois `docker compose up -d`.
-- **Atualizar:** `docker compose pull api && docker compose up -d`. Para voltar a uma versão, `NESTLY_TAG=<commit>` no `.env`.
-- **Validar em produção:** se o Claude autentica pelo `~/.claude` montado ("Classificar agora" em Ajustes classifica compras; se falhar, só gera log e as compras ficam `unclassified`) e se o PWA instala pelo endereço da VPN (service worker exige HTTPS ou `localhost`). Se algo não bater, avise e pergunte antes de mudar.
+- **Segue o padrão `~/services` do homelab** (`~/services/README.md` lá; CLI `./svc`): o serviço `nestly` mora em `~/services/nestly/` com `compose.yml` (`name: svc-nestly`, rótulos `svc.name`/`svc.always` em todo container), `service.env` (`PORT=9070`, `EXPOSE=tailnet`) e `.env` (chmod 600). O gateway do homelab publica **https://nestly.taila538fd.ts.net** (Tailscale, com HTTPS). Sem `SLEEP_AFTER`: o cron diário do sync precisa do app no ar.
+- Os arquivos do serviço ficam no repo em `deploy/homelab/` e são **copiados pelo deploy** (não edite no homelab). A api publica só em `127.0.0.1:9070`; o Postgres não publica porta e grava em `./data/postgres` (bind mount, é o que entra no backup). `init: true` e `stop_grace_period`, porque o Agent SDK abre processos filhos.
+- **Registry:** **GHCR público** (`ghcr.io/hitaloose/nestly`). O homelab é **amd64**: a imagem é buildada no Mac com `buildx --platform linux/amd64` e o homelab só dá `pull`.
+- **Login do Claude:** o `~/.claude` do homelab é **montado** em `/home/node/.claude` (leitura e escrita, porque o CLI renova o token); o uid 1000 do usuário `node` da imagem é o mesmo do usuário do homelab.
+- **`pnpm run deploy`** (`scripts/deploy-homelab.sh`; `pnpm deploy` sem `run` é um comando do próprio pnpm): exige a árvore limpa → `pnpm check` (pula com `-- --skip-check`) → publica `latest` e o commit curto no GHCR (precisa de `docker login ghcr.io` no Mac) → cria o `.env` no homelab se faltar (com senha nova do Postgres; nunca sobrescreve) e para se a Pluggy estiver vazia → copia `compose.yml` e `service.env` → `docker compose pull` + `./svc up nestly` (+ `./svc sync` no primeiro deploy) → espera o `/api/health`.
+- **Voltar a uma versão:** `NESTLY_TAG=<commit>` no `.env` do homelab e `./svc up nestly`.
+- **Validar em produção:** se o Claude autentica pelo `~/.claude` montado ("Classificar agora" em Ajustes classifica compras; se falhar, só gera log e as compras ficam `unclassified`) e se o PWA instala pelo endereço da tailnet. Se algo não bater, avise e pergunte antes de mudar.
 
 ## Ordem das entregas (fatias verticais, uma por vez)
 
@@ -449,10 +443,10 @@ Docker Compose no homelab com **dois serviços: Postgres e API**. A API (NestJS)
 
 No PATH desta máquina, o `bin` do Node 24 vem antes dos shims do asdf. Rode os comandos com `export PATH="$HOME/.asdf/shims:$PATH"` para usar as versões do `.tool-versions`.
 
-- **`pnpm dev`** (na raiz): sobe o Postgres do `docker-compose.yml` (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres`, que expõe a porta 5432), builda o `packages/shared` e roda em paralelo a API (`nest start --watch`) e a web (Vite em http://localhost:5173, com proxy de `/api` para a API).
+- **`pnpm dev`** (na raiz): sobe o Postgres do `docker-compose.yml` (`docker compose up -d --wait postgres`), builda o `packages/shared` e roda em paralelo a API (`nest start --watch`) e a web (Vite em http://localhost:5173, com proxy de `/api` para a API).
 - **Um único `.env` na raiz** (copie do `.env.example`). A API lê esse arquivo (`envFilePath` no `ConfigModule`; variáveis já definidas no processo têm prioridade) e o Vite lê dele só o `PORT`, para apontar o proxy (padrão 3000). Para o Postgres do compose: `DATABASE_URL=postgres://nestly:nestly@localhost:5432/nestly`.
 - Nesta máquina as portas 3000 e 3001 estão ocupadas por outros projetos, por isso o `.env` local usa `PORT=3100`.
-- Para testar a imagem localmente: `docker buildx build --platform linux/amd64 -t nestly:local --load .` e `NESTLY_IMAGE=nestly NESTLY_TAG=local docker compose up -d --no-build` (isso recria o Postgres sem a porta; rode `pnpm dev` de novo para voltar).
+- `pnpm check` roda lint, Prettier, type-check e todos os testes (o deploy roda antes de publicar).
 
 ## Tarefas futuras (não implementar agora)
 

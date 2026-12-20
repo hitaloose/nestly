@@ -1,0 +1,51 @@
+name: svc-nestly
+
+# Instância do Nestly no homelab, copiada para ~/services/nestly por `pnpm run deploy` (não edite lá).
+# A imagem vem do GHCR (ghcr.io/hitaloose/nestly), publicada pelo mesmo script.
+# Configuração em ~/services/nestly/.env (ver .env.example ao lado deste arquivo).
+# Acesso: https://nestly.taila538fd.ts.net ou http://nestly.localhost:9000
+
+x-svc: &svc
+  svc.name: nestly
+  svc.always: 'true'
+
+services:
+  api:
+    image: ghcr.io/hitaloose/nestly:${NESTLY_TAG:-latest}
+    restart: unless-stopped
+    # O Agent SDK abre processos filhos: o init recolhe os zumbis e repassa o SIGTERM.
+    init: true
+    stop_grace_period: 20s
+    labels: *svc
+    env_file: .env
+    # Vence o .env: valores de dentro do container.
+    environment:
+      DATABASE_URL: postgres://nestly:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@postgres:5432/nestly
+      PORT: 3000
+      TZ: America/Sao_Paulo
+    ports:
+      - '127.0.0.1:9070:3000'
+    volumes:
+      # Login do Claude Code do homelab (mesmo uid 1000 do usuário `node`). Gravável: o CLI renova o token.
+      - ~/.claude:/home/node/.claude
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Sem porta publicada: só a api fala com ele.
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    labels: *svc
+    environment:
+      POSTGRES_USER: nestly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: nestly
+    volumes:
+      # Banco: é isso que vai no backup.
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nestly -d nestly']
+      interval: 2s
+      timeout: 3s
+      retries: 15
