@@ -12,7 +12,7 @@ import {
 } from 'typeorm';
 import { TransactionOrmEntity } from '../../../transactions/infrastructure/typeorm/transaction.orm-entity';
 import { RecurringExpenseOrmEntity } from './recurring-expense.orm-entity';
-import { YEAR_MONTH_LENGTH } from './year-month-column';
+import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/year-month-column';
 
 const STATUS_LENGTH = 20;
 

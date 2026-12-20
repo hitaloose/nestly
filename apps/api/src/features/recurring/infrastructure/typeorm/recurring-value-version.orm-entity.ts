@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { RecurringExpenseOrmEntity } from './recurring-expense.orm-entity';
-import { YEAR_MONTH_LENGTH } from './year-month-column';
+import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/year-month-column';
 
 @Entity({ name: 'recurring_value_version' })
 export class RecurringValueVersionOrmEntity {

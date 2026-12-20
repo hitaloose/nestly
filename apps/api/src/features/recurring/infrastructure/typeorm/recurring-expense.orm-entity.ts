@@ -11,7 +11,7 @@ import {
 } from 'typeorm';
 import { CategoryOrmEntity } from '../../../categories/infrastructure/typeorm/category.orm-entity';
 import { RecurringValueVersionOrmEntity } from './recurring-value-version.orm-entity';
-import { YEAR_MONTH_LENGTH } from './year-month-column';
+import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/year-month-column';
 
 const KIND_LENGTH = 20;
 
