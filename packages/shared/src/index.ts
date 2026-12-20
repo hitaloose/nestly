@@ -66,3 +66,12 @@ export type {
   CardBillResponse,
   CardBillStatus,
 } from './card-bills';
+export { FORECAST_MONTH_COUNT } from './forecast';
+export type {
+  ForecastCardBillResponse,
+  ForecastCardsResponse,
+  ForecastInstallmentResponse,
+  ForecastMonthResponse,
+  ForecastRecurringGroupResponse,
+  ForecastResponse,
+} from './forecast';
