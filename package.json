@@ -6,7 +6,7 @@
     "node": ">=22.24.0"
   },
   "scripts": {
-    "dev": "docker compose up -d --wait postgres && pnpm build:shared && pnpm --parallel --filter @nestly/api --filter @nestly/web dev",
+    "dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait postgres && pnpm build:shared && pnpm --parallel --filter @nestly/api --filter @nestly/web dev",
     "build:shared": "pnpm --filter @nestly/shared build",
     "build": "pnpm build:shared && pnpm -r --filter !@nestly/shared build",
     "test": "pnpm -r test",

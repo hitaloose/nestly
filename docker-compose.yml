@@ -1,12 +1,11 @@
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: nestly
-      POSTGRES_PASSWORD: nestly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nestly}
       POSTGRES_DB: nestly
-    ports:
-      - '5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +13,27 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  api:
+    image: ${NESTLY_IMAGE:-nestly}:${NESTLY_TAG:-latest}
+    build:
+      context: .
+      platforms: [linux/amd64]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://nestly:${POSTGRES_PASSWORD:-nestly}@postgres:5432/nestly
+      TZ: America/Sao_Paulo
+      PORT: ${PORT:-3000}
+    ports:
+      - '${PORT:-3000}:${PORT:-3000}'
+    # Runs as the owner of the mounted Claude login, which the CLI rewrites when it refreshes the token.
+    user: '${HOST_UID:-1000}:${HOST_GID:-1000}'
+    volumes:
+      - ${CLAUDE_HOME:-~/.claude}:/home/node/.claude
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres-data:

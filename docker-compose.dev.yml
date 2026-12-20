@@ -1,0 +1,5 @@
+# Development only: exposes Postgres to the api and tests running on the host.
+services:
+  postgres:
+    ports:
+      - '5432:5432'
