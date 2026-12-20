@@ -104,6 +104,63 @@ describe('ImportTransactionsUseCase', () => {
     expect(updated?.classificationStatus).toBe('manual');
   });
 
+  describe('when a purchase comes back with another Pluggy id', () => {
+    const REAPPEARED: IncomingTransaction = {
+      ...MAGALU,
+      pluggyTransactionId: 'pluggy-magalu-reappeared',
+      pluggyStatus: 'posted',
+    };
+
+    async function importMagaluCategorizedManually(): Promise<Transaction> {
+      await importTransactions.execute(commandWith(MAGALU));
+      const stored = await findByPluggyId('pluggy-magalu');
+      stored!.categorizeManually('category-shopping');
+      await transactions.saveMany([stored!]);
+      return stored!;
+    }
+
+    it('moves the stored purchase to the new id, keeping its classification', async () => {
+      const stored = await importMagaluCategorizedManually();
+
+      const result = await importTransactions.execute(commandWith(REAPPEARED));
+
+      expect(result).toEqual({ created: 0, updated: 1 });
+      expect(await findByPluggyId('pluggy-magalu')).toBeUndefined();
+      const moved = await findByPluggyId('pluggy-magalu-reappeared');
+      expect(moved?.id).toBe(stored.id);
+      expect(moved?.facts.pluggyStatus).toBe('posted');
+      expect(moved?.categoryId).toBe('category-shopping');
+      expect(moved?.classificationStatus).toBe('manual');
+    });
+
+    it('creates a twin purchase when the stored one still came in the same sync', async () => {
+      await importMagaluCategorizedManually();
+
+      const result = await importTransactions.execute(commandWith(MAGALU, REAPPEARED));
+
+      expect(result).toEqual({ created: 1, updated: 0 });
+      expect(await findByPluggyId('pluggy-magalu')).toBeDefined();
+      expect((await findByPluggyId('pluggy-magalu-reappeared'))?.classificationStatus).toBe(
+        'unclassified',
+      );
+    });
+
+    it('moves each stored purchase to only one newcomer', async () => {
+      await importMagaluCategorizedManually();
+      const twin = { ...REAPPEARED, pluggyTransactionId: 'pluggy-magalu-twin' };
+
+      const result = await importTransactions.execute(commandWith(REAPPEARED, twin));
+
+      expect(result).toEqual({ created: 1, updated: 1 });
+      expect((await findByPluggyId('pluggy-magalu-reappeared'))?.classificationStatus).toBe(
+        'manual',
+      );
+      expect((await findByPluggyId('pluggy-magalu-twin'))?.classificationStatus).toBe(
+        'unclassified',
+      );
+    });
+  });
+
   it('keeps one account per Pluggy account and refreshes its details', async () => {
     await importTransactions.execute(commandWith(IFOOD));
 

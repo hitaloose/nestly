@@ -1,8 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Account } from '../domain/account';
-import { AccountUpserter } from './account-upserter';
+import {
+  matchReappearedTransactions,
+  ReportedTransaction,
+} from '../domain/match-reappeared-transactions';
 import { Transaction } from '../domain/transaction';
+import { TransactionFingerprint } from '../domain/transaction-fingerprint';
+import { AccountUpserter } from './account-upserter';
 import {
   ImportTransactionsCommand,
   ImportTransactionsResult,
@@ -22,52 +27,78 @@ export class ImportTransactionsUseCase {
 
   async execute(command: ImportTransactionsCommand): Promise<ImportTransactionsResult> {
     const accounts = await this.accountUpserter.upsert(command.accounts);
-    const existing = await this.findExisting(command.transactions);
-    const created = this.createNew(command.transactions, existing, accounts);
-    const updated = this.updateChanged(command.transactions, existing, accounts);
+    const reported = command.transactions.map((transaction) => toReported(transaction, accounts));
+    const known = await this.findKnown(reported);
+    const reappeared = await this.findReappeared(reported, known);
+    const stored = new Map([...known, ...reappeared]);
+    const created = createNew(reported, stored);
+    const updated = updateChanged(reported, stored, reappeared);
     await this.transactionWriter.saveMany([...created, ...updated]);
     return { created: created.length, updated: updated.length };
   }
 
-  private async findExisting(
-    incoming: readonly IncomingTransaction[],
+  private async findKnown(
+    reported: readonly ReportedTransaction[],
   ): Promise<Map<string, Transaction>> {
     const found = await this.transactionReader.findByPluggyIds(
-      incoming.map((transaction) => transaction.pluggyTransactionId),
+      reported.map((transaction) => transaction.pluggyTransactionId),
     );
     return new Map(found.map((transaction) => [transaction.pluggyTransactionId, transaction]));
   }
 
-  private createNew(
-    incoming: readonly IncomingTransaction[],
-    existing: ReadonlyMap<string, Transaction>,
-    accounts: ReadonlyMap<string, Account>,
-  ): Transaction[] {
-    return incoming
-      .filter((transaction) => !existing.has(transaction.pluggyTransactionId))
-      .map((transaction) =>
-        Transaction.create({
-          id: randomUUID(),
-          pluggyTransactionId: transaction.pluggyTransactionId,
-          facts: toTransactionFacts(transaction, accounts),
-        }),
-      );
-  }
-
-  private updateChanged(
-    incoming: readonly IncomingTransaction[],
-    existing: ReadonlyMap<string, Transaction>,
-    accounts: ReadonlyMap<string, Account>,
-  ): Transaction[] {
-    const changed: Transaction[] = [];
-    for (const transaction of incoming) {
-      const stored = existing.get(transaction.pluggyTransactionId);
-      const facts = toTransactionFacts(transaction, accounts);
-      if (stored && !stored.hasFacts(facts)) {
-        stored.updateFacts(facts);
-        changed.push(stored);
-      }
+  private async findReappeared(
+    reported: readonly ReportedTransaction[],
+    known: ReadonlyMap<string, Transaction>,
+  ): Promise<Map<string, Transaction>> {
+    const newcomers = reported.filter((transaction) => !known.has(transaction.pluggyTransactionId));
+    if (newcomers.length === 0) {
+      return new Map();
     }
-    return changed;
+    const candidates = await this.transactionReader.findByFingerprints(
+      newcomers.map((newcomer) => TransactionFingerprint.of(newcomer.facts)),
+    );
+    const reportedPluggyIds = new Set(
+      reported.map((transaction) => transaction.pluggyTransactionId),
+    );
+    const matches = matchReappearedTransactions(newcomers, candidates, reportedPluggyIds);
+    for (const [pluggyTransactionId, transaction] of matches) {
+      transaction.rekey(pluggyTransactionId);
+    }
+    return matches;
   }
+}
+
+function toReported(
+  transaction: IncomingTransaction,
+  accounts: ReadonlyMap<string, Account>,
+): ReportedTransaction {
+  return {
+    pluggyTransactionId: transaction.pluggyTransactionId,
+    facts: toTransactionFacts(transaction, accounts),
+  };
+}
+
+function createNew(
+  reported: readonly ReportedTransaction[],
+  stored: ReadonlyMap<string, Transaction>,
+): Transaction[] {
+  return reported
+    .filter((transaction) => !stored.has(transaction.pluggyTransactionId))
+    .map((transaction) => Transaction.create({ id: randomUUID(), ...transaction }));
+}
+
+function updateChanged(
+  reported: readonly ReportedTransaction[],
+  stored: ReadonlyMap<string, Transaction>,
+  reappeared: ReadonlyMap<string, Transaction>,
+): Transaction[] {
+  const changed: Transaction[] = [];
+  for (const { pluggyTransactionId, facts } of reported) {
+    const transaction = stored.get(pluggyTransactionId);
+    if (transaction && (reappeared.has(pluggyTransactionId) || !transaction.hasFacts(facts))) {
+      transaction.updateFacts(facts);
+      changed.push(transaction);
+    }
+  }
+  return changed;
 }

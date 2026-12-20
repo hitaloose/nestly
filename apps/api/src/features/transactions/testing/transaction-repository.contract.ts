@@ -7,6 +7,7 @@ import { CategoryName } from '../../categories/domain/category-name';
 import { CalendarDate } from '../domain/calendar-date';
 import { Installment } from '../domain/installment';
 import { Transaction, TransactionFacts } from '../domain/transaction';
+import { TransactionFingerprint } from '../domain/transaction-fingerprint';
 import { AccountWriter } from '../application/ports/account.writer';
 import { TransactionReader } from '../application/ports/transaction.reader';
 import { TransactionWriter } from '../application/ports/transaction.writer';
@@ -127,6 +128,35 @@ export function describeTransactionRepositoryContract(
     const [found] = await repository.findByPluggyIds([ifood.pluggyTransactionId]);
     expect(found?.facts.pluggyStatus).toBe('posted');
     expect(found?.facts.amount.cents).toBe(1200);
+  });
+
+  it('finds the transactions with any of the given fingerprints', async () => {
+    const magalu = buildTransaction(MAGALU_ID, '2026-12-16', {
+      description: 'MAGAZINELUIZA',
+      installment: Installment.create(3, 10),
+    });
+    const ifood = buildTransaction(IFOOD_ID, '2026-12-17', { description: 'IFD*IFOOD' });
+    const otherDay = buildTransaction(UBER_ID, '2026-12-15', { description: 'IFD*IFOOD' });
+    await repository.saveMany([magalu, ifood, otherDay]);
+
+    const found = await repository.findByFingerprints([
+      TransactionFingerprint.of({ ...magalu.facts, pluggyStatus: 'posted' }),
+      TransactionFingerprint.of(ifood.facts),
+    ]);
+
+    expect(found.map((transaction) => transaction.id).sort()).toEqual([IFOOD_ID, MAGALU_ID].sort());
+    expect(await repository.findByFingerprints([])).toEqual([]);
+  });
+
+  it('finds a transaction moved to another Pluggy id by its new id only', async () => {
+    const ifood = buildTransaction(IFOOD_ID, '2026-12-17');
+    await repository.saveMany([ifood]);
+
+    ifood.rekey('pluggy-reappeared');
+    await repository.saveMany([ifood]);
+
+    expect(await repository.findByPluggyIds([`pluggy-${IFOOD_ID}`])).toEqual([]);
+    expect((await repository.findByPluggyIds(['pluggy-reappeared']))[0]?.id).toBe(IFOOD_ID);
   });
 
   it('finds a transaction by id, or null when unknown', async () => {

@@ -1,10 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { YearMonth } from '@nestly/shared';
-import { And, In, LessThan, MoreThanOrEqual, Not, Repository } from 'typeorm';
+import {
+  And,
+  FindOptionsWhere,
+  In,
+  IsNull,
+  LessThan,
+  MoreThanOrEqual,
+  Not,
+  Repository,
+} from 'typeorm';
 import { TransactionReader } from '../../application/ports/transaction.reader';
 import { TransactionWriter } from '../../application/ports/transaction.writer';
 import { Transaction } from '../../domain/transaction';
+import { TransactionFingerprint } from '../../domain/transaction-fingerprint';
 import { toTransaction, toTransactionOrmEntity } from './transaction.mapper';
 import { TransactionOrmEntity } from './transaction.orm-entity';
 
@@ -26,6 +36,16 @@ export class TypeormTransactionRepository implements TransactionReader, Transact
     const entities = await this.repository.findBy({
       pluggyTransactionId: In([...pluggyTransactionIds]),
     });
+    return entities.map(toTransaction);
+  }
+
+  async findByFingerprints(
+    fingerprints: readonly TransactionFingerprint[],
+  ): Promise<Transaction[]> {
+    if (fingerprints.length === 0) {
+      return [];
+    }
+    const entities = await this.repository.findBy(fingerprints.map(toFingerprintWhere));
     return entities.map(toTransaction);
   }
 
@@ -58,6 +78,18 @@ export class TypeormTransactionRepository implements TransactionReader, Transact
   async saveMany(transactions: readonly Transaction[]): Promise<void> {
     await this.repository.save(transactions.map(toTransactionOrmEntity));
   }
+}
+
+function toFingerprintWhere(
+  fingerprint: TransactionFingerprint,
+): FindOptionsWhere<TransactionOrmEntity> {
+  return {
+    accountId: fingerprint.accountId,
+    occurredOn: fingerprint.occurredOn.value,
+    amountCents: fingerprint.amount.cents,
+    description: fingerprint.description,
+    installmentNumber: fingerprint.installmentNumber ?? IsNull(),
+  };
 }
 
 function firstDayOf(month: YearMonth): string {

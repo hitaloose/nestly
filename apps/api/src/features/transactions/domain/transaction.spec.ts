@@ -77,6 +77,18 @@ describe('Transaction', () => {
     expect(transaction.classificationStatus).toBe('manual');
   });
 
+  it('takes a new Pluggy id keeping its own id and classification', () => {
+    const transaction = createIfood();
+    transaction.categorizeManually('category-restaurants');
+
+    transaction.rekey('pluggy-tx-reappeared');
+
+    expect(transaction.pluggyTransactionId).toBe('pluggy-tx-reappeared');
+    expect(transaction.id).toBe('tx-1');
+    expect(transaction.categoryId).toBe('category-restaurants');
+    expect(transaction.classificationStatus).toBe('manual');
+  });
+
   it('derives the merchant key from the display name', () => {
     expect(createIfood().merchantKey).toBe('ifood');
   });

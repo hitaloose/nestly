@@ -1,5 +1,6 @@
 import { YearMonth } from '@nestly/shared';
 import { Transaction, TransactionProps } from '../domain/transaction';
+import { TransactionFingerprint } from '../domain/transaction-fingerprint';
 import { TransactionReader } from '../application/ports/transaction.reader';
 import { TransactionWriter } from '../application/ports/transaction.writer';
 
@@ -13,6 +14,14 @@ export class InMemoryTransactionRepository implements TransactionReader, Transac
   async findByPluggyIds(pluggyTransactionIds: readonly string[]): Promise<Transaction[]> {
     return this.restoreWhere((snapshot) =>
       pluggyTransactionIds.includes(snapshot.pluggyTransactionId),
+    );
+  }
+
+  async findByFingerprints(
+    fingerprints: readonly TransactionFingerprint[],
+  ): Promise<Transaction[]> {
+    return this.restoreWhere(() => true).filter((transaction) =>
+      fingerprints.some((fingerprint) => fingerprint.equals(transaction.fingerprint)),
     );
   }
 

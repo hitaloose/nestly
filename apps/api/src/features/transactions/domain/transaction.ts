@@ -3,6 +3,7 @@ import { toMerchantKey } from '../../../shared/domain/merchant-key';
 import { Money } from '../../../shared/domain/money';
 import { CalendarDate } from './calendar-date';
 import { Installment } from './installment';
+import { TransactionFingerprint } from './transaction-fingerprint';
 
 export type PluggyTransactionStatus = 'pending' | 'posted';
 
@@ -31,7 +32,7 @@ export interface TransactionProps extends NewTransactionProps {
 
 export class Transaction {
   readonly id: string;
-  readonly pluggyTransactionId: string;
+  private currentPluggyTransactionId: string;
   private currentFacts: TransactionFacts;
   private currentCategoryId: string | null;
   private currentClassificationStatus: ClassificationStatus;
@@ -39,7 +40,7 @@ export class Transaction {
 
   private constructor(props: TransactionProps) {
     this.id = props.id;
-    this.pluggyTransactionId = props.pluggyTransactionId;
+    this.currentPluggyTransactionId = props.pluggyTransactionId;
     this.currentFacts = props.facts;
     this.currentCategoryId = props.categoryId;
     this.currentClassificationStatus = props.classificationStatus;
@@ -57,6 +58,10 @@ export class Transaction {
 
   static restore(props: TransactionProps): Transaction {
     return new Transaction(props);
+  }
+
+  get pluggyTransactionId(): string {
+    return this.currentPluggyTransactionId;
   }
 
   get facts(): TransactionFacts {
@@ -83,6 +88,10 @@ export class Transaction {
     return toMerchantKey(this.displayName);
   }
 
+  get fingerprint(): TransactionFingerprint {
+    return TransactionFingerprint.of(this.currentFacts);
+  }
+
   hasFacts(facts: TransactionFacts): boolean {
     return areSameFacts(this.currentFacts, facts);
   }
@@ -90,6 +99,11 @@ export class Transaction {
   // Classification belongs to the user and the classifier, so new facts from Pluggy never reset it.
   updateFacts(facts: TransactionFacts): void {
     this.currentFacts = facts;
+  }
+
+  // The same purchase, sent back by Pluggy under a new id, keeps everything the app knows about it.
+  rekey(pluggyTransactionId: string): void {
+    this.currentPluggyTransactionId = pluggyTransactionId;
   }
 
   classifyAutomatically(categoryId: string): void {
