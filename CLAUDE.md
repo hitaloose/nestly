@@ -326,9 +326,19 @@ Modelo:
 - `GET /api/sync/connections` (status `active` | `needs_action` | `outdated`, último sync, vencimento do consentimento) e `GET`/`PUT /api/sync/schedule` `{ time: "HH:mm" }`.
 - **Validar em produção:** se `connector.name` dos Items proxy do Meu Pluggy traz o nome do banco (e não "MeuPluggy"), se as datas convertidas para São Paulo batem com o app do banco, e se pagamento de fatura e transferência própria são reconhecidos. Se não bater, avise e pergunte antes de mudar.
 
-### Resumo diário
-- Um caso de uso gera o resumo do dia (gasto do dia, total do mês × orçamento, categorias perto do limite, compras do dia).
+### Resumo diário (tela Hoje)
+- Um caso de uso gera o resumo do dia (`GetTodaySummaryUseCase` em `features/summary`, sem tabela própria): compras de **hoje e de ontem** (a Pluggy atualiza 1x por dia, então hoje costuma estar vazio), o mês × orçamento e as categorias perto do limite.
 - O resumo serve a tela Hoje agora; o envio ao Telegram é tarefa futura e deve reaproveitar o mesmo caso de uso com outro presenter.
+- **Gasto do dia = igual a Compras:** todas as compras do dia (data em São Paulo), estornos abatendo e compras que pagaram uma conta incluídas.
+- **Mês = os mesmos números do Orçamento** (`GetMonthBudgetUseCase`, exportado pelo `BudgetModule`): Gasto, Planejado e Livre. Dias restantes = dias **depois** de hoje até o fim do mês (`CalendarDate.daysLeftInMonth`).
+- **Perto do limite:** as linhas `near_limit` e `over_limit` do orçamento, **todas**, estouradas primeiro e depois pela % do limite usada (`selectNearLimit` em `summary/domain`). Seção some quando vazia.
+- API: `GET /api/summary/today` → `TodaySummaryResponse` (`packages/shared/src/summary.ts`); reaproveita os presenters de transactions e budget.
+- Tela:
+  - Cabeçalho com a data acima do título (prop `eyebrow` do `Page`, "Quinta, 17 de dezembro") e "Sincronizado às 06:02" / "ontem às…" / "em 15/12 às…" / "Ainda não sincronizado", lido do `GET /api/sync/connections` (sync mais recente).
+  - Card principal: "Gasto hoje", "N compras · bancos" e a linha "Ontem: R$ X · N compras". Mês: "R$ gasto de R$ planejado", barra e "Restam R$ X para os próximos N dias" ("para o próximo dia", "até o fim do mês"); livre negativo → "Passou R$ X do planejado" num selo danger. Sem nenhum limite: só "R$ X gastos", sem barra nem frase.
+  - Perto do limite em reais inteiros ("R$ 432 / 400") com selo "Estourou"; link "Ver orçamento".
+  - Seções "Compras de hoje" (link "Ver todas") e "Compras de ontem" com o `TransactionRow` de Compras (tocar abre a folha de categoria). Seção vazia: "Nenhuma compra ainda."; as duas vazias: só "Nenhuma compra hoje nem ontem."
+  - As mutações que invalidam `['budget']` também invalidam `['summary']`.
 
 ## SOLID — como aplicar aqui
 
