@@ -24,4 +24,22 @@ describe('CalendarDate', () => {
       '2026-12-17',
     );
   });
+
+  it.each([
+    ['2026-12-19', '2026-12-18'],
+    ['2026-12-01', '2026-11-30'],
+    ['2027-01-01', '2026-12-31'],
+    ['2028-03-01', '2028-02-29'],
+  ])('tells the day before %s', (raw, expected) => {
+    expect(CalendarDate.parse(raw).previousDay().value).toBe(expected);
+  });
+
+  it.each([
+    ['2026-12-17', 14],
+    ['2026-12-31', 0],
+    ['2026-12-01', 30],
+    ['2027-02-27', 1],
+  ])('counts the days left in the month after %s', (raw, expected) => {
+    expect(CalendarDate.parse(raw).daysLeftInMonth()).toBe(expected);
+  });
 });

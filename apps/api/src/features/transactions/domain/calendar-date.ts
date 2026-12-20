@@ -1,6 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { YearMonth } from '@nestly/shared';
-import { format, isValid, parse } from 'date-fns';
+import { differenceInCalendarDays, endOfMonth, format, isValid, parse, subDays } from 'date-fns';
 import { InvalidCalendarDateError } from './transaction-errors';
 
 const YEAR_MONTH_LENGTH = 'YYYY-MM'.length;
@@ -24,13 +24,31 @@ export class CalendarDate {
     return YearMonth.parse(this.value.slice(0, YEAR_MONTH_LENGTH));
   }
 
+  previousDay(): CalendarDate {
+    return new CalendarDate(format(subDays(this.toDate(), 1), CALENDAR_DATE_FORMAT));
+  }
+
+  /** Days after this one until the end of its month. */
+  daysLeftInMonth(): number {
+    const date = this.toDate();
+    return differenceInCalendarDays(endOfMonth(date), date);
+  }
+
   equals(other: CalendarDate): boolean {
     return this.value === other.value;
+  }
+
+  private toDate(): Date {
+    return parseCalendarDate(this.value);
   }
 }
 
 // Formatting back rejects dates date-fns would otherwise accept loosely, such as single-digit days.
 function isExistingDate(raw: string): boolean {
-  const date = parse(raw, CALENDAR_DATE_FORMAT, new Date(0));
+  const date = parseCalendarDate(raw);
   return isValid(date) && format(date, CALENDAR_DATE_FORMAT) === raw;
+}
+
+function parseCalendarDate(raw: string): Date {
+  return parse(raw, CALENDAR_DATE_FORMAT, new Date(0));
 }
