@@ -57,4 +57,16 @@ describe('Page', () => {
       within(screen.getByRole('banner')).getByRole('button', { name: 'Próximo mês' }),
     ).toBeInTheDocument();
   });
+
+  it('shows a line above the title when given one', () => {
+    render(
+      <MemoryRouter>
+        <Page title="Hoje" eyebrow="Quinta, 17 de dezembro" />
+      </MemoryRouter>,
+    );
+
+    expect(
+      within(screen.getByRole('banner')).getByText('Quinta, 17 de dezembro'),
+    ).toBeInTheDocument();
+  });
 });

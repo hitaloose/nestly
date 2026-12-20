@@ -11,19 +11,24 @@ export interface BackLink {
 interface PageProps {
   title: string;
   backTo?: BackLink;
+  /** A short line above the title, such as the date. */
+  eyebrow?: string;
   /** Controls shown on the title row, such as a month switcher. */
   headerAside?: ReactNode;
   children?: ReactNode;
 }
 
 // The header stays put and only the body scrolls, so the back link never leaves the screen.
-export function Page({ title, backTo, headerAside, children }: PageProps) {
+export function Page({ title, backTo, eyebrow, headerAside, children }: PageProps) {
   return (
     <>
       <header className="flex flex-none flex-col gap-0.5 px-5 pt-[max(env(safe-area-inset-top),24px)] pb-3">
         {backTo && <BackButton {...backTo} />}
         <div className="flex items-center justify-between gap-3">
-          <PageTitle>{title}</PageTitle>
+          <div>
+            {eyebrow && <p className="text-[13px] text-muted">{eyebrow}</p>}
+            <PageTitle>{title}</PageTitle>
+          </div>
           {headerAside}
         </div>
       </header>

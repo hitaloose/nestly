@@ -6,7 +6,9 @@ import {
   formatDayHeading,
   formatMonthLabel,
   formatMonthName,
+  formatPastMoment,
   formatRelativeMoment,
+  formatWeekdayHeading,
 } from './dates';
 
 // 17 dez 2026, 22:00 in São Paulo — already 18 dez in UTC.
@@ -76,5 +78,31 @@ describe('formatMonthName', () => {
 describe('formatDayAndMonth', () => {
   it('writes a calendar date as day/month', () => {
     expect(formatDayAndMonth('2026-12-05')).toBe('05/12');
+  });
+});
+
+describe('formatWeekdayHeading', () => {
+  it('names the weekday without "-feira", then the day and the month', () => {
+    expect(formatWeekdayHeading('2026-12-17')).toBe('Quinta, 17 de dezembro');
+    expect(formatWeekdayHeading('2026-12-01')).toBe('Terça, 1 de dezembro');
+  });
+
+  it('keeps the weekend names whole', () => {
+    expect(formatWeekdayHeading('2026-12-19')).toBe('Sábado, 19 de dezembro');
+    expect(formatWeekdayHeading('2026-12-20')).toBe('Domingo, 20 de dezembro');
+  });
+});
+
+describe('formatPastMoment', () => {
+  it('shows only the time for a moment of the same São Paulo day', () => {
+    expect(formatPastMoment('2026-12-17T09:02:00.000Z', NOW)).toBe('às 06:02');
+  });
+
+  it('says "ontem" for the day before', () => {
+    expect(formatPastMoment('2026-12-16T09:02:00.000Z', NOW)).toBe('ontem às 06:02');
+  });
+
+  it('shows the date for older days', () => {
+    expect(formatPastMoment('2026-12-15T09:02:00.000Z', NOW)).toBe('em 15/12 às 06:02');
   });
 });

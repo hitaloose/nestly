@@ -33,6 +33,13 @@ const DAY_AND_MONTH = new Intl.DateTimeFormat(LOCALE, {
   month: '2-digit',
   timeZone: 'UTC',
 });
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
+const DAY_OF_LONG_MONTH = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const WEEKDAY_SUFFIX = '-feira';
 
 const DAY_NAMES_BY_OFFSET: Record<number, string> = { 0: 'Hoje', [-1]: 'Ontem' };
 const MOMENT_NAMES_BY_OFFSET: Record<number, string> = { 0: 'hoje', 1: 'amanhã', [-1]: 'ontem' };
@@ -50,11 +57,18 @@ export function formatDayHeading(calendarDate: string, now: Date): string {
   return isSameYear ? dayAndMonth : `${dayAndMonth} ${date.getUTCFullYear()}`;
 }
 
+/** "Quinta, 17 de dezembro". */
+export function formatWeekdayHeading(calendarDate: string): string {
+  const date = parseCalendarDate(calendarDate);
+  const weekday = capitalize(WEEKDAY.format(date).replace(WEEKDAY_SUFFIX, ''));
+  return `${weekday}, ${DAY_OF_LONG_MONTH.format(date)}`;
+}
+
 /** "Dez 2026". */
 export function formatMonthLabel(month: YearMonth): string {
   const firstDay = parseCalendarDate(`${month.toString()}-01`);
   const monthName = shortMonthOf(firstDay);
-  return `${monthName.charAt(0).toLocaleUpperCase(LOCALE)}${monthName.slice(1)} ${month.year}`;
+  return `${capitalize(monthName)} ${month.year}`;
 }
 
 /** The month of the instant in São Paulo. */
@@ -83,6 +97,21 @@ export function formatRelativeMoment(isoInstant: string, now: Date): string {
   return `${day} às ${TIME_IN_APP_ZONE.format(instant)}`;
 }
 
+/** "às 06:02" today, "ontem às 06:02" or "em 15/12 às 06:02", for a moment already past. */
+export function formatPastMoment(isoInstant: string, now: Date): string {
+  const instant = new Date(isoInstant);
+  const time = `às ${TIME_IN_APP_ZONE.format(instant)}`;
+  const offset = daysBetween(
+    parseCalendarDate(localDateOf(now)),
+    parseCalendarDate(localDateOf(instant)),
+  );
+  if (offset === 0) {
+    return time;
+  }
+  const day = offset === -1 ? 'ontem' : `em ${DAY_AND_MONTH_IN_APP_ZONE.format(instant)}`;
+  return `${day} ${time}`;
+}
+
 /** "12/03/2027", in the app time zone. */
 export function formatCalendarDate(isoInstant: string): string {
   return FULL_DATE_IN_APP_ZONE.format(new Date(isoInstant));
@@ -103,4 +132,8 @@ function daysBetween(from: Date, to: Date): number {
 
 function shortMonthOf(date: Date): string {
   return SHORT_MONTH.format(date).replace('.', '');
+}
+
+function capitalize(text: string): string {
+  return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
 }
