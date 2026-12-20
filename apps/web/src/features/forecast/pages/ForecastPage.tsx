@@ -1,5 +1,37 @@
+import type { ForecastMonthResponse } from '@nestly/shared';
+import { useState } from 'react';
 import { Page } from '../../../shared/ui/Page';
+import { ForecastMonthButton } from '../components/ForecastMonthButton';
+import { ForecastMonthCard } from '../components/ForecastMonthCard';
+import { useForecast } from '../hooks/useForecast';
+
+const FIRST_MONTH_INDEX = 0;
+const NO_MONTH_OPEN = -1;
 
 export function ForecastPage() {
-  return <Page title="Próximos meses" />;
+  const { data, isPending, isError } = useForecast();
+
+  return (
+    <Page title="Próximos meses" eyebrow="Faturas, parcelas e contas que já estão contratadas">
+      {isPending && <p className="text-sm text-muted">Carregando…</p>}
+      {isError && <p className="text-sm text-danger">Não foi possível carregar a previsão.</p>}
+      {data && <ForecastMonths months={data.months} />}
+    </Page>
+  );
+}
+
+// Only one month stays open, so the screen never turns into a long scroll of details.
+function ForecastMonths({ months }: { months: readonly ForecastMonthResponse[] }) {
+  const [openIndex, setOpenIndex] = useState(FIRST_MONTH_INDEX);
+  return months.map((month, index) =>
+    index === openIndex ? (
+      <ForecastMonthCard
+        key={month.month}
+        month={month}
+        onClose={() => setOpenIndex(NO_MONTH_OPEN)}
+      />
+    ) : (
+      <ForecastMonthButton key={month.month} month={month} onOpen={() => setOpenIndex(index)} />
+    ),
+  );
 }

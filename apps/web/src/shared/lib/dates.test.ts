@@ -4,6 +4,7 @@ import {
   formatCalendarDate,
   formatDayAndMonth,
   formatDayHeading,
+  formatLongMonthLabel,
   formatMonthLabel,
   formatMonthName,
   formatPastMoment,
@@ -36,6 +37,13 @@ describe('formatMonthLabel', () => {
   it('shows the short month capitalized with the year', () => {
     expect(formatMonthLabel(YearMonth.parse('2026-12'))).toBe('Dez 2026');
     expect(formatMonthLabel(YearMonth.parse('2027-03'))).toBe('Mar 2027');
+  });
+});
+
+describe('formatLongMonthLabel', () => {
+  it('shows the whole month capitalized with the year', () => {
+    expect(formatLongMonthLabel(YearMonth.parse('2027-01'))).toBe('Janeiro 2027');
+    expect(formatLongMonthLabel(YearMonth.parse('2027-03'))).toBe('Março 2027');
   });
 });
 

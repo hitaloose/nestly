@@ -71,6 +71,11 @@ export function formatMonthLabel(month: YearMonth): string {
   return `${capitalize(monthName)} ${month.year}`;
 }
 
+/** "Janeiro 2027". */
+export function formatLongMonthLabel(month: YearMonth): string {
+  return `${capitalize(formatMonthName(month))} ${month.year}`;
+}
+
 /** The month of the instant in São Paulo. */
 export function currentMonthOf(now: Date): YearMonth {
   return YearMonth.fromDate(now, APP_TIME_ZONE);
