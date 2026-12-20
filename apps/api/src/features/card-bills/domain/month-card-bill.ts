@@ -10,6 +10,7 @@ const PROJECTED_BILL_STATUS: CardBillStatus = 'open';
 
 /** A purchase placed in the bill. */
 export interface BillPurchase {
+  id: string;
   displayName: string;
   amount: Money;
   installment: { number: number; total: number } | null;
@@ -23,6 +24,12 @@ export interface MonthCardBillSource {
   cycle: BillingCycle | null;
   purchases: readonly BillPurchase[];
   projectedInstallments: readonly ProjectedInstallment[];
+}
+
+/** A purchase charged in the bill, so other features can tell which ones they account for. */
+export interface BillPurchaseCharge {
+  transactionId: string;
+  amount: Money;
 }
 
 export interface BillInstallmentLine {
@@ -46,6 +53,7 @@ export interface MonthCardBill {
   /** true when the app has no bill for the month yet and only installments make it up. */
   projected: boolean;
   installments: BillInstallmentLine[];
+  purchases: BillPurchaseCharge[];
 }
 
 export function buildMonthCardBill(source: MonthCardBillSource): MonthCardBill | null {
@@ -66,6 +74,7 @@ function describeStoredBill(source: MonthCardBillSource, bill: CardBill): MonthC
     confirmed: bill.isConfirmed,
     projected: false,
     installments: installmentLines(source.purchases, projected),
+    purchases: chargesOf(source.purchases),
   };
 }
 
@@ -86,7 +95,12 @@ function describeProjectedBill(source: MonthCardBillSource): MonthCardBill | nul
     confirmed: false,
     projected: true,
     installments: installmentLines([], projectedInstallments),
+    purchases: [],
   };
+}
+
+function chargesOf(purchases: readonly BillPurchase[]): BillPurchaseCharge[] {
+  return purchases.map(({ id, amount }) => ({ transactionId: id, amount }));
 }
 
 function amountsOf(items: readonly { amount: Money }[]): Money[] {

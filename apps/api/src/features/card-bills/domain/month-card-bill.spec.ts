@@ -12,11 +12,13 @@ const NUBANK_CYCLE = BillingCycle.fromDates(date('2026-12-27'), date('2027-01-03
 const TODAY = date('2026-12-20');
 
 const IFOOD: BillPurchase = {
+  id: 'purchase-ifood',
   displayName: 'iFood',
   amount: Money.fromCents(6490),
   installment: null,
 };
 const MAGALU_4: BillPurchase = {
+  id: 'purchase-magalu-4',
   displayName: 'Magazine Luiza',
   amount: Money.fromCents(3990),
   installment: { number: 4, total: 10 },
@@ -100,12 +102,22 @@ describe('buildMonthCardBill', () => {
     ]);
   });
 
+  it('lists the purchases charged in a stored bill', () => {
+    const bill = buildMonthCardBill(source());
+
+    expect(bill?.purchases).toEqual([
+      { transactionId: 'purchase-ifood', amount: Money.fromCents(6490) },
+      { transactionId: 'purchase-magalu-4', amount: Money.fromCents(3990) },
+    ]);
+  });
+
   it('projects a future bill made only of installments, dated by the cycle', () => {
     const bill = buildMonthCardBill(source({ month: month('2027-03'), bill: null, purchases: [] }));
 
     expect(bill).toMatchObject({ billId: null, projected: true, status: 'open' });
     expect(bill?.dueDate?.value).toBe('2027-03-03');
     expect(bill?.total.cents).toBe(31240);
+    expect(bill?.purchases).toEqual([]);
   });
 
   it('projects a bill without dates when the cycle is unknown', () => {
