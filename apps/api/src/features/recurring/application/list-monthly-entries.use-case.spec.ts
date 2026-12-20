@@ -7,11 +7,13 @@ import {
   ENERGY_ID,
   RENT_ID,
 } from '../testing/recurring-builders';
+import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
 import { RecurringTestWorld } from '../testing/recurring-test-world';
 import { AdjustRecurringValueUseCase } from './adjust-recurring-value.use-case';
 import { ListMonthlyEntriesUseCase, MonthBills } from './list-monthly-entries.use-case';
 import { MonthEntriesProvider } from './month-entries-provider';
 import { MonthlyEntryFactory } from './monthly-entry-factory';
+import { MonthlyBillAssembler } from './monthly-bill-assembler';
 import { MonthlyEntryGenerator } from './monthly-entry-generator';
 
 const month = (value: string) => YearMonth.parse(value);
@@ -28,7 +30,7 @@ describe('ListMonthlyEntriesUseCase', () => {
     listMonth = new ListMonthlyEntriesUseCase(
       world.expenses,
       new MonthEntriesProvider(generator, factory, world.clock),
-      world.listCategories,
+      new MonthlyBillAssembler(world.listCategories, world.purchases),
     );
   });
 
@@ -154,5 +156,21 @@ describe('ListMonthlyEntriesUseCase', () => {
     const december = await listMonth.execute(month('2026-12'));
 
     expect(december.bills[0]?.category.name.value).toBe('Moradia');
+  });
+
+  it('brings the purchase that paid a bill, and none for the others', async () => {
+    await world.expenses.save(aRecurringExpense());
+    await world.expenses.save(anEstimatedExpense());
+    world.purchases.add(aPaymentPurchase({ id: 'rent-pix' }));
+    await world.entries.save(
+      aMonthlyEntry({ id: 'rent-december', actualCents: 180000, paidByTransactionId: 'rent-pix' }),
+    );
+
+    const december = await listMonth.execute(month('2026-12'));
+
+    const paymentOf = (name: string) =>
+      december.bills.find((bill) => bill.expense.name.value === name)?.payment;
+    expect(paymentOf('Aluguel')?.displayName).toBe('Pix Imobiliária Lar');
+    expect(paymentOf('Energia')).toBeNull();
   });
 });

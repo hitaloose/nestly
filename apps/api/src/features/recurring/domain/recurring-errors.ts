@@ -1,5 +1,5 @@
 import { FIRST_DUE_DAY, LAST_DUE_DAY, RECURRING_NAME_MAX_LENGTH } from '@nestly/shared';
-import { DomainError, NotFoundError } from '../../../shared/domain/domain-error';
+import { ConflictError, DomainError, NotFoundError } from '../../../shared/domain/domain-error';
 
 export class InvalidRecurringNameError extends DomainError {
   constructor() {
@@ -78,5 +78,17 @@ export class RecurringExpenseNotFoundError extends NotFoundError {
 export class MonthlyEntryNotFoundError extends NotFoundError {
   constructor(id: string) {
     super(`Monthly entry ${id} was not found`);
+  }
+}
+
+export class PaymentPurchaseNotFoundError extends NotFoundError {
+  constructor(transactionId: string) {
+    super(`Purchase ${transactionId} was not found`);
+  }
+}
+
+export class PurchaseAlreadyPaysAnotherBillError extends ConflictError {
+  constructor(transactionId: string) {
+    super(`Purchase ${transactionId} already pays another bill`);
   }
 }

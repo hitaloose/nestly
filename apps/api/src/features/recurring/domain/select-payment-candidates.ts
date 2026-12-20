@@ -13,10 +13,10 @@ export interface PaymentTarget {
 }
 
 /** The purchases most likely to have paid the bill: closest amount first, then closest date. */
-export function selectPaymentCandidates(
+export function selectPaymentCandidates<Purchase extends PaymentPurchase>(
   target: PaymentTarget,
-  purchases: readonly PaymentPurchase[],
-): PaymentPurchase[] {
+  purchases: readonly Purchase[],
+): Purchase[] {
   return purchases
     .filter((purchase) => canPayBillOf(purchase, target.month))
     .sort((first, second) => compareLikelihood(target, first, second))

@@ -6,6 +6,7 @@ import { CategoryName } from '../../categories/domain/category-name';
 import { InMemoryCategoryRepository } from '../../categories/testing/in-memory-category.repository';
 import { FakeClock } from '../../../shared/testing/fake-clock';
 import { InMemoryMonthlyEntryRepository } from './in-memory-monthly-entry.repository';
+import { InMemoryPaymentPurchaseReader } from './in-memory-payment-purchase.reader';
 import { InMemoryRecurringExpenseRepository } from './in-memory-recurring-expense.repository';
 import { HOME_CATEGORY_ID } from './recurring-builders';
 
@@ -19,6 +20,7 @@ export class RecurringTestWorld {
   readonly categories = new InMemoryCategoryRepository();
   readonly expenses = new InMemoryRecurringExpenseRepository();
   readonly entries = new InMemoryMonthlyEntryRepository();
+  readonly purchases = new InMemoryPaymentPurchaseReader();
   readonly listCategories = new ListCategoriesUseCase(this.categories);
   readonly getActiveCategory = new GetActiveCategoryUseCase(this.categories);
 
