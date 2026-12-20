@@ -28,4 +28,12 @@ describe('ProgressBar', () => {
       '0',
     );
   });
+
+  it('has a light version to sit on the primary color', () => {
+    render(<ProgressBar label="Dezembro" percentage={59} tone="inverse" />);
+
+    const bar = screen.getByRole('progressbar', { name: 'Dezembro' });
+    expect(bar).toHaveClass('bg-white/20');
+    expect(bar.firstElementChild).toHaveClass('bg-white');
+  });
 });
