@@ -1,8 +1,14 @@
-import type { CategoryResponse, LearnedMerchantCountsResponse } from '@nestly/shared';
+import {
+  formatMoney,
+  type CategoryLimitResponse,
+  type CategoryResponse,
+  type LearnedMerchantCountsResponse,
+} from '@nestly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
+import { FakeBudgetApi } from '../../budget/testing/fake-budget-api';
 import { FakeCategoriesApi } from '../testing/fake-categories-api';
 import { CategoriesPage } from './CategoriesPage';
 
@@ -13,6 +19,7 @@ const MARKET: CategoryResponse = {
   archived: false,
 };
 const HEALTH: CategoryResponse = { id: 'health', name: 'Saúde', color: '#B23A48', archived: false };
+const MARKET_LIMIT = `Limite ${formatMoney(120000)}`;
 const LEISURE: CategoryResponse = {
   id: 'leisure',
   name: 'Lazer',
@@ -23,12 +30,19 @@ const LEISURE: CategoryResponse = {
 function renderPage(
   categories: CategoryResponse[] = [HEALTH, MARKET],
   learnedMerchantCounts: LearnedMerchantCountsResponse = [],
+  limits: CategoryLimitResponse[] = [],
 ) {
   const api = new FakeCategoriesApi(categories);
   api.learnedMerchantCounts = learnedMerchantCounts;
-  const fetchSpy = stubFetch(api.handle);
+  const budgetApi = new FakeBudgetApi({}, limits);
+  const fetchSpy = stubFetch((request) => budgetApi.handleRequest(request) ?? api.handle(request));
   renderWithProviders(<CategoriesPage />);
-  return { fetchSpy };
+  return { fetchSpy, budgetApi };
+}
+
+async function openSheetOf(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name }));
+  return screen.getByRole('dialog', { name: 'Editar categoria' });
 }
 
 function activeList() {
@@ -42,7 +56,12 @@ function archivedList() {
 async function namesIn(list: HTMLElement) {
   return within(list)
     .getAllByRole('button')
-    .map((button) => button.textContent);
+    .map((button) => button.getAttribute('aria-label') ?? computeName(button));
+}
+
+function computeName(button: HTMLElement) {
+  const labelledBy = button.getAttribute('aria-labelledby');
+  return labelledBy ? document.getElementById(labelledBy)?.textContent : button.textContent;
 }
 
 describe('CategoriesPage', () => {
@@ -56,7 +75,7 @@ describe('CategoriesPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Mercado' })).toBeInTheDocument(),
     );
-    expect(await namesIn(activeList())).toEqual(['MMercado', 'SSaúde']);
+    expect(await namesIn(activeList())).toEqual(['Mercado', 'Saúde']);
   });
 
   it('shows how many merchants each category learned', async () => {
@@ -69,11 +88,15 @@ describe('CategoriesPage', () => {
       ],
     );
 
-    expect(await screen.findByText('3 lojas aprendidas')).toBeInTheDocument();
-    expect(screen.getByText('1 loja aprendida')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Mercado' })).toHaveAccessibleDescription(
+      'Sem limite · 3 lojas aprendidas',
+    );
+    expect(screen.getByRole('button', { name: 'Saúde' })).toHaveAccessibleDescription(
+      'Sem limite · 1 loja aprendida',
+    );
     expect(
-      within(archivedList()).getByRole('button', { name: /2 lojas aprendidas/ }),
-    ).toBeInTheDocument();
+      within(archivedList()).getByRole('button', { name: 'Lazer' }),
+    ).toHaveAccessibleDescription('2 lojas aprendidas');
   });
 
   it('links back to Ajustes', () => {
@@ -191,5 +214,88 @@ describe('CategoriesPage', () => {
 
     expect(await within(activeList()).findByRole('button', { name: 'Lazer' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Arquivadas' })).not.toBeInTheDocument();
+  });
+
+  it('shows the limit in force of each active category', async () => {
+    renderPage([HEALTH, MARKET], [], [{ categoryId: 'market', amountCents: 120000 }]);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mercado' })).toHaveAccessibleDescription(
+        MARKET_LIMIT,
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Saúde' })).toHaveAccessibleDescription('Sem limite');
+  });
+
+  it('sets the monthly limit from the edit sheet', async () => {
+    const { budgetApi } = renderPage();
+    const sheet = await openSheetOf('Mercado');
+
+    await userEvent.type(within(sheet).getByLabelText('Limite mensal'), '1.200,00');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(budgetApi.calls).toEqual([
+      { method: 'PUT', path: '/api/budget/limits/market', body: { amountCents: 120000 } },
+    ]);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mercado' })).toHaveAccessibleDescription(
+        MARKET_LIMIT,
+      ),
+    );
+  });
+
+  it('removes the limit when the field is cleared', async () => {
+    const { budgetApi } = renderPage([MARKET], [], [{ categoryId: 'market', amountCents: 120000 }]);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mercado' })).toHaveAccessibleDescription(
+        MARKET_LIMIT,
+      ),
+    );
+    const sheet = await openSheetOf('Mercado');
+    const limitField = within(sheet).getByLabelText('Limite mensal');
+    expect(limitField).toHaveValue('1.200,00');
+
+    await userEvent.clear(limitField);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() =>
+      expect(budgetApi.calls).toEqual([
+        { method: 'PUT', path: '/api/budget/limits/market', body: { amountCents: null } },
+      ]),
+    );
+  });
+
+  it('leaves the limit alone when only the name changes', async () => {
+    const { budgetApi } = renderPage();
+    const sheet = await openSheetOf('Mercado');
+
+    await userEvent.type(within(sheet).getByLabelText('Nome'), ' e feira');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(budgetApi.calls).toEqual([]);
+  });
+
+  it('does not save a limit that is not an amount', async () => {
+    renderPage();
+    const sheet = await openSheetOf('Mercado');
+
+    await userEvent.type(within(sheet).getByLabelText('Limite mensal'), 'muito');
+
+    expect(within(sheet).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  });
+
+  it('has no limit field for an archived category', async () => {
+    renderPage([MARKET, LEISURE]);
+    await userEvent.click(
+      await within(await screen.findByRole('list', { name: 'Categorias arquivadas' })).findByRole(
+        'button',
+        { name: 'Lazer' },
+      ),
+    );
+
+    const sheet = screen.getByRole('dialog', { name: 'Editar categoria' });
+    expect(within(sheet).queryByLabelText('Limite mensal')).not.toBeInTheDocument();
   });
 });

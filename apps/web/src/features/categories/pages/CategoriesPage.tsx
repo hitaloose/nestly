@@ -1,6 +1,7 @@
 import type { CategoryResponse } from '@nestly/shared';
 import { useState } from 'react';
 import { Page, type BackLink } from '../../../shared/ui/Page';
+import { useBudgetLimits } from '../../budget/hooks/useBudgetLimits';
 import { CategoryList } from '../components/CategoryList';
 import { EditCategorySheet } from '../components/EditCategorySheet';
 import { NewCategoryForm } from '../components/NewCategoryForm';
@@ -12,6 +13,7 @@ const BACK_TO_SETTINGS: BackLink = { to: '/settings', label: 'Ajustes' };
 export function CategoriesPage() {
   const { data: categories = [], isPending, isError } = useCategories();
   const learnedMerchantCounts = useLearnedMerchantCounts();
+  const limits = useBudgetLimits();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = categories.find((category) => category.id === selectedId);
   const active = categories.filter((category) => !category.archived);
@@ -27,6 +29,7 @@ export function CategoriesPage() {
           label="Categorias ativas"
           categories={active}
           learnedMerchantCounts={learnedMerchantCounts}
+          limits={limits}
           onSelect={select}
         />
       )}
@@ -38,6 +41,7 @@ export function CategoriesPage() {
             label="Categorias arquivadas"
             categories={archived}
             learnedMerchantCounts={learnedMerchantCounts}
+            limits={limits}
             onSelect={select}
           />
         </section>
@@ -46,6 +50,7 @@ export function CategoriesPage() {
         <EditCategorySheet
           key={selected.id}
           category={selected}
+          limitCents={limits.get(selected.id) ?? null}
           onClose={() => setSelectedId(null)}
         />
       )}

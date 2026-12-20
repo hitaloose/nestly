@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TRANSACTIONS_QUERY_KEY } from '../../transactions/hooks/transaction-query-keys';
 import { runSync } from '../api/sync-api';
 import { CONNECTIONS_QUERY_KEY } from './sync-query-keys';
+import { BUDGET_QUERY_KEY } from '../../budget/hooks/budget-query-keys';
 
 export function useRunSync() {
   const queryClient = useQueryClient();
@@ -11,6 +12,7 @@ export function useRunSync() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CONNECTIONS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: BUDGET_QUERY_KEY }),
       ]),
   });
 }

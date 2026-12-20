@@ -1,26 +1,37 @@
 import { CATEGORY_NAME_MAX_LENGTH, type CategoryResponse } from '@nestly/shared';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
+import { formatMoneyInput, parseMoneyInput } from '../../../shared/lib/money-input';
 import { BottomSheet } from '../../../shared/ui/BottomSheet';
 import { useArchiveCategory } from '../hooks/useArchiveCategory';
+import { useSaveCategory } from '../hooks/useSaveCategory';
 import { useUnarchiveCategory } from '../hooks/useUnarchiveCategory';
-import { useUpdateCategory } from '../hooks/useUpdateCategory';
 import { categoryErrorMessage } from '../lib/category-error-message';
 import { ColorPicker } from './ColorPicker';
 import { FormError } from './FormError';
 
 interface EditCategorySheetProps {
   category: CategoryResponse;
+  /** The limit in force this month; null when it has none. */
+  limitCents: number | null;
   onClose: () => void;
 }
 
-export function EditCategorySheet({ category, onClose }: EditCategorySheetProps) {
+export function EditCategorySheet({ category, limitCents, onClose }: EditCategorySheetProps) {
   const [name, setName] = useState(category.name);
   const [color, setColor] = useState(category.color);
-  const updateCategory = useUpdateCategory();
+  const [limitText, setLimitText] = useState(
+    limitCents === null ? '' : formatMoneyInput(limitCents),
+  );
+  const saveCategory = useSaveCategory();
+  const limit = readLimit(limitText);
 
   function save(event: FormEvent) {
     event.preventDefault();
-    updateCategory.mutate({ id: category.id, changes: { name, color } }, { onSuccess: onClose });
+    const changedLimit = limit.isValid && limit.cents !== limitCents ? limit.cents : undefined;
+    saveCategory.mutate(
+      { id: category.id, changes: { name, color }, limitCents: changedLimit },
+      { onSuccess: onClose },
+    );
   }
 
   return (
@@ -36,12 +47,13 @@ export function EditCategorySheet({ category, onClose }: EditCategorySheetProps)
           />
         </label>
         <ColorPicker value={color} onChange={setColor} />
+        {!category.archived && <LimitField value={limitText} onChange={setLimitText} />}
         <FormError
-          message={updateCategory.isError ? categoryErrorMessage(updateCategory.error) : null}
+          message={saveCategory.isError ? categoryErrorMessage(saveCategory.error) : null}
         />
         <button
           type="submit"
-          disabled={name.trim() === '' || updateCategory.isPending}
+          disabled={name.trim() === '' || !limit.isValid || saveCategory.isPending}
           className="h-11 rounded-xl bg-primary text-sm font-semibold text-white disabled:opacity-50"
         >
           Salvar
@@ -49,6 +61,42 @@ export function EditCategorySheet({ category, onClose }: EditCategorySheetProps)
       </form>
       <ArchiveToggle category={category} onDone={onClose} />
     </BottomSheet>
+  );
+}
+
+interface LimitInput {
+  isValid: boolean;
+  cents: number | null;
+}
+
+// An empty field means no limit; anything else must be an amount.
+function readLimit(text: string): LimitInput {
+  if (text.trim() === '') {
+    return { isValid: true, cents: null };
+  }
+  const cents = parseMoneyInput(text);
+  return { isValid: cents !== null, cents };
+}
+
+function LimitField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const hintId = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        Limite mensal
+        <input
+          value={value}
+          inputMode="decimal"
+          placeholder="Sem limite"
+          aria-describedby={hintId}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 rounded-xl border border-border px-3 font-display font-normal tabular-nums"
+        />
+      </label>
+      <span id={hintId} className="text-xs text-muted">
+        Vale a partir deste mês.
+      </span>
+    </div>
   );
 }
 

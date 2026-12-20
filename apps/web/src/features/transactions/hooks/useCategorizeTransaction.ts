@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LEARNED_MERCHANTS_QUERY_KEY } from '../../categories/hooks/learned-merchant-query-keys';
 import { categorizeTransaction } from '../api/transactions-api';
 import { TRANSACTIONS_QUERY_KEY } from './transaction-query-keys';
+import { BUDGET_QUERY_KEY } from '../../budget/hooks/budget-query-keys';
 
 interface CategorizeVariables extends CategorizeTransactionRequest {
   transactionId: string;
@@ -18,6 +19,7 @@ export function useCategorizeTransaction() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: LEARNED_MERCHANTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: BUDGET_QUERY_KEY }),
       ]),
   });
 }
