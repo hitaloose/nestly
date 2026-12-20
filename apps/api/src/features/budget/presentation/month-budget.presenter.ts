@@ -17,7 +17,7 @@ export function toMonthBudgetResponse(
   };
 }
 
-function toCategoryBudgetResponse(row: CategoryBudgetRow<Category>): CategoryBudgetResponse {
+export function toCategoryBudgetResponse(row: CategoryBudgetRow<Category>): CategoryBudgetResponse {
   return {
     category: {
       id: row.category.id,

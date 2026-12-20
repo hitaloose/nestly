@@ -18,7 +18,7 @@ export function toTransactionListResponse(month: MonthTransactions): Transaction
   };
 }
 
-function toTransactionResponse(item: MonthTransactionItem): TransactionResponse {
+export function toTransactionResponse(item: MonthTransactionItem): TransactionResponse {
   const { transaction, account, category, suggestedCategories } = item;
   const { facts } = transaction;
   return {

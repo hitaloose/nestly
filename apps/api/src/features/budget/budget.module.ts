@@ -34,5 +34,6 @@ import { BudgetController } from './presentation/budget.controller';
     MonthSpendingCollector,
     GetMonthBudgetUseCase,
   ],
+  exports: [GetMonthBudgetUseCase],
 })
 export class BudgetModule {}
