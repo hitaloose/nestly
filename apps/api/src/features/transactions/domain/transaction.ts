@@ -1,7 +1,7 @@
 import { ClassificationStatus } from '@nestly/shared';
 import { toMerchantKey } from '../../../shared/domain/merchant-key';
 import { Money } from '../../../shared/domain/money';
-import { CalendarDate } from './calendar-date';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Installment } from './installment';
 import { TransactionFingerprint } from './transaction-fingerprint';
 

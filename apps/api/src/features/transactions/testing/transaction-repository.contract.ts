@@ -4,7 +4,7 @@ import { CategoryWriter } from '../../categories/application/ports/category.writ
 import { Category } from '../../categories/domain/category';
 import { CategoryColor } from '../../categories/domain/category-color';
 import { CategoryName } from '../../categories/domain/category-name';
-import { CalendarDate } from '../domain/calendar-date';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Installment } from '../domain/installment';
 import { Transaction, TransactionFacts } from '../domain/transaction';
 import { TransactionFingerprint } from '../domain/transaction-fingerprint';

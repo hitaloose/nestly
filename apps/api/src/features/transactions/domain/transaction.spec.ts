@@ -1,5 +1,5 @@
 import { Money } from '../../../shared/domain/money';
-import { CalendarDate } from './calendar-date';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Installment } from './installment';
 import { Transaction, TransactionFacts } from './transaction';
 

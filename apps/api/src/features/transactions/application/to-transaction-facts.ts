@@ -1,6 +1,6 @@
 import { Money } from '../../../shared/domain/money';
 import { Account } from '../domain/account';
-import { CalendarDate } from '../domain/calendar-date';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Installment } from '../domain/installment';
 import { TransactionFacts } from '../domain/transaction';
 import { UnknownPluggyAccountError } from '../domain/transaction-errors';

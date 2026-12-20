@@ -1,6 +1,5 @@
 import { YearMonth } from '@nestly/shared';
-import { CalendarDate } from './calendar-date';
-import { InvalidCalendarDateError } from './transaction-errors';
+import { CalendarDate, InvalidCalendarDateError } from './calendar-date';
 
 describe('CalendarDate', () => {
   it('keeps the date as YYYY-MM-DD', () => {

@@ -9,7 +9,7 @@ import {
   ListMonthTransactionsUseCase,
   MonthTransactionItem,
 } from '../../transactions/application/list-month-transactions.use-case';
-import { CalendarDate } from '../../transactions/domain/calendar-date';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { sumTransactionAmounts } from '../../transactions/domain/sum-transaction-amounts';
 import { selectNearLimit } from '../domain/near-limit';
 

@@ -1,7 +1,13 @@
 import { TZDate } from '@date-fns/tz';
 import { YearMonth } from '@nestly/shared';
 import { differenceInCalendarDays, endOfMonth, format, isValid, parse, subDays } from 'date-fns';
-import { InvalidCalendarDateError } from './transaction-errors';
+import { DomainError } from './domain-error';
+
+export class InvalidCalendarDateError extends DomainError {
+  constructor(raw: string) {
+    super(`Date must be a valid YYYY-MM-DD value, received "${raw}"`);
+  }
+}
 
 const YEAR_MONTH_LENGTH = 'YYYY-MM'.length;
 const CALENDAR_DATE_FORMAT = 'yyyy-MM-dd';
