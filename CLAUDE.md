@@ -13,7 +13,7 @@
 ### Fluxo de git
 
 - **Até a primeira release, todo trabalho é feito direto na `main`**: sem branches de feature e sem PR. Commits pequenos, cada um com testes, lint e type-check passando.
-- Não há remote configurado por enquanto (nada de push).
+- Remote `origin` = `git@github.com:hitaloose/nestly.git`. **Faça push da `main` depois de cada commit.**
 
 ## O que é o app
 
