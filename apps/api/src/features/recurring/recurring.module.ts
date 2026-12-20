@@ -35,7 +35,9 @@ import { RecurringExpenseOrmEntity } from './infrastructure/typeorm/recurring-ex
 import { RecurringValueVersionOrmEntity } from './infrastructure/typeorm/recurring-value-version.orm-entity';
 import { TypeormMonthlyEntryRepository } from './infrastructure/typeorm/typeorm-monthly-entry.repository';
 import { TypeormRecurringExpenseRepository } from './infrastructure/typeorm/typeorm-recurring-expense.repository';
+import { BillPaymentsController } from './presentation/bill-payments.controller';
 import { MonthlyEntriesController } from './presentation/monthly-entries.controller';
+import { MonthlyEntryPaymentController } from './presentation/monthly-entry-payment.controller';
 import { RecurringExpenseLifecycleController } from './presentation/recurring-expense-lifecycle.controller';
 import { RecurringExpensesController } from './presentation/recurring-expenses.controller';
 
@@ -53,6 +55,8 @@ import { RecurringExpensesController } from './presentation/recurring-expenses.c
     RecurringExpensesController,
     RecurringExpenseLifecycleController,
     MonthlyEntriesController,
+    MonthlyEntryPaymentController,
+    BillPaymentsController,
   ],
   providers: [
     TypeormRecurringExpenseRepository,

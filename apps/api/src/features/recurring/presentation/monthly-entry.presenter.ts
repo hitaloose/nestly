@@ -1,4 +1,5 @@
 import { MonthlyEntryListResponse, MonthlyEntryResponse } from '@nestly/shared';
+import { toPaymentCandidateResponse } from './payment-candidate.presenter';
 import { MonthBills, MonthlyBill } from '../application/list-monthly-entries.use-case';
 import { toRecurringCategoryResponse } from './recurring-category.presenter';
 
@@ -25,5 +26,6 @@ function toMonthlyEntryResponse(bill: MonthlyBill): MonthlyEntryResponse {
     actualCents: entry.actual?.cents ?? null,
     status: entry.status,
     projected: bill.projected,
+    payment: bill.payment && toPaymentCandidateResponse(bill.payment),
   };
 }

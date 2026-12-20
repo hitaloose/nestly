@@ -92,6 +92,8 @@ export interface MonthlyEntryResponse {
   actualCents: number | null;
   status: MonthlyEntryStatus;
   projected: boolean;
+  /** The purchase that paid this entry; the budget counts the entry instead of it. */
+  payment: PaymentCandidateResponse | null;
 }
 
 export interface MonthlyEntryListResponse {
