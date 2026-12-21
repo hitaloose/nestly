@@ -5,6 +5,7 @@ import {
   IncomingAccount,
   IncomingTransaction,
 } from '../../transactions/application/import-transactions.command';
+import { IgnoreBillPaymentsUseCase } from '../../transactions/application/ignore-bill-payments.use-case';
 import { ImportTransactionsUseCase } from '../../transactions/application/import-transactions.use-case';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { BillPaymentMatcher } from '../domain/bill-payment-matcher';
@@ -31,14 +32,20 @@ interface ImportablePurchase {
 interface AccountPurchases {
   data: FetchedAccount;
   purchases: ImportablePurchase[];
+  /** Debits that paid a card bill: never imported, and ignored if imported before. */
+  billPayments: BankTransaction[];
 }
 
-/** Hands the purchases to transactions, then the cards' bills to card-bills. */
+/**
+ * Hands the purchases to transactions, then the cards' bills to card-bills. A debit that paid a
+ * card bill may have been imported before the bill listed the payment; it is ignored then.
+ */
 @Injectable()
 export class BankDataImporter {
   constructor(
     private readonly importTransactions: ImportTransactionsUseCase,
     private readonly recordCardBilling: RecordCardBillingUseCase,
+    private readonly ignoreBillPayments: IgnoreBillPaymentsUseCase,
   ) {}
 
   async import(
@@ -46,10 +53,7 @@ export class BankDataImporter {
     fetched: readonly FetchedAccount[],
     billPayments: BillPaymentMatcher,
   ): Promise<ImportResult> {
-    const byAccount = fetched.map((data) => ({
-      data,
-      purchases: importablePurchasesOf(data, billPayments),
-    }));
+    const byAccount = fetched.map((data) => sortPurchases(data, billPayments));
     const result = await this.importTransactions.execute({
       accounts: fetched.map(({ account }) => toIncomingAccount(account, item)),
       transactions: byAccount.flatMap(({ purchases }) => purchases.map(toIncomingTransaction)),
@@ -57,6 +61,11 @@ export class BankDataImporter {
     await this.recordCardBilling.execute({
       cards: byAccount.filter(isCreditCard).map(toCardBillingInput),
     });
+    await this.ignoreBillPayments.execute(
+      byAccount.flatMap((account) =>
+        account.billPayments.map((debit) => debit.pluggyTransactionId),
+      ),
+    );
     return result;
   }
 }
@@ -65,21 +74,26 @@ function isCreditCard({ data }: AccountPurchases): boolean {
   return data.account.kind === 'credit_card';
 }
 
-function importablePurchasesOf(
-  { account, transactions }: FetchedAccount,
-  billPayments: BillPaymentMatcher,
-): ImportablePurchase[] {
+function sortPurchases(data: FetchedAccount, billPayments: BillPaymentMatcher): AccountPurchases {
+  const sorted: AccountPurchases = { data, purchases: [], billPayments: [] };
+  for (const purchase of importablePurchasesOf(data)) {
+    if (paidACardBill(data.account, purchase, billPayments)) {
+      sorted.billPayments.push(purchase.transaction);
+    } else {
+      sorted.purchases.push(purchase);
+    }
+  }
+  return sorted;
+}
+
+function importablePurchasesOf({ account, transactions }: FetchedAccount): ImportablePurchase[] {
   return transactions.flatMap((transaction) => {
     const amountCents = importableAmountCents({
       ...transaction,
       accountKind: account.kind,
       accountOwnerDocument: account.ownerDocument,
     });
-    if (amountCents === null) {
-      return [];
-    }
-    const purchase = { transaction, amountCents };
-    return paidACardBill(account, purchase, billPayments) ? [] : [purchase];
+    return amountCents === null ? [] : [{ transaction, amountCents }];
   });
 }
 

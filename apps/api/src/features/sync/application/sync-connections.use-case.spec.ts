@@ -1,6 +1,7 @@
 import { YearMonth } from '@nestly/shared';
 import { FakeClock } from '../../../shared/testing/fake-clock';
 import { AccountUpserter } from '../../transactions/application/account-upserter';
+import { IgnoreBillPaymentsUseCase } from '../../transactions/application/ignore-bill-payments.use-case';
 import { ImportTransactionsUseCase } from '../../transactions/application/import-transactions.use-case';
 import { CardBillsTestWorld } from '../../card-bills/testing/card-bills-test-world';
 import { InMemoryTransactionRepository } from '../../transactions/testing/in-memory-transaction.repository';
@@ -56,7 +57,11 @@ describe('SyncConnectionsUseCase', () => {
         },
         new ItemSynchronizer(
           bank,
-          new BankDataImporter(importTransactions, cardBills.recordCardBillingUseCase()),
+          new BankDataImporter(
+            importTransactions,
+            cardBills.recordCardBillingUseCase(),
+            new IgnoreBillPaymentsUseCase(transactions, transactions),
+          ),
           clock,
         ),
         new ConnectionRecorder(connections, connections),
@@ -157,6 +162,39 @@ describe('SyncConnectionsUseCase', () => {
     await syncConnections.execute();
 
     expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
+  });
+
+  it('ignores a stored debit once a later sync shows it paid a card bill', async () => {
+    const nubank = nubankItem();
+    const mercadoPago = mercadoPagoItem();
+    mercadoPago.transactions.push({
+      ...mercadoPago.transactions[0]!,
+      pluggyTransactionId: 'mp-pays-nubank-bill',
+      merchantName: null,
+      amountCents: -150000,
+      occurredOn: '2026-12-02',
+    });
+    bank = new FakeBankDataSource();
+    bank.addItem(nubank);
+    bank.addItem(mercadoPago);
+    syncConnections = buildSyncConnections();
+    await syncConnections.execute();
+    nubank.bills = [
+      {
+        pluggyBillId: 'pluggy-bill-dec',
+        pluggyAccountId: 'nubank-card',
+        dueDate: '2026-12-04',
+        closingDate: '2026-11-27',
+        totalCents: 150000,
+        paidCents: 150000,
+        payments: [{ amountCents: 150000, paidOn: '2026-12-02' }],
+      },
+    ];
+
+    await syncConnections.execute();
+
+    const [payment] = await transactions.findByPluggyIds(['mp-pays-nubank-bill']);
+    expect(payment?.ignored).toBe(true);
   });
 
   it('never duplicates when synced twice', async () => {
