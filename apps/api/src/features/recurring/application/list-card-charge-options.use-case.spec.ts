@@ -2,6 +2,7 @@ import { Money } from '../../../shared/domain/money';
 import { RecurringCardNotFoundError } from '../domain/recurring-errors';
 import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
 import { NUBANK_CARD_ID, RecurringTestWorld } from '../testing/recurring-test-world';
+import { PaymentPurchaseDetails } from './ports/payment-purchase.reader';
 import { ListCardChargeOptionsUseCase } from './list-card-charge-options.use-case';
 
 describe('ListCardChargeOptionsUseCase', () => {
@@ -12,10 +13,8 @@ describe('ListCardChargeOptionsUseCase', () => {
     world.addNubankCard();
   });
 
-  const addCharge = (id: string, displayName: string, occurredOn: string, overrides = {}) =>
-    world.purchases.add(
-      aPaymentPurchase({ id, displayName, occurredOn, accountId: NUBANK_CARD_ID, ...overrides }),
-    );
+  const addCharge = (id: string, overrides: Partial<PaymentPurchaseDetails>) =>
+    world.purchases.add(aPaymentPurchase({ id, accountId: NUBANK_CARD_ID, ...overrides }));
   const listIds = async () => {
     const options = await new ListCardChargeOptionsUseCase(
       world.cards,
@@ -26,24 +25,36 @@ describe('ListCardChargeOptionsUseCase', () => {
   };
 
   it('lists the latest purchase of each merchant, newest first', async () => {
-    addCharge('netflix-nov', 'NETFLIX.COM', '2026-11-10');
-    addCharge('netflix-dec', 'Netflix.com', '2026-12-10');
-    addCharge('claude', 'Anthropic Claude', '2026-12-15');
+    addCharge('netflix-nov', { displayName: 'NETFLIX.COM', occurredOn: '2026-11-10' });
+    addCharge('netflix-dec', { displayName: 'Netflix.com', occurredOn: '2026-12-10' });
+    addCharge('claude', { displayName: 'Anthropic Claude', occurredOn: '2026-12-15' });
 
     expect(await listIds()).toEqual(['claude', 'netflix-dec']);
   });
 
   it('looks at the current month and the three before it', async () => {
-    addCharge('september', 'Academia', '2026-09-01');
-    addCharge('august', 'Spotify', '2026-08-31');
+    addCharge('september', { displayName: 'Academia', occurredOn: '2026-09-01' });
+    addCharge('august', { displayName: 'Spotify', occurredOn: '2026-08-31' });
 
     expect(await listIds()).toEqual(['september']);
   });
 
   it('leaves out other accounts, installments and refunds', async () => {
-    addCharge('pix', 'Pix', '2026-12-10', { accountId: 'nubank-checking' });
-    addCharge('installment', 'Magalu', '2026-12-10', { isInstallment: true });
-    addCharge('refund', 'Amazon', '2026-12-10', { amount: Money.fromCents(-100) });
+    addCharge('pix', {
+      displayName: 'Pix',
+      occurredOn: '2026-12-10',
+      accountId: 'nubank-checking',
+    });
+    addCharge('installment', {
+      displayName: 'Magalu',
+      occurredOn: '2026-12-10',
+      isInstallment: true,
+    });
+    addCharge('refund', {
+      displayName: 'Amazon',
+      occurredOn: '2026-12-10',
+      amount: Money.fromCents(-100),
+    });
 
     expect(await listIds()).toEqual([]);
   });

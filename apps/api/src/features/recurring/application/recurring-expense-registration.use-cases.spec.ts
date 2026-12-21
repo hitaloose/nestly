@@ -27,6 +27,7 @@ import { CardChargeAssigner } from './card-charge-assigner';
 import { AdjustRecurringValueUseCase } from './adjust-recurring-value.use-case';
 import { CreateRecurringExpenseUseCase } from './create-recurring-expense.use-case';
 import { EndRecurringExpenseUseCase } from './end-recurring-expense.use-case';
+import { RecurringRegistrationChanger } from './recurring-registration-changer';
 import { UpdateRecurringExpenseUseCase } from './update-recurring-expense.use-case';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -145,8 +146,10 @@ describe('recurring expense registration', () => {
       new UpdateRecurringExpenseUseCase(
         world.expenses,
         world.expenses,
-        world.getActiveCategory,
-        new CardChargeAssigner(world.cards, world.purchases),
+        new RecurringRegistrationChanger(
+          world.getActiveCategory,
+          new CardChargeAssigner(world.cards, world.purchases),
+        ),
       );
 
     beforeEach(async () => {

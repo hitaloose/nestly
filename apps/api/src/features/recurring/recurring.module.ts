@@ -42,6 +42,7 @@ import { RecurringExpenseLifecycleController } from './presentation/recurring-ex
 import { RecurringExpensesController } from './presentation/recurring-expenses.controller';
 import { CardChargeAssigner } from './application/card-charge-assigner';
 import { ListCardChargeOptionsUseCase } from './application/list-card-charge-options.use-case';
+import { RecurringRegistrationChanger } from './application/recurring-registration-changer';
 import { RECURRING_CARD_READER } from './application/ports/recurring-card.reader';
 import { TransactionsRecurringCardReader } from './infrastructure/transactions/transactions-recurring-card.reader';
 import { CardChargesController } from './presentation/card-charges.controller';
@@ -75,6 +76,7 @@ import { CardChargesController } from './presentation/card-charges.controller';
     { provide: RECURRING_CARD_READER, useClass: TransactionsRecurringCardReader },
     { provide: CLOCK, useClass: SystemClock },
     CardChargeAssigner,
+    RecurringRegistrationChanger,
     ListCardChargeOptionsUseCase,
     CreateRecurringExpenseUseCase,
     UpdateRecurringExpenseUseCase,
