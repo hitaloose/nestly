@@ -63,7 +63,7 @@ export function BottomSheet({ open, title, onClose, header, children }: BottomSh
         {header ? (
           <>
             <div className="shrink-0">{header}</div>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
+            <div className="-mx-5 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5">
               {children}
             </div>
           </>
