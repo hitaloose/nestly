@@ -12,7 +12,7 @@ export function describeTransaction(
 ): string {
   const { installment, institution } = transaction;
   const parts = [
-    categoryLabel(transaction),
+    transaction.ignored ? IGNORED_LABEL : classificationLabel(transaction),
     paidBillName ? `Paga: ${paidBillName}` : null,
     installment ? `Parcela ${installment.number} de ${installment.total}` : null,
     institution,
@@ -21,10 +21,10 @@ export function describeTransaction(
 }
 
 // The best guess of a purchase to review is not shown as its category until the user confirms it.
-function categoryLabel({ category, classificationStatus, ignored }: TransactionResponse): string {
-  if (ignored) {
-    return IGNORED_LABEL;
-  }
+export function classificationLabel({
+  category,
+  classificationStatus,
+}: TransactionResponse): string {
   if (classificationStatus === 'needs_review') {
     return NEEDS_REVIEW_LABEL;
   }

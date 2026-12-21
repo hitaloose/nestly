@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { CategoryAvatar } from '../../categories/components/CategoryAvatar';
 import { describeTransaction } from '../lib/describe-transaction';
 import { needsReview } from '../lib/transaction-filter';
-import { CategorizeTransactionSheet } from './CategorizeTransactionSheet';
 import { ReviewPanel } from './ReviewPanel';
+import { TransactionSheet } from './TransactionSheet';
 import { UnclassifiedAvatar } from './UnclassifiedAvatar';
 
 interface TransactionRowProps {
@@ -16,32 +16,35 @@ interface TransactionRowProps {
 export function TransactionRow({ transaction, paidBillName }: TransactionRowProps) {
   if (needsReview(transaction)) {
     return (
-      <li className="-mx-3.5 border-b border-divider bg-[#FFF8F3] px-3.5 pt-2.5 last:rounded-b-card last:border-b-0">
-        <TransactionSummary transaction={transaction} paidBillName={paidBillName} />
+      <li className="-mx-3.5 border-b border-divider bg-[#FFF8F3] px-3.5 last:rounded-b-card last:border-b-0">
+        <TransactionButton transaction={transaction} paidBillName={paidBillName} />
         <ReviewPanel transaction={transaction} />
       </li>
     );
   }
-  return <EditableTransactionRow transaction={transaction} paidBillName={paidBillName} />;
-}
-
-// Any purchase can be corrected; a one-off change should not teach the merchant by default.
-function EditableTransactionRow({ transaction, paidBillName }: TransactionRowProps) {
-  const [editing, setEditing] = useState(false);
-
   return (
     <li className="border-b border-divider last:border-b-0">
-      <button type="button" onClick={() => setEditing(true)} className="w-full py-2.5 text-left">
+      <TransactionButton transaction={transaction} paidBillName={paidBillName} />
+    </li>
+  );
+}
+
+function TransactionButton({ transaction, paidBillName }: TransactionRowProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)} className="w-full py-2.5 text-left">
         <TransactionSummary transaction={transaction} paidBillName={paidBillName} />
       </button>
-      {editing && (
-        <CategorizeTransactionSheet
+      {isOpen && (
+        <TransactionSheet
           transaction={transaction}
-          rememberByDefault={false}
-          onClose={() => setEditing(false)}
+          paidBillName={paidBillName}
+          onClose={() => setIsOpen(false)}
         />
       )}
-    </li>
+    </>
   );
 }
 

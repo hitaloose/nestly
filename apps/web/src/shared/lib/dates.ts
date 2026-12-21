@@ -128,6 +128,11 @@ export function formatPastMoment(isoInstant: string, now: Date): string {
   return `${day} ${time}`;
 }
 
+/** "17/12/2026 às 12:20", in the app time zone. */
+export function formatFullMoment(isoInstant: string): string {
+  return `${formatCalendarDate(isoInstant)} às ${TIME_IN_APP_ZONE.format(new Date(isoInstant))}`;
+}
+
 /** "12/03/2027", in the app time zone. */
 export function formatCalendarDate(isoInstant: string): string {
   return FULL_DATE_IN_APP_ZONE.format(new Date(isoInstant));

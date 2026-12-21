@@ -155,6 +155,7 @@ describe('TransactionsPage classification', () => {
     const api = renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: /iFood/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar' }));
 
     const sheet = await screen.findByRole('dialog', { name: 'Categoria de iFood' });
     expect(within(sheet).getByRole('button', { name: 'Restaurantes' })).toHaveAttribute(
@@ -177,6 +178,7 @@ describe('TransactionsPage classification', () => {
     api.failNextCategorize();
 
     await userEvent.click(await screen.findByRole('button', { name: /iFood/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar' }));
     const sheet = await screen.findByRole('dialog');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Lazer' }));
 
