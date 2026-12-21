@@ -209,6 +209,8 @@ Classes geradas: `bg-ground`, `bg-surface`, `border-border`, `text-ink`, `text-m
 
 Alvos de toque com no mínimo 44px.
 
+**Campos de digitar sempre com texto de 16px** (regra única em `theme.css`, fora de qualquer `@layer`): com menos que isso o Safari do iPhone dá zoom na tela ao focar o campo. Não use classe de tamanho de texto em `input`, `select` ou `textarea`, nem bloqueie o zoom no `viewport`.
+
 ## Regras de domínio
 
 ### Dinheiro

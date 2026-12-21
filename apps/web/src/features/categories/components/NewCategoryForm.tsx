@@ -41,7 +41,7 @@ export function NewCategoryForm() {
             maxLength={CATEGORY_NAME_MAX_LENGTH}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nome, ex.: Farmácia"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-border px-3 text-sm"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-border px-3"
           />
           <button
             type="submit"

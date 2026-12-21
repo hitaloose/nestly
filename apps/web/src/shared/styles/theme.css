@@ -33,3 +33,11 @@
     @apply bg-ground font-sans text-ink antialiased;
   }
 }
+
+/* iOS Safari zooms the page into a focused field with text under 16px. Outside any layer on
+   purpose, so no text size utility can bring the zoom back. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}

@@ -45,7 +45,7 @@ function SyncTimeInput({ id, savedTime }: { id: string; savedTime: string }) {
       value={time}
       disabled={savedTime === ''}
       onChange={(event) => changeTime(event.target.value)}
-      className="h-10 rounded-[10px] border border-border bg-ground px-2.5 font-display text-[15px] font-semibold tabular-nums"
+      className="h-10 rounded-[10px] border border-border bg-ground px-2.5 font-display font-semibold tabular-nums"
     />
   );
 }
