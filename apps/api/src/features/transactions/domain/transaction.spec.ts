@@ -1,5 +1,6 @@
 import { Money } from '../../../shared/domain/money';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
+import { aBankDetails } from '../testing/bank-details';
 import { Installment } from './installment';
 import { Transaction, TransactionFacts } from './transaction';
 
@@ -11,6 +12,7 @@ const FACTS: TransactionFacts = {
   occurredOn: CalendarDate.parse('2026-12-17'),
   installment: null,
   pluggyStatus: 'pending',
+  details: null,
 };
 
 function createIfood(): Transaction {
@@ -56,8 +58,22 @@ describe('Transaction', () => {
     ['status', { pluggyStatus: 'posted' }],
     ['installment', { installment: Installment.create(1, 2) }],
     ['account', { accountId: 'account-2' }],
+    ['detail from the bank', { details: aBankDetails() }],
   ])('notices a different %s', (_field, change) => {
     expect(createIfood().hasFacts({ ...FACTS, ...change })).toBe(false);
+  });
+
+  it('recognizes the same details whatever the order of their fields', () => {
+    const { receiver, merchant, ...others } = aBankDetails();
+    const transaction = createIfood();
+    transaction.updateFacts({ ...FACTS, details: aBankDetails() });
+
+    expect(transaction.hasFacts({ ...FACTS, details: { merchant, ...others, receiver } })).toBe(
+      true,
+    );
+    expect(
+      transaction.hasFacts({ ...FACTS, details: aBankDetails({ cardLastDigits: '9999' }) }),
+    ).toBe(false);
   });
 
   it('keeps the classification when the facts are updated', () => {

@@ -17,8 +17,9 @@ import {
   BankItem,
   BankTransaction,
 } from '../../application/ports/bank-data-source';
+import { toCents } from './pluggy-cents';
+import { toBankDetails } from './pluggy-transaction-details';
 
-const CENTS_PER_REAL = 100;
 const LOCAL_DATE_FORMAT = 'yyyy-MM-dd';
 const FIRST_INSTALLMENT = 1;
 const CALENDAR_DAY_LENGTH = 'YYYY-MM-DD'.length;
@@ -67,6 +68,7 @@ export function toBankTransaction(transaction: Transaction): BankTransaction {
     receiverDocument: transaction.paymentData?.receiver?.documentNumber?.value ?? null,
     billId: transaction.creditCardMetadata?.billId ?? null,
     billForecastMonth: transaction.creditCardMetadata?.billForecastDate ?? null,
+    details: toBankDetails(transaction),
   };
 }
 
@@ -87,10 +89,6 @@ export function toBankBill(bill: CreditCardBills, pluggyAccountId: string): Bank
 
 function toAccountKind(account: Account): AccountKind {
   return account.type === 'CREDIT' ? 'credit_card' : 'checking';
-}
-
-function toCents(amountInReais: number): number {
-  return Math.round(amountInReais * CENTS_PER_REAL);
 }
 
 // Pluggy sends instants in UTC; the purchase date is the one in Brazil.

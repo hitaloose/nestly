@@ -1,4 +1,5 @@
 import { AccountKind, ConnectionStatus } from '@nestly/shared';
+import { BankDetails } from '../../../transactions/application/import-transactions.command';
 import { ExternalTransaction } from '../../domain/importable-amount';
 
 export const BANK_DATA_SOURCE = Symbol('BankDataSource');
@@ -9,6 +10,8 @@ export interface BankItem {
   status: ConnectionStatus;
   consentExpiresAt: Date | null;
 }
+
+export type BankTransactionDetails = BankDetails;
 
 /** The current cycle of a credit card, as calendar days YYYY-MM-DD. */
 export interface BankBillingCycle {
@@ -53,6 +56,8 @@ export interface BankTransaction extends Pick<
   billId: string | null;
   /** The month (YYYY-MM) of the bill Pluggy expects a card transaction in. */
   billForecastMonth: string | null;
+  /** What else helps to recognize the purchase. */
+  details?: BankTransactionDetails | null;
 }
 
 export interface BankDataSource {

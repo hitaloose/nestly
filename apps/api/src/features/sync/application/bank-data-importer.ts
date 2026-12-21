@@ -130,6 +130,7 @@ function toIncomingTransaction({
     occurredOn: transaction.occurredOn,
     installment: transaction.installment,
     pluggyStatus: transaction.pluggyStatus,
+    details: transaction.details,
   };
 }
 

@@ -2,6 +2,7 @@ import { ClassificationStatus } from '@nestly/shared';
 import { toMerchantKey } from '../../../shared/domain/merchant-key';
 import { Money } from '../../../shared/domain/money';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
+import { areSameBankDetails, BankDetails } from './bank-details';
 import { Installment } from './installment';
 import { TransactionFingerprint } from './transaction-fingerprint';
 
@@ -26,6 +27,8 @@ export interface TransactionFacts {
   occurredOn: CalendarDate;
   installment: Installment | null;
   pluggyStatus: PluggyTransactionStatus;
+  /** null until a sync reads them; older purchases never get them. */
+  details: BankDetails | null;
 }
 
 export interface NewTransactionProps {
@@ -180,7 +183,8 @@ function areSameFacts(current: TransactionFacts, next: TransactionFacts): boolea
     current.amount.equals(next.amount) &&
     current.occurredOn.equals(next.occurredOn) &&
     current.pluggyStatus === next.pluggyStatus &&
-    areSameInstallments(current.installment, next.installment)
+    areSameInstallments(current.installment, next.installment) &&
+    areSameBankDetails(current.details, next.details)
   );
 }
 

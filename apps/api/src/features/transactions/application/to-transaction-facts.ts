@@ -30,5 +30,6 @@ export function toTransactionFacts(
     occurredOn: CalendarDate.parse(incoming.occurredOn),
     installment: incoming.installment ? toInstallment(incoming.installment) : null,
     pluggyStatus: incoming.pluggyStatus,
+    details: incoming.details ?? null,
   };
 }

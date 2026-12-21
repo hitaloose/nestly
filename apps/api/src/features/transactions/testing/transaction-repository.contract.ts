@@ -11,6 +11,7 @@ import { TransactionFingerprint } from '../domain/transaction-fingerprint';
 import { AccountWriter } from '../application/ports/account.writer';
 import { TransactionReader } from '../application/ports/transaction.reader';
 import { TransactionWriter } from '../application/ports/transaction.writer';
+import { aBankDetails } from './bank-details';
 import { buildNubankCard, NUBANK_CARD_ID } from './account-repository.contract';
 
 export type TransactionRepository = TransactionReader & TransactionWriter;
@@ -56,6 +57,7 @@ function buildTransaction(id: string, occurredOn: string, facts: Partial<Transac
       occurredOn: CalendarDate.parse(occurredOn),
       installment: null,
       pluggyStatus: 'pending',
+      details: null,
       ...facts,
     },
   });
@@ -85,6 +87,7 @@ export function describeTransactionRepositoryContract(
         occurredOn: CalendarDate.parse('2026-12-16'),
         installment: Installment.create(3, 10, CalendarDate.parse('2026-10-14')),
         pluggyStatus: 'posted',
+        details: aBankDetails(),
       },
       categoryId: HOME_CATEGORY_ID,
       classificationStatus: 'needs_review',

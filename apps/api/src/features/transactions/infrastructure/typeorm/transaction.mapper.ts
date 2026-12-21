@@ -16,6 +16,7 @@ export function toTransaction(entity: TransactionOrmEntity): Transaction {
       occurredOn: CalendarDate.parse(entity.occurredOn),
       installment: toInstallment(entity),
       pluggyStatus: entity.pluggyStatus,
+      details: entity.bankDetails,
     },
     categoryId: entity.categoryId,
     classificationStatus: entity.classificationStatus,
@@ -39,6 +40,7 @@ export function toTransactionOrmEntity(transaction: Transaction): TransactionOrm
   entity.totalInstallments = facts.installment?.total ?? null;
   entity.installmentPurchasedOn = facts.installment?.purchasedOn?.value ?? null;
   entity.pluggyStatus = facts.pluggyStatus;
+  entity.bankDetails = facts.details;
   entity.categoryId = transaction.categoryId;
   entity.classificationStatus = transaction.classificationStatus;
   entity.suggestedCategoryIds = [...transaction.suggestedCategoryIds];

@@ -12,6 +12,7 @@ const FACTS: TransactionFacts = {
   occurredOn: CalendarDate.parse('2026-12-16'),
   installment: Installment.create(3, 10),
   pluggyStatus: 'pending',
+  details: null,
 };
 
 describe('TransactionFingerprint', () => {

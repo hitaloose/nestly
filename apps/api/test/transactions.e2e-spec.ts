@@ -3,6 +3,7 @@ import { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
 import { ImportTransactionsUseCase } from '../src/features/transactions/application/import-transactions.use-case';
 import { IncomingTransaction } from '../src/features/transactions/application/import-transactions.command';
+import { aBankDetails } from '../src/features/transactions/testing/bank-details';
 import { startPostgresContainer } from '../src/shared/testing/postgres-test-database';
 import { createTestApp } from './create-test-app';
 
@@ -15,6 +16,7 @@ const IFOOD: IncomingTransaction = {
   occurredOn: '2026-12-17',
   installment: null,
   pluggyStatus: 'pending',
+  details: aBankDetails(),
 };
 
 describe('/api/transactions (e2e)', () => {
@@ -43,6 +45,7 @@ describe('/api/transactions (e2e)', () => {
           amountCents: 3990,
           occurredOn: '2026-12-16',
           installment: { number: 3, total: 10 },
+          details: null,
         },
         { ...IFOOD, pluggyTransactionId: 'pluggy-november', occurredOn: '2026-11-30' },
       ],
@@ -65,19 +68,24 @@ describe('/api/transactions (e2e)', () => {
       {
         id: expect.any(String),
         displayName: 'iFood',
+        description: 'IFD*IFOOD',
         amountCents: 6490,
         occurredOn: '2026-12-17',
         institution: 'Nubank',
+        accountName: 'Nubank Ultravioleta',
         accountKind: 'credit_card',
         installment: null,
         category: null,
         classificationStatus: 'unclassified',
         suggestedCategories: [],
         ignored: false,
+        pending: true,
+        details: aBankDetails(),
       },
       expect.objectContaining({
         displayName: 'MAGAZINELUIZA',
-        installment: { number: 3, total: 10 },
+        installment: { number: 3, total: 10, purchasedOn: null },
+        details: null,
       }),
     ]);
   });

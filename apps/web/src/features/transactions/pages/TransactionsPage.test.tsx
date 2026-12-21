@@ -28,7 +28,7 @@ const MAGALU = aTransaction({
   displayName: 'Magazine Luiza',
   amountCents: 3990,
   occurredOn: '2026-12-16',
-  installment: { number: 3, total: 10 },
+  installment: { number: 3, total: 10, purchasedOn: null },
   category: { id: 'shopping', name: 'Compras', color: '#7A5F17' },
   classificationStatus: 'auto',
 });

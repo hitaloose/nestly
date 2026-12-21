@@ -101,6 +101,9 @@ describe('Pluggy mappers', () => {
         receiverDocument: null,
         billId: null,
         billForecastMonth: '2027-01',
+        details: expect.objectContaining({
+          merchant: expect.objectContaining({ cnpj: '14.380.200/0001-21' }),
+        }),
       });
     });
 

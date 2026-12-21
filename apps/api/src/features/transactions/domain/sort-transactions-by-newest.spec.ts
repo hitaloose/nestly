@@ -15,6 +15,7 @@ function transactionOn(id: string, occurredOn: string): Transaction {
       occurredOn: CalendarDate.parse(occurredOn),
       installment: null,
       pluggyStatus: 'posted',
+      details: null,
     },
   });
 }

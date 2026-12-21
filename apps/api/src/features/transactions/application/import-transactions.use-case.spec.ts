@@ -1,5 +1,6 @@
 import { Money } from '../../../shared/domain/money';
 import { Transaction } from '../domain/transaction';
+import { aBankDetails } from '../testing/bank-details';
 import { InMemoryAccountRepository } from '../testing/in-memory-account.repository';
 import { InMemoryTransactionRepository } from '../testing/in-memory-transaction.repository';
 import { ImportTransactionsCommand, IncomingTransaction } from './import-transactions.command';
@@ -101,6 +102,23 @@ describe('ImportTransactionsUseCase', () => {
     const updated = await findByPluggyId('pluggy-ifood');
     expect(updated?.facts.pluggyStatus).toBe('posted');
     expect(updated?.facts.amount.equals(Money.fromCents(6990))).toBe(true);
+    expect(updated?.categoryId).toBe('category-restaurants');
+    expect(updated?.classificationStatus).toBe('manual');
+  });
+
+  it('adds the details of a purchase stored without them, keeping its classification', async () => {
+    await importTransactions.execute(commandWith(IFOOD));
+    const stored = await findByPluggyId('pluggy-ifood');
+    stored!.categorizeManually('category-restaurants');
+    await transactions.saveMany([stored!]);
+
+    const result = await importTransactions.execute(
+      commandWith({ ...IFOOD, details: aBankDetails() }),
+    );
+
+    expect(result).toEqual({ created: 0, updated: 1 });
+    const updated = await findByPluggyId('pluggy-ifood');
+    expect(updated?.facts.details).toEqual(aBankDetails());
     expect(updated?.categoryId).toBe('category-restaurants');
     expect(updated?.classificationStatus).toBe('manual');
   });

@@ -9,6 +9,8 @@ export type {
   SyncScheduleResponse,
 } from './sync';
 export type {
+  PaymentMethod,
+  TransactionDetailsResponse,
   AccountKind,
   CardResponse,
   ClassificationStatus,

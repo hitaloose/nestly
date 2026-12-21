@@ -1,4 +1,5 @@
 import { ClassificationStatus } from '@nestly/shared';
+import type { BankDetails } from '../../domain/bank-details';
 import type { SpendingChoice } from '../../domain/transaction';
 import {
   Column,
@@ -60,6 +61,10 @@ export class TransactionOrmEntity {
 
   @Column({ name: 'pluggy_status', type: 'varchar', length: STATUS_LENGTH })
   pluggyStatus: PluggyTransactionStatus;
+
+  // Only shown, never searched, so its fields need no columns of their own.
+  @Column({ name: 'bank_details', type: 'jsonb', nullable: true })
+  bankDetails: BankDetails | null;
 
   @Column({ name: 'category_id', type: 'uuid', nullable: true })
   categoryId: string | null;

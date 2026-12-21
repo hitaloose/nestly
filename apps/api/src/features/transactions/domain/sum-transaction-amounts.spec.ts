@@ -15,6 +15,7 @@ function transactionOf(id: string, cents: number): Transaction {
       occurredOn: CalendarDate.parse('2026-12-17'),
       installment: null,
       pluggyStatus: 'posted',
+      details: null,
     },
   });
 }

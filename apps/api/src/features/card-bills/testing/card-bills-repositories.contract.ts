@@ -57,6 +57,7 @@ function buildPurchase(id: string): Transaction {
       occurredOn: date('2026-12-16'),
       installment: null,
       pluggyStatus: 'posted',
+      details: null,
     },
   });
 }
