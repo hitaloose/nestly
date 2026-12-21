@@ -33,7 +33,14 @@ function renderPage(forecast: ForecastResponse = DESIGN_FORECAST) {
 }
 
 function monthButton(name: RegExp) {
-  return screen.getByRole('button', { name });
+  return screen.getByRole('button', { name: new RegExp(`^${name.source}`) });
+}
+
+function barLength(bar: HTMLElement): number {
+  return [...bar.children].reduce(
+    (sum, segment) => sum + parseFloat((segment as HTMLElement).style.width),
+    0,
+  );
 }
 
 describe('ForecastPage', () => {
@@ -41,7 +48,7 @@ describe('ForecastPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens the first month with its bills, recurring expenses and installments', async () => {
+  it('opens the first month with its cards, fixed and estimated groups', async () => {
     renderPage();
 
     const january = await screen.findByRole('region', { name: 'Janeiro 2027' });
@@ -50,17 +57,72 @@ describe('ForecastPage', () => {
     expect(within(january).getByRole('img')).toHaveAccessibleName(
       'Composição: cartões 42%, fixas 50%, estimadas 8%',
     );
-    const lines = within(january).getByRole('list', { name: 'Composição do mês' });
-    expect(lines).toHaveTextContent('Fatura NubankFecha 03/01 · vence 10/01R$ 1.284,60');
-    expect(lines).toHaveTextContent('Fatura Mercado PagoFecha 28/12 · vence 05/01R$ 356,20');
-    expect(lines).toHaveTextContent('FixasAluguel e InternetR$ 1.950,00');
-    expect(lines).toHaveTextContent('EstimadasEnergia e Água, pela média≈ R$ 325,00');
+    const cards = within(january).getByRole('group', { name: 'Cartões' });
+    expect(cards).toHaveTextContent(/^CartõesR\$ 1\.640,80/);
+    expect(cards).toHaveTextContent('Fatura NubankFecha 03/01 · vence 10/01R$ 1.284,60');
+    expect(cards).toHaveTextContent('Fatura Mercado PagoFecha 28/12 · vence 05/01R$ 356,20');
+    expect(within(january).getByRole('group', { name: 'Fixas' })).toHaveTextContent(
+      'FixasR$ 1.950,002 contasAluguel e Internet',
+    );
+    expect(within(january).getByRole('group', { name: 'Estimadas' })).toHaveTextContent(
+      'Estimadas≈ R$ 325,002 contas, pela médiaEnergia e Água',
+    );
+  });
+
+  it('keeps the installments folded until they are tapped', async () => {
+    renderPage();
+    const january = await screen.findByRole('region', { name: 'Janeiro 2027' });
+    expect(
+      within(january).queryByRole('list', { name: 'Parcelas nas faturas' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      within(january).getByRole('button', { name: /2 parcelas · R\$\s352,30/ }),
+    );
+
     const installments = within(january).getByRole('list', { name: 'Parcelas nas faturas' });
     expect(installments).toHaveTextContent('Magazine Luiza · 4 de 10R$ 39,90');
     expect(installments).toHaveTextContent('Notebook · 6 de 12R$ 312,40');
   });
 
-  it('shows the whole bill and what the recurring expenses already count', async () => {
+  it('names the installments without the counter the bank repeats', async () => {
+    renderPage(
+      aForecast([
+        aForecastMonth({
+          installments: [
+            { displayName: 'Airbnb * Hmrpx9m3e2 1/6', number: 1, total: 6, amountCents: 3570 },
+          ],
+        }),
+      ]),
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /1 parcela/ }));
+
+    expect(screen.getByRole('list', { name: 'Parcelas nas faturas' })).toHaveTextContent(
+      'Airbnb * Hmrpx9m3e2 · 1 de 6',
+    );
+  });
+
+  it('shows every name of a group only when tapped', async () => {
+    renderPage(
+      aForecast([
+        aForecastMonth({
+          estimated: {
+            totalCents: 32500,
+            names: ['Youtube', 'Aluguel', 'Banho Caju', 'Energia', 'Água'],
+          },
+        }),
+      ]),
+    );
+    const estimated = await screen.findByRole('group', { name: 'Estimadas' });
+    expect(estimated).toHaveTextContent('Youtube, Aluguel, Banho Caju e mais 2');
+
+    await userEvent.click(within(estimated).getByRole('button', { name: /e mais 2/ }));
+
+    expect(estimated).toHaveTextContent('Youtube, Aluguel, Banho Caju, Energia e Água');
+  });
+
+  it('takes from the cards what the recurring expenses already count', async () => {
     renderPage(
       aForecast([
         aForecastMonth({
@@ -74,27 +136,50 @@ describe('ForecastPage', () => {
       ]),
     );
 
-    const lines = await screen.findByRole('list', { name: 'Composição do mês' });
-    expect(lines).toHaveTextContent('Fatura NubankFecha 03/01 · vence 10/01R$ 1.284,60');
-    expect(lines).toHaveTextContent('Já nas recorrentes2 compras no cartão− R$ 90,00');
-    expect(lines).toHaveTextContent('Compras ignoradas1 compra no cartão− R$ 10,00');
+    const cards = await screen.findByRole('group', { name: 'Cartões' });
+    expect(cards).toHaveTextContent(/^CartõesR\$ 1\.184,60/);
+    expect(cards).toHaveTextContent('Fatura NubankFecha 03/01 · vence 10/01R$ 1.284,60');
+    expect(cards).toHaveTextContent('Já contadas nas recorrentes2 compras no cartão− R$ 90,00');
+    expect(cards).toHaveTextContent('Compras ignoradas1 compra no cartão− R$ 10,00');
   });
 
   it('hides the deductions when every purchase counts', async () => {
     renderPage();
 
-    const lines = await screen.findByRole('list', { name: 'Composição do mês' });
-    expect(lines).not.toHaveTextContent('Já nas recorrentes');
-    expect(lines).not.toHaveTextContent('Compras ignoradas');
+    const cards = await screen.findByRole('group', { name: 'Cartões' });
+    expect(cards).not.toHaveTextContent('Já contadas nas recorrentes');
+    expect(cards).not.toHaveTextContent('Compras ignoradas');
   });
 
   it('sums up the closed months in a line', async () => {
     renderPage();
 
-    const february = await screen.findByRole('button', { name: /Fevereiro 2027/ });
+    const february = await screen.findByRole('button', { name: /^Fevereiro 2027/ });
     expect(february).toHaveAttribute('aria-expanded', 'false');
     expect(february).toHaveTextContent('Parcelas 412 · fixas 1.950 · estimadas 325');
     expect(february).toHaveTextContent('R$ 2.687');
+  });
+
+  it('draws each month bar as long as its share of the largest month', async () => {
+    renderPage();
+
+    const january = await screen.findByRole('region', { name: 'Janeiro 2027' });
+    const february = monthButton(/Fevereiro 2027/);
+    expect(barLength(within(january).getByRole('img'))).toBeCloseTo(100);
+    expect(barLength(within(february).getByRole('img'))).toBeCloseTo((268700 / 391580) * 100);
+  });
+
+  it('explains the bar colors with the parts the months have', async () => {
+    renderPage(
+      aForecast([
+        aProjectedMonth({ month: '2027-01', fixed: { totalCents: 0, names: [] } }),
+        aProjectedMonth({ fixed: { totalCents: 0, names: [] } }),
+      ]),
+    );
+
+    expect(await screen.findByRole('list', { name: 'Legenda' })).toHaveTextContent(
+      'CartõesEstimadas',
+    );
   });
 
   it('opens the month tapped and closes the one that was open', async () => {
@@ -130,10 +215,8 @@ describe('ForecastPage', () => {
 
     const january = await screen.findByRole('region', { name: 'Janeiro 2027' });
     expect(january).not.toHaveTextContent('Orçamento planejado');
-    expect(january).not.toHaveTextContent('Estimadas');
-    expect(
-      within(january).queryByRole('list', { name: 'Parcelas nas faturas' }),
-    ).not.toBeInTheDocument();
+    expect(within(january).queryByRole('group', { name: 'Estimadas' })).not.toBeInTheDocument();
+    expect(within(january).queryByRole('button', { name: /parcela/ })).not.toBeInTheDocument();
   });
 
   it('says when nothing is forecast for a month', async () => {
@@ -142,5 +225,6 @@ describe('ForecastPage', () => {
     const january = await screen.findByRole('region', { name: 'Janeiro 2027' });
     expect(january).toHaveTextContent('Nada previsto para este mês.');
     expect(within(january).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(january).queryByRole('group')).not.toBeInTheDocument();
   });
 });

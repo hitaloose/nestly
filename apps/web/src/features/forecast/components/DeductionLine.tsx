@@ -1,6 +1,5 @@
 import { formatMoney, type ForecastDeductionResponse } from '@nestly/shared';
 import { formatDeductedPurchases } from '../lib/describe-forecast';
-import { ForecastLine } from './ForecastLine';
 
 const MINUS_PREFIX = '− ';
 
@@ -15,11 +14,15 @@ export function DeductionLine({ title, deduction }: DeductionLineProps) {
     return null;
   }
   return (
-    <ForecastLine
-      part="cards"
-      title={title}
-      subtitle={formatDeductedPurchases(deduction.count)}
-      amount={`${MINUS_PREFIX}${formatMoney(deduction.totalCents)}`}
-    />
+    <li className="flex items-center justify-between gap-3 border-b border-divider py-2 pl-3 text-sm text-muted last:border-b-0">
+      <span className="min-w-0">
+        <span className="block">{title}</span>
+        <span className="block text-xs">{formatDeductedPurchases(deduction.count)}</span>
+      </span>
+      <span className="flex-none font-display tabular-nums">
+        {MINUS_PREFIX}
+        {formatMoney(deduction.totalCents)}
+      </span>
+    </li>
   );
 }

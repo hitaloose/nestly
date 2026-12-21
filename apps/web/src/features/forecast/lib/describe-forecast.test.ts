@@ -8,11 +8,20 @@ import {
 import {
   compositionOf,
   describeComposition,
+  formatAllChargeNames,
   formatBillDates,
   formatChargeNames,
+  formatInstallmentsSummary,
   formatMonthBreakdown,
+  formatRecurringCount,
+  largestTotalOf,
+  partsInUse,
+  scaledCompositionOf,
   titlesOfBills,
+  withoutInstallmentCounter,
 } from './describe-forecast';
+
+const NBSP = '\u00a0';
 
 describe('formatMonthBreakdown', () => {
   it('names the cards, fixed and estimated parts in whole reais', () => {
@@ -112,5 +121,97 @@ describe('formatBillDates', () => {
     expect(formatBillDates(aForecastBill({ closingDate: null, dueDate: null }))).toBe(
       'Datas ainda desconhecidas',
     );
+  });
+});
+
+describe('formatAllChargeNames', () => {
+  it('lists every name', () => {
+    expect(formatAllChargeNames(['Aluguel', 'Internet', 'Condomínio', 'Escola'])).toBe(
+      'Aluguel, Internet, Condomínio e Escola',
+    );
+  });
+});
+
+describe('largestTotalOf', () => {
+  it('finds the most expensive month', () => {
+    expect(largestTotalOf([aForecastMonth(), aProjectedMonth()])).toBe(391580);
+  });
+
+  it('is zero without months', () => {
+    expect(largestTotalOf([])).toBe(0);
+  });
+});
+
+describe('scaledCompositionOf', () => {
+  const month = aForecastMonth({
+    totalCents: 100000,
+    cards: someCards({ totalCents: 60000, bills: [aForecastBill()] }),
+    fixed: { totalCents: 40000, names: ['Aluguel'] },
+    estimated: { totalCents: 0, names: [] },
+  });
+
+  it('fills the whole bar with the largest month', () => {
+    expect(scaledCompositionOf(month, 100000)).toEqual([
+      { part: 'cards', label: 'cartões', percentage: 60 },
+      { part: 'fixed', label: 'fixas', percentage: 40 },
+    ]);
+  });
+
+  it('shrinks a month by how much less it costs than the largest one', () => {
+    expect(scaledCompositionOf(month, 200000)).toEqual([
+      { part: 'cards', label: 'cartões', percentage: 30 },
+      { part: 'fixed', label: 'fixas', percentage: 20 },
+    ]);
+  });
+
+  it('draws nothing when no month costs anything', () => {
+    expect(scaledCompositionOf(anEmptyMonth('2027-05'), 0)).toEqual([]);
+  });
+});
+
+describe('partsInUse', () => {
+  it('lists the parts some month has, in the bar order', () => {
+    const noFixed = aProjectedMonth({ fixed: { totalCents: 0, names: [] } });
+    const onlyFixed = aForecastMonth({
+      cards: someCards({ totalCents: 0, bills: [] }),
+      estimated: { totalCents: 0, names: [] },
+    });
+
+    expect(partsInUse([noFixed])).toEqual(['cards', 'estimated']);
+    expect(partsInUse([onlyFixed, noFixed])).toEqual(['cards', 'fixed', 'estimated']);
+    expect(partsInUse([anEmptyMonth('2027-05')])).toEqual([]);
+  });
+});
+
+describe('formatInstallmentsSummary', () => {
+  it('counts the installments and sums them', () => {
+    expect(formatInstallmentsSummary(aForecastMonth().installments)).toBe(
+      `2 parcelas · R$${NBSP}352,30`,
+    );
+  });
+
+  it('uses the singular for one installment', () => {
+    const [first] = aForecastMonth().installments;
+
+    expect(formatInstallmentsSummary([first!])).toBe(`1 parcela · R$${NBSP}39,90`);
+  });
+});
+
+describe('formatRecurringCount', () => {
+  it('counts the bills', () => {
+    expect(formatRecurringCount(1)).toBe('1 conta');
+    expect(formatRecurringCount(24)).toBe('24 contas');
+  });
+});
+
+describe('withoutInstallmentCounter', () => {
+  it('drops the installment counter the bank puts at the end of the name', () => {
+    expect(withoutInstallmentCounter('Airbnb * Hmrpx9m3e2 1/6')).toBe('Airbnb * Hmrpx9m3e2');
+    expect(withoutInstallmentCounter('Fiorentin Baterias 3/4')).toBe('Fiorentin Baterias');
+  });
+
+  it('keeps a name without a counter', () => {
+    expect(withoutInstallmentCounter('electrolux')).toBe('electrolux');
+    expect(withoutInstallmentCounter('Loja 24/7 Centro')).toBe('Loja 24/7 Centro');
   });
 });
