@@ -8,7 +8,6 @@ import {
 import {
   compositionOf,
   describeComposition,
-  formatAllChargeNames,
   formatBillDates,
   formatChargeNames,
   formatInstallmentsSummary,
@@ -39,7 +38,7 @@ describe('formatMonthBreakdown', () => {
   it('leaves out the empty parts', () => {
     const month = aForecastMonth({
       cards: someCards({ totalCents: 0, bills: [] }),
-      estimated: { totalCents: 0, names: [] },
+      estimated: { totalCents: 0, charges: [] },
     });
 
     expect(formatMonthBreakdown(month)).toBe('Fixas 1.950');
@@ -76,7 +75,7 @@ describe('compositionOf', () => {
   });
 
   it('leaves out the empty parts and a month without anything', () => {
-    const month = aForecastMonth({ estimated: { totalCents: 0, names: [] } });
+    const month = aForecastMonth({ estimated: { totalCents: 0, charges: [] } });
 
     expect(compositionOf(month).map(({ part }) => part)).toEqual(['cards', 'fixed']);
     expect(compositionOf(anEmptyMonth('2027-05'))).toEqual([]);
@@ -124,14 +123,6 @@ describe('formatBillDates', () => {
   });
 });
 
-describe('formatAllChargeNames', () => {
-  it('lists every name', () => {
-    expect(formatAllChargeNames(['Aluguel', 'Internet', 'Condomínio', 'Escola'])).toBe(
-      'Aluguel, Internet, Condomínio e Escola',
-    );
-  });
-});
-
 describe('largestTotalOf', () => {
   it('finds the most expensive month', () => {
     expect(largestTotalOf([aForecastMonth(), aProjectedMonth()])).toBe(391580);
@@ -146,8 +137,8 @@ describe('scaledCompositionOf', () => {
   const month = aForecastMonth({
     totalCents: 100000,
     cards: someCards({ totalCents: 60000, bills: [aForecastBill()] }),
-    fixed: { totalCents: 40000, names: ['Aluguel'] },
-    estimated: { totalCents: 0, names: [] },
+    fixed: { totalCents: 40000, charges: [{ name: 'Aluguel', amountCents: 40000 }] },
+    estimated: { totalCents: 0, charges: [] },
   });
 
   it('fills the whole bar with the largest month', () => {
@@ -171,10 +162,10 @@ describe('scaledCompositionOf', () => {
 
 describe('partsInUse', () => {
   it('lists the parts some month has, in the bar order', () => {
-    const noFixed = aProjectedMonth({ fixed: { totalCents: 0, names: [] } });
+    const noFixed = aProjectedMonth({ fixed: { totalCents: 0, charges: [] } });
     const onlyFixed = aForecastMonth({
       cards: someCards({ totalCents: 0, bills: [] }),
-      estimated: { totalCents: 0, names: [] },
+      estimated: { totalCents: 0, charges: [] },
     });
 
     expect(partsInUse([noFixed])).toEqual(['cards', 'estimated']);

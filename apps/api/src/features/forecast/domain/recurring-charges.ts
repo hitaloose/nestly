@@ -3,10 +3,15 @@ import { RecurringCharge } from './forecast-sources';
 
 const collator = new Intl.Collator('pt-BR');
 
+export interface RecurringChargeLine {
+  name: string;
+  amount: Money;
+}
+
 export interface RecurringChargeGroup {
   total: Money;
   /** By due date, then by name. */
-  names: string[];
+  charges: RecurringChargeLine[];
 }
 
 export interface RecurringChargeGroups {
@@ -25,7 +30,7 @@ export function groupRecurringCharges(charges: readonly RecurringCharge[]): Recu
 function groupOf(charges: readonly RecurringCharge[]): RecurringChargeGroup {
   return {
     total: Money.sum(charges.map((charge) => charge.amount)),
-    names: charges.map((charge) => charge.name),
+    charges: charges.map(({ name, amount }) => ({ name, amount })),
   };
 }
 

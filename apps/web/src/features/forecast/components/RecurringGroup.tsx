@@ -1,47 +1,64 @@
-import { useState } from 'react';
-import { ChevronRightIcon } from '../../../shared/ui/icons';
+import { formatMoney, type ForecastRecurringGroupResponse } from '@nestly/shared';
 import {
-  formatAllChargeNames,
   formatChargeNames,
+  formatRecurringCount,
   type ForecastPart,
 } from '../lib/describe-forecast';
+import { FoldedList, FoldedListLine } from './FoldedList';
 import { ForecastGroup } from './ForecastGroup';
 
-interface RecurringGroupProps {
+const ESTIMATED_PREFIX = '≈ ';
+
+interface RecurringGroupCopy {
   part: ForecastPart;
-  amount: string;
-  count: string;
-  names: readonly string[];
+  /** The accessible name of the open list. */
+  listLabel: string;
+  /** Goes before each value: estimated ones are an average. */
+  amountPrefix: string;
+  countSuffix: string;
 }
 
-/** Fixed or estimated expenses: how many and their names. */
-export function RecurringGroup({ part, amount, count, names }: RecurringGroupProps) {
+const COPY: Record<'fixed' | 'estimated', RecurringGroupCopy> = {
+  fixed: { part: 'fixed', listLabel: 'Contas fixas', amountPrefix: '', countSuffix: '' },
+  estimated: {
+    part: 'estimated',
+    listLabel: 'Contas estimadas',
+    amountPrefix: ESTIMATED_PREFIX,
+    countSuffix: ', pela média',
+  },
+};
+
+interface RecurringGroupProps {
+  kind: 'fixed' | 'estimated';
+  group: ForecastRecurringGroupResponse;
+}
+
+/** Fixed or estimated expenses: how many, and each one with its value when unfolded. */
+export function RecurringGroup({ kind, group }: RecurringGroupProps) {
+  const { part, listLabel, amountPrefix, countSuffix } = COPY[kind];
+  const names = group.charges.map(({ name }) => name);
   return (
-    <ForecastGroup part={part} amount={amount}>
-      <div className="py-1 text-sm">
-        <p className="font-semibold">{count}</p>
-        <ChargeNames names={names} />
-      </div>
+    <ForecastGroup part={part} amount={`${amountPrefix}${formatMoney(group.totalCents)}`}>
+      <FoldedList
+        label={listLabel}
+        summary={
+          <>
+            <span className="block font-semibold">
+              {formatRecurringCount(names.length)}
+              {countSuffix}
+            </span>
+            <span className="block text-xs text-muted">{formatChargeNames(names)}</span>
+          </>
+        }
+      >
+        {group.charges.map((charge, index) => (
+          <FoldedListLine
+            key={`${charge.name}-${index}`}
+            name={charge.name}
+            amount={`${amountPrefix}${formatMoney(charge.amountCents)}`}
+          />
+        ))}
+      </FoldedList>
     </ForecastGroup>
-  );
-}
-
-function ChargeNames({ names }: { names: readonly string[] }) {
-  const [open, setOpen] = useState(false);
-  const shortList = formatChargeNames(names);
-  const fullList = formatAllChargeNames(names);
-  if (shortList === fullList) {
-    return <p className="text-xs text-muted">{fullList}</p>;
-  }
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={() => setOpen(!open)}
-      className="flex min-h-touch w-full items-center justify-between gap-3 text-left text-xs text-muted"
-    >
-      <span>{open ? fullList : shortList}</span>
-      <ChevronRightIcon className={`flex-none transition-transform ${open ? 'rotate-90' : ''}`} />
-    </button>
   );
 }

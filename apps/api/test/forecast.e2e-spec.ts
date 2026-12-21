@@ -149,8 +149,17 @@ describe('/api/forecast (e2e)', () => {
         paidByRecurring: { totalCents: IFOOD_CENTS, count: 1 },
         ignored: { totalCents: 0, count: 0 },
       },
-      fixed: { totalCents: RENT_CENTS + IFOOD_CENTS, names: ['Aluguel', 'iFood Clube'] },
-      estimated: { totalCents: ENERGY_CENTS, names: ['Energia'] },
+      fixed: {
+        totalCents: RENT_CENTS + IFOOD_CENTS,
+        charges: [
+          { name: 'Aluguel', amountCents: RENT_CENTS },
+          { name: 'iFood Clube', amountCents: IFOOD_CENTS },
+        ],
+      },
+      estimated: {
+        totalCents: ENERGY_CENTS,
+        charges: [{ name: 'Energia', amountCents: ENERGY_CENTS }],
+      },
       installments: [
         {
           displayName: 'Magazine Luiza',

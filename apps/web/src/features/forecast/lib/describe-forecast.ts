@@ -49,11 +49,6 @@ export function formatChargeNames(names: readonly string[]): string {
   return `${names.slice(0, NAMES_SHOWN).join(', ')} e mais ${hidden}`;
 }
 
-/** "Aluguel, Internet, Condomínio, Escola e Academia". */
-export function formatAllChargeNames(names: readonly string[]): string {
-  return NAME_LIST.format(names);
-}
-
 /** The share of the month each part takes, for the composition bar. */
 export function compositionOf(month: ForecastMonthResponse): CompositionShare[] {
   const parts = positivePartsOf(month);

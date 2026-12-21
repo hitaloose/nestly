@@ -103,23 +103,45 @@ describe('ForecastPage', () => {
     );
   });
 
-  it('shows every name of a group only when tapped', async () => {
+  it('lists each estimated expense with its average when tapped', async () => {
+    renderPage();
+    const estimated = await screen.findByRole('group', { name: 'Estimadas' });
+    expect(within(estimated).queryByRole('list')).not.toBeInTheDocument();
+
+    await userEvent.click(within(estimated).getByRole('button', { name: /2 contas/ }));
+
+    const charges = within(estimated).getByRole('list', { name: 'Contas estimadas' });
+    expect(charges).toHaveTextContent('Energia≈ R$ 210,00');
+    expect(charges).toHaveTextContent('Água≈ R$ 115,00');
+  });
+
+  it('lists each fixed expense with its value when tapped', async () => {
+    renderPage();
+    const fixed = await screen.findByRole('group', { name: 'Fixas' });
+
+    await userEvent.click(within(fixed).getByRole('button', { name: /2 contas/ }));
+
+    const charges = within(fixed).getByRole('list', { name: 'Contas fixas' });
+    expect(charges).toHaveTextContent('AluguelR$ 1.800,00');
+    expect(charges).toHaveTextContent('InternetR$ 150,00');
+  });
+
+  it('sums up a long group by its first names', async () => {
+    const names = ['Youtube', 'Aluguel', 'Banho Caju', 'Energia', 'Água'];
     renderPage(
       aForecast([
         aForecastMonth({
           estimated: {
             totalCents: 32500,
-            names: ['Youtube', 'Aluguel', 'Banho Caju', 'Energia', 'Água'],
+            charges: names.map((name) => ({ name, amountCents: 6500 })),
           },
         }),
       ]),
     );
-    const estimated = await screen.findByRole('group', { name: 'Estimadas' });
-    expect(estimated).toHaveTextContent('Youtube, Aluguel, Banho Caju e mais 2');
 
-    await userEvent.click(within(estimated).getByRole('button', { name: /e mais 2/ }));
-
-    expect(estimated).toHaveTextContent('Youtube, Aluguel, Banho Caju, Energia e Água');
+    expect(await screen.findByRole('group', { name: 'Estimadas' })).toHaveTextContent(
+      '5 contas, pela médiaYoutube, Aluguel, Banho Caju e mais 2',
+    );
   });
 
   it('takes from the cards what the recurring expenses already count', async () => {
@@ -172,8 +194,8 @@ describe('ForecastPage', () => {
   it('explains the bar colors with the parts the months have', async () => {
     renderPage(
       aForecast([
-        aProjectedMonth({ month: '2027-01', fixed: { totalCents: 0, names: [] } }),
-        aProjectedMonth({ fixed: { totalCents: 0, names: [] } }),
+        aProjectedMonth({ month: '2027-01', fixed: { totalCents: 0, charges: [] } }),
+        aProjectedMonth({ fixed: { totalCents: 0, charges: [] } }),
       ]),
     );
 
@@ -207,7 +229,7 @@ describe('ForecastPage', () => {
       aForecast([
         aForecastMonth({
           plannedCents: null,
-          estimated: { totalCents: 0, names: [] },
+          estimated: { totalCents: 0, charges: [] },
           installments: [],
         }),
       ]),

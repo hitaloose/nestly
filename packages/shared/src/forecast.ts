@@ -29,10 +29,16 @@ export interface ForecastCardsResponse {
   ignored: ForecastDeductionResponse;
 }
 
+export interface ForecastRecurringChargeResponse {
+  name: string;
+  /** The value counted in the month: the version in force (fixed) or the average (estimated). */
+  amountCents: number;
+}
+
 export interface ForecastRecurringGroupResponse {
   totalCents: number;
-  /** Names of the recurring expenses, by due date. */
-  names: string[];
+  /** The recurring expenses, by due date. */
+  charges: ForecastRecurringChargeResponse[];
 }
 
 export interface ForecastInstallmentResponse {

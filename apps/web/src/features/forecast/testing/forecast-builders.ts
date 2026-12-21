@@ -51,8 +51,20 @@ export function aForecastMonth(
         }),
       ],
     }),
-    fixed: { totalCents: 195000, names: ['Aluguel', 'Internet'] },
-    estimated: { totalCents: 32500, names: ['Energia', 'Água'] },
+    fixed: {
+      totalCents: 195000,
+      charges: [
+        { name: 'Aluguel', amountCents: 180000 },
+        { name: 'Internet', amountCents: 15000 },
+      ],
+    },
+    estimated: {
+      totalCents: 32500,
+      charges: [
+        { name: 'Energia', amountCents: 21000 },
+        { name: 'Água', amountCents: 11500 },
+      ],
+    },
     installments: [
       { displayName: 'Magazine Luiza', number: 4, total: 10, amountCents: 3990 },
       { displayName: 'Notebook', number: 6, total: 12, amountCents: 31240 },
@@ -82,8 +94,8 @@ export function anEmptyMonth(month: string): ForecastMonthResponse {
     totalCents: 0,
     plannedCents: null,
     cards: someCards({ totalCents: 0, bills: [] }),
-    fixed: { totalCents: 0, names: [] },
-    estimated: { totalCents: 0, names: [] },
+    fixed: { totalCents: 0, charges: [] },
+    estimated: { totalCents: 0, charges: [] },
     installments: [],
   };
 }

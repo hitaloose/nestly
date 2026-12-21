@@ -53,7 +53,10 @@ function toCardBillResponse(bill: ForecastBill): ForecastCardBillResponse {
 }
 
 function toGroupResponse(group: RecurringChargeGroup): ForecastRecurringGroupResponse {
-  return { totalCents: group.total.cents, names: group.names };
+  return {
+    totalCents: group.total.cents,
+    charges: group.charges.map(({ name, amount }) => ({ name, amountCents: amount.cents })),
+  };
 }
 
 function toInstallmentResponse(line: ForecastInstallment): ForecastInstallmentResponse {
