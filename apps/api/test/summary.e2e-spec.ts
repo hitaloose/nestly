@@ -103,12 +103,15 @@ describe('summary (e2e)', () => {
       freeCents: 40000 - (6490 + 43200 + 1000),
       daysLeft: 12,
     });
-    expect(summary.nearLimit).toEqual([
+    expect(summary.limits).toEqual([
       {
         category: { id: leisure, name: 'Lazer', color: '#B8417A' },
         limitCents: 40000,
         spentCents: 43200,
         status: 'over_limit',
+        availableCents: -3200,
+        perWeekCents: 0,
+        perDayCents: 0,
       },
     ]);
   });

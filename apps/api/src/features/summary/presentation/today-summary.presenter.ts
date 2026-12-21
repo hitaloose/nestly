@@ -1,14 +1,36 @@
-import { DaySpendingResponse, MonthOutlookResponse, TodaySummaryResponse } from '@nestly/shared';
+import {
+  CategoryAllowanceResponse,
+  DaySpendingResponse,
+  MonthOutlookResponse,
+  TodaySummaryResponse,
+} from '@nestly/shared';
 import { toCategoryBudgetResponse } from '../../budget/presentation/month-budget.presenter';
 import { toTransactionResponse } from '../../transactions/presentation/transaction.presenter';
-import { DaySpending, MonthOutlook, TodaySummary } from '../application/get-today-summary.use-case';
+import {
+  CategoryAllowance,
+  DaySpending,
+  MonthOutlook,
+  TodaySummary,
+} from '../application/get-today-summary.use-case';
 
 export function toTodaySummaryResponse(summary: TodaySummary): TodaySummaryResponse {
   return {
     today: toDaySpendingResponse(summary.today),
     yesterday: toDaySpendingResponse(summary.yesterday),
     month: toMonthOutlookResponse(summary.month),
-    nearLimit: summary.nearLimit.map(toCategoryBudgetResponse),
+    limits: summary.limits.map(toCategoryAllowanceResponse),
+  };
+}
+
+function toCategoryAllowanceResponse({
+  row,
+  allowance,
+}: CategoryAllowance): CategoryAllowanceResponse {
+  return {
+    ...toCategoryBudgetResponse(row),
+    availableCents: allowance.available.cents,
+    perWeekCents: allowance.perWeek.cents,
+    perDayCents: allowance.perDay.cents,
   };
 }
 

@@ -1,6 +1,6 @@
 import { BudgetStatus } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
-import { LimitUsage, selectNearLimit } from './near-limit';
+import { LimitUsage, sortByLimitUsage } from './limit-usage';
 
 interface Row extends LimitUsage {
   name: string;
@@ -21,16 +21,22 @@ function row(
 
 const namesOf = (rows: Row[]) => rows.map((selected) => selected.name);
 
-describe('selectNearLimit', () => {
-  it('keeps only the categories near or over their limit', () => {
+describe('sortByLimitUsage', () => {
+  it('keeps every category, however far from its limit', () => {
     const rows = [
-      row('Mercado', [110400, 120000], 'near_limit'),
       row('Transporte', [20000, 60000], 'normal'),
+      row('Mercado', [110400, 120000], 'near_limit'),
       row('Lazer', [43200, 40000], 'over_limit'),
-      row('Compras', [50000, null], null),
+      row('Pets', [0, 10000], 'normal'),
     ];
 
-    expect(namesOf(selectNearLimit(rows))).toEqual(['Lazer', 'Mercado']);
+    expect(namesOf(sortByLimitUsage(rows))).toEqual(['Lazer', 'Mercado', 'Transporte', 'Pets']);
+  });
+
+  it('takes a zero limit without spending as not used', () => {
+    const rows = [row('Pets', [0, 0], 'normal'), row('Mercado', [100, 10000], 'normal')];
+
+    expect(namesOf(sortByLimitUsage(rows))).toEqual(['Mercado', 'Pets']);
   });
 
   it('shows the categories over the limit first, then by the share of the limit used', () => {
@@ -41,13 +47,13 @@ describe('selectNearLimit', () => {
       row('Lazer', [60000, 40000], 'over_limit'),
     ];
 
-    expect(namesOf(selectNearLimit(rows))).toEqual(['Lazer', 'Saúde', 'Mercado', 'Restaurantes']);
+    expect(namesOf(sortByLimitUsage(rows))).toEqual(['Lazer', 'Saúde', 'Mercado', 'Restaurantes']);
   });
 
   it('takes a zero limit with spending as the most used', () => {
     const rows = [row('Lazer', [60000, 40000], 'over_limit'), row('Pets', [100, 0], 'over_limit')];
 
-    expect(namesOf(selectNearLimit(rows))).toEqual(['Pets', 'Lazer']);
+    expect(namesOf(sortByLimitUsage(rows))).toEqual(['Pets', 'Lazer']);
   });
 
   it('keeps the given order when the share used is the same', () => {
@@ -56,6 +62,6 @@ describe('selectNearLimit', () => {
       row('Lazer', [36000, 40000], 'near_limit'),
     ];
 
-    expect(namesOf(selectNearLimit(rows))).toEqual(['Mercado', 'Lazer']);
+    expect(namesOf(sortByLimitUsage(rows))).toEqual(['Mercado', 'Lazer']);
   });
 });

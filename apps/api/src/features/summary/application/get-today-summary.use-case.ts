@@ -11,7 +11,11 @@ import {
 } from '../../transactions/application/list-month-transactions.use-case';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { sumTransactionAmounts } from '../../transactions/domain/sum-transaction-amounts';
-import { selectNearLimit } from '../domain/near-limit';
+import { Allowance, allowanceOf } from '../domain/category-allowance';
+import { sortByLimitUsage } from '../domain/limit-usage';
+
+/** Today can still be spent on, so it counts as one more day. */
+const TODAY = 1;
 
 export interface DaySpending {
   date: CalendarDate;
@@ -28,11 +32,18 @@ export interface MonthOutlook {
   daysLeft: number;
 }
 
+/** A budget row with a limit, and what can still be spent on it. */
+export interface CategoryAllowance {
+  row: CategoryBudgetRow<Category>;
+  allowance: Allowance;
+}
+
 export interface TodaySummary {
   today: DaySpending;
   yesterday: DaySpending;
   month: MonthOutlook;
-  nearLimit: CategoryBudgetRow<Category>[];
+  /** Every category with a limit: over it first, then by the share used. */
+  limits: CategoryAllowance[];
 }
 
 /** What the Hoje screen shows; the daily Telegram message is meant to reuse it. */
@@ -55,7 +66,7 @@ export class GetTodaySummaryUseCase {
       today: todaySpending,
       yesterday: yesterdaySpending,
       month: toMonthOutlook(today, budget),
-      nearLimit: selectNearLimit(budget.limited),
+      limits: toCategoryAllowances(today, budget),
     };
   }
 
@@ -68,6 +79,17 @@ export class GetTodaySummaryUseCase {
       items: dayItems,
     };
   }
+}
+
+function toCategoryAllowances(
+  today: CalendarDate,
+  budget: MonthBudget<Category>,
+): CategoryAllowance[] {
+  const daysToSpend = today.daysLeftInMonth() + TODAY;
+  return sortByLimitUsage(budget.limited).map((row) => ({
+    row,
+    allowance: allowanceOf({ limit: row.limit ?? Money.zero(), spent: row.spent }, daysToSpend),
+  }));
 }
 
 function toMonthOutlook(today: CalendarDate, budget: MonthBudget<Category>): MonthOutlook {

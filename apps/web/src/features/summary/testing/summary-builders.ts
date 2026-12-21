@@ -1,4 +1,8 @@
-import type { DaySpendingResponse, TodaySummaryResponse } from '@nestly/shared';
+import type {
+  CategoryAllowanceResponse,
+  DaySpendingResponse,
+  TodaySummaryResponse,
+} from '@nestly/shared';
 import { aCategoryBudget, LEISURE, MARKET } from '../../budget/testing/budget-builders';
 import { aTransaction } from '../../transactions/testing/transaction-builders';
 
@@ -11,6 +15,19 @@ export function aDaySpending(overrides: Partial<DaySpendingResponse> = {}): DayS
     date: '2026-12-19',
     totalCents: transactions.reduce((total, transaction) => total + transaction.amountCents, 0),
     transactions,
+    ...overrides,
+  };
+}
+
+/** 19 dez 2026: 13 days to spend what is left of the limit of Mercado. */
+export function aCategoryAllowance(
+  overrides: Partial<CategoryAllowanceResponse> = {},
+): CategoryAllowanceResponse {
+  return {
+    ...aCategoryBudget(),
+    availableCents: 9600,
+    perWeekCents: 5169,
+    perDayCents: 738,
     ...overrides,
   };
 }
@@ -58,18 +75,30 @@ export function aTodaySummary(overrides: Partial<TodaySummaryResponse> = {}): To
       freeCents: 580000 - 341290,
       daysLeft: 12,
     },
-    nearLimit: [
-      aCategoryBudget({
+    limits: [
+      aCategoryAllowance({
         category: LEISURE,
         limitCents: 40000,
         spentCents: 43200,
         status: 'over_limit',
+        availableCents: -3200,
+        perWeekCents: 0,
+        perDayCents: 0,
       }),
-      aCategoryBudget({
+      aCategoryAllowance({
         category: MARKET,
         limitCents: 120000,
         spentCents: 110400,
         status: 'near_limit',
+      }),
+      aCategoryAllowance({
+        category: TRANSPORT,
+        limitCents: 60000,
+        spentCents: 21000,
+        status: 'normal',
+        availableCents: 39000,
+        perWeekCents: 21000,
+        perDayCents: 3000,
       }),
     ],
     ...overrides,

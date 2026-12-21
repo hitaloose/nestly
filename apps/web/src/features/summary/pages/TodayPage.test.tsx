@@ -130,25 +130,33 @@ describe('TodayPage', () => {
     expect(hero).not.toHaveTextContent('planejado');
   });
 
-  it('lists the categories near their limit, flagging the ones over it', async () => {
+  it('lists every category with a limit, flagging the ones over it', async () => {
     renderPage();
 
-    const list = await screen.findByRole('list', { name: 'Perto do limite' });
-    const [leisure, market] = within(list).getAllByRole('listitem');
+    const list = await screen.findByRole('list', { name: 'Limites do mês' });
+    const [leisure, market, transport] = within(list).getAllByRole('listitem');
     expect(leisure).toHaveTextContent('Lazer');
     expect(leisure).toHaveTextContent('Estourou');
     expect(leisure).toHaveTextContent('R$ 432 / 400');
     expect(market).toHaveTextContent('Mercado');
     expect(market).not.toHaveTextContent('Estourou');
     expect(within(market!).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '92');
+    expect(leisure).toHaveTextContent('Passou R$ 32,00 do limite');
+    expect(transport).toHaveTextContent('R$ 210 / 600');
+    expect(transport).toHaveTextContent('Disponível R$ 390,00');
+    expect(transport).toHaveTextContent('R$ 210,00 por semana · R$ 30,00 por dia');
+    expect(within(transport!).getByRole('link')).toHaveAttribute(
+      'href',
+      '/budget/categories/transport?month=2026-12',
+    );
     expect(screen.getByRole('link', { name: 'Ver orçamento' })).toHaveAttribute('href', '/budget');
   });
 
-  it('leaves out the categories section when none is near its limit', async () => {
-    renderPage({ summary: aTodaySummary({ nearLimit: [] }) });
+  it('leaves out the categories section when none has a limit', async () => {
+    renderPage({ summary: aTodaySummary({ limits: [] }) });
 
     await findHero();
-    expect(screen.queryByRole('list', { name: 'Perto do limite' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Limites do mês' })).not.toBeInTheDocument();
   });
 
   it('lists the purchases of today and of yesterday', async () => {
@@ -184,12 +192,12 @@ describe('TodayPage', () => {
     expect(screen.queryByText('Nenhuma compra ainda.')).not.toBeInTheDocument();
   });
 
-  it('opens the category sheet when a purchase is tapped', async () => {
+  it('opens the purchase details when a purchase is tapped', async () => {
     renderPage();
 
     const today = await screen.findByRole('list', { name: 'Compras de hoje' });
     await user().click(within(today).getByText('iFood'));
 
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'iFood' })).toBeInTheDocument();
   });
 });

@@ -1,9 +1,9 @@
-import type { TodaySummaryResponse } from '@nestly/shared';
+import { YearMonth, type TodaySummaryResponse } from '@nestly/shared';
 import { formatWeekdayHeading } from '../../../shared/lib/dates';
 import { Page } from '../../../shared/ui/Page';
 import { DayPurchasesSection } from '../components/DayPurchasesSection';
 import { LastSyncIndicator } from '../components/LastSyncIndicator';
-import { NearLimitSection } from '../components/NearLimitSection';
+import { CategoryLimitsSection } from '../components/CategoryLimitsSection';
 import { TodayHeroCard } from '../components/TodayHeroCard';
 import { usePaidBills } from '../hooks/usePaidBills';
 import { useTodaySummary } from '../hooks/useTodaySummary';
@@ -28,7 +28,9 @@ function TodaySummary({ summary }: { summary: TodaySummaryResponse }) {
   return (
     <>
       <TodayHeroCard summary={summary} />
-      {summary.nearLimit.length > 0 && <NearLimitSection rows={summary.nearLimit} />}
+      {summary.limits.length > 0 && (
+        <CategoryLimitsSection month={YearMonth.parse(summary.month.month)} rows={summary.limits} />
+      )}
       <RecentPurchases summary={summary} />
     </>
   );

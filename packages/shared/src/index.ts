@@ -68,7 +68,12 @@ export type {
   MonthBudgetResponse,
   SetCategoryLimitRequest,
 } from './budget';
-export type { DaySpendingResponse, MonthOutlookResponse, TodaySummaryResponse } from './summary';
+export type {
+  CategoryAllowanceResponse,
+  DaySpendingResponse,
+  MonthOutlookResponse,
+  TodaySummaryResponse,
+} from './summary';
 export type {
   CardBillInstallmentResponse,
   CardBillListResponse,

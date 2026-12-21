@@ -37,6 +37,7 @@ Design: https://claude.ai/artifact/9dWELHcsFJLLaEXYZbvw4J
 | Despesas › Compras | `/transactions` | transactions |
 | Despesas › Contas do mês | `/transactions/bills` | recurring (lançamentos do mês) |
 | Orçamento | `/budget` | budget |
+| Lançamentos de uma categoria | `/budget/categories/:categoryId`, `/budget/uncategorized` | budget |
 | Próximos meses | `/forecast` | forecast |
 | Ajustes | `/settings` | settings, sync |
 | Recorrentes (+ modal nova, + modal reajuste) | `/settings/recurring` | recurring |
@@ -233,6 +234,9 @@ Alvos de toque com no mínimo 44px.
 - Parcela "1 de 1" é compra à vista; parcela inconsistente é ignorada em vez de falhar o sync.
 - **Ignorar compra:** coluna `transaction.spending` (`counted` | `ignored_by_user` | `counted_by_user` | `ignored_as_bill_payment`). A compra ignorada **continua na lista** de Compras e Hoje (cinza e riscada), mas sai de **todo total**: total do mês e dos dias, gasto do dia em Hoje, Orçamento, Próximos meses (sai da fatura como as compras que pagaram uma conta) e candidatas de "Pago com uma compra". O sync só ignora pagamento de fatura e nunca desfaz uma escolha do usuário. API: `POST /api/transactions/:id/ignore` e `/unignore` → 204; `TransactionResponse.ignored`. Tela: botão "Ignorar nos gastos" / "Voltar a contar" na folha da compra.
 - Compra que a Pluggy manda de volta com outro id é reconhecida pela impressão digital e mantém o que o app sabia dela (ver "Faturas de cartão e parcelas").
+- **Detalhes do banco:** `transaction.bank_details` (`jsonb`, nula; tipo `BankDetails` em `transactions/domain`), só para exibir: hora da compra, final do cartão, loja (razão social, CNPJ, MCC), forma (`pix` | `boleto` | `transfer` | `debit_card`), quem recebeu e valor em moeda estrangeira. Fazem parte dos fatos do sync, mas ficam fora da impressão digital, da chave da loja e da classificação. Compra que o sync não relê (mais de 90 dias) fica com `details: null`.
+  - Regras em `sync/infrastructure/pluggy/pluggy-transaction-details.ts`. A hora vem de `creditCardMetadata.transactionDateTime` (cartão) ou de `date` (conta); **meia-noite em São Paulo = hora desconhecida**. Na parcela, a hora é a da compra original ("Compra feita em"). **CPF é mascarado antes de gravar** (`***.456.789-**`); CNPJ fica inteiro. `descriptionRaw` e `paymentData.reason` não trazem nada novo nas contas reais.
+  - Tela: tocar numa compra (também nas de revisão) abre a `TransactionSheet` com os detalhes; "Trocar" leva às categorias na mesma folha. O ramo vem do MCC, traduzido em `transactions/lib/merchant-category.ts` ("Código 1234" quando falta tradução).
 - API: `GET /api/transactions?month=YYYY-MM` (mês **obrigatório**) → `TransactionListResponse`. Tela: mês na URL (`?month=`), chips por banco (filtro no cliente), grupos por dia.
 
 ### Categorias
@@ -261,7 +265,7 @@ Alvos de toque com no mínimo 44px.
 - Regra que aponta para categoria **arquivada é ignorada** (a compra vai para o Haiku); volta a valer se a categoria for reativada. Compra classificada por regra fica `auto`.
 - **Haiku:** lotes de até **20** compras por chamada (`CLASSIFICATION_BATCH_SIZE`). Lote que falha fica `unclassified` para a próxima execução. Devolve categoria + até 2 alternativas + confiança (0–1), por saída estruturada (JSON schema). Modelo `claude-haiku-5-5`, sem ferramentas, sem carregar settings/CLAUDE.md, com o login do Claude da máquina. Sugestão com categoria fora das ativas é descartada. Os testes nunca chamam o Claude (o `createTestApp` troca o classificador por um fake).
 - **Revisão:** confiança abaixo de 0,8 → `needs_review` com o palpite em `category_id` (já conta no orçamento) e as sugestões em `suggested_category_ids` (palpite + alternativas). Na tela: chip **"Revisar · N"** (só quando N > 0), avatar "?", subtítulo "Sem certeza da categoria", chips com as sugestões + "Outra…" e "Usar sempre" **marcado**.
-- **Correção manual:** tocar em qualquer compra abre um BottomSheet com as categorias ativas; a compra vira `manual` e "Usar sempre" vem **desmarcado**. Categoria arquivada → `InactiveCategoryError` (422).
+- **Correção manual:** tocar em qualquer compra abre os detalhes dela, e "Trocar" mostra as categorias ativas; a compra vira `manual` e "Usar sempre" vem **desmarcado**. Categoria arquivada → `InactiveCategoryError` (422).
 - Criar/atualizar uma regra **reclassifica na hora** as compras da loja que estejam `unclassified`, `needs_review` ou `auto`; **nunca mexe nas `manual`**.
 - A linha da categoria mostra **"N lojas aprendidas"**. Não há tela de gerenciar regras por enquanto.
 - API: `POST /api/classification/run` (espera terminar, devolve `{ classified, needsReview, failed }`; `classified` não inclui as que foram para revisão), `POST /api/transactions/:id/category` `{ categoryId, rememberMerchant }` → 204 (controller na feature classification) e `GET /api/classification/learned-merchants` → `[{ categoryId, count }]`.
@@ -341,6 +345,7 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 - Grupos: **"Com limite"** (toda categoria ativa com limite, mesmo sem gasto) e **"Sem limite"** (só as que tiveram gasto, mostrando só o valor), ordenados pelo gasto (maior primeiro; empate pelo nome pt-BR). Arquivada só aparece no mês em que teve gasto, com o limite vigente dela se houver. Compras sem categoria viram a linha **"Sem categoria"**.
 - Tela `/budget`: mês na URL com o `MonthSwitcher`; mês futuro mostra limites vigentes + projeção dos recorrentes, sem compras. A lista das contas do mês **não** entra no Orçamento (fica em Despesas › Contas do mês). O link **"Editar limites ›"** leva a Ajustes › Categorias.
 - O limite é editado no campo **"Limite mensal"** da folha de edição da categoria (vazio = sem limite; escondido em arquivadas; "Vale a partir deste mês."). A linha da categoria mostra "Limite R$ X · N lojas aprendidas" ou "Sem limite · …".
+- **Lançamentos de uma categoria:** tocar numa linha do Orçamento abre a página dela, com as contas do mês e as compras que formam o total. A soma é sempre a da linha do Orçamento, porque as duas leem o `MonthSpendingCollector.findSources` (sem compras ignoradas nem as que pagaram uma conta). Tocar numa conta leva a Contas do mês. API: `GET /api/budget/categories/:categoryId?month=` e `GET /api/budget/uncategorized?month=` → `CategorySpendingResponse` (`GetCategorySpendingUseCase`).
 - As mutações que mexem no gasto (acertar/reabrir/vincular lançamento, categorizar compra, sync, classificação, categorias) invalidam a query `['budget']`.
 - Back-end: `features/budget` (domínio puro `budget-status`, `category-limit`, `sum-spending-by-category`, `month-budget`; casos de uso `SetCategoryLimitUseCase`, `ListCurrentLimitsUseCase`, `GetMonthBudgetUseCase` com o `MonthSpendingCollector`). O `BudgetModule` importa Categories, Transactions e Recurring (que exporta `ListMonthlyEntriesUseCase` e `ListBillPaymentsUseCase`).
 - API: `GET /api/budget?month=YYYY-MM` → `MonthBudgetResponse`, `GET /api/budget/limits` → limites vigentes no mês atual `[{ categoryId, amountCents }]`, `PUT /api/budget/limits/:categoryId` `{ amountCents: number | null }` → 204. Contratos em `packages/shared/src/budget.ts`.
@@ -377,13 +382,13 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 - O resumo serve a tela Hoje agora; o envio ao Telegram é tarefa futura e deve reaproveitar o mesmo caso de uso com outro presenter.
 - **Gasto do dia = igual a Compras:** todas as compras do dia (data em São Paulo), estornos abatendo e compras que pagaram uma conta incluídas.
 - **Mês = os mesmos números do Orçamento** (`GetMonthBudgetUseCase`, exportado pelo `BudgetModule`): Gasto, Planejado e Livre. Dias restantes = dias **depois** de hoje até o fim do mês (`CalendarDate.daysLeftInMonth`).
-- **Perto do limite:** as linhas `near_limit` e `over_limit` do orçamento, **todas**, estouradas primeiro e depois pela % do limite usada (`selectNearLimit` em `summary/domain`). Seção some quando vazia.
+- **Limites do mês:** **todas** as categorias com limite, estouradas primeiro e depois pela % do limite usada (`sortByLimitUsage`), com o que ainda dá para gastar (`allowanceOf`, em `summary/domain`): disponível = limite − gasto; por dia = disponível ÷ dias restantes **contando hoje**; por semana = 7 dias, ou o disponível inteiro se faltarem menos de 7. Arredonda para baixo; sem nada disponível, dia e semana são zero. Seção some quando nenhuma categoria tem limite.
 - API: `GET /api/summary/today` → `TodaySummaryResponse` (`packages/shared/src/summary.ts`); reaproveita os presenters de transactions e budget.
 - Tela:
   - Cabeçalho com a data acima do título (prop `eyebrow` do `Page`, "Quinta, 17 de dezembro") e "Sincronizado às 06:02" / "ontem às…" / "em 15/12 às…" / "Ainda não sincronizado", lido do `GET /api/sync/connections` (sync mais recente).
   - Card principal: "Gasto hoje", "N compras · bancos" e a linha "Ontem: R$ X · N compras". Mês: "R$ gasto de R$ planejado", barra e "Restam R$ X para os próximos N dias" ("para o próximo dia", "até o fim do mês"); livre negativo → "Passou R$ X do planejado" num selo danger. Sem nenhum limite: só "R$ X gastos", sem barra nem frase.
-  - Perto do limite em reais inteiros ("R$ 432 / 400") com selo "Estourou"; link "Ver orçamento".
-  - Seções "Compras de hoje" (link "Ver todas") e "Compras de ontem" com o `TransactionRow` de Compras (tocar abre a folha de categoria). Seção vazia: "Nenhuma compra ainda."; as duas vazias: só "Nenhuma compra hoje nem ontem."
+  - Limites do mês: uso em reais inteiros ("R$ 432 / 400") com selo "Estourou", barra, "Disponível R$ 330,00" e "R$ 210,00 por semana · R$ 30,00 por dia", ou "Passou R$ 32,00 do limite". Tocar abre a página da categoria; link "Ver orçamento".
+  - Seções "Compras de hoje" (link "Ver todas") e "Compras de ontem" com o `TransactionRow` de Compras (tocar abre os detalhes da compra). Seção vazia: "Nenhuma compra ainda."; as duas vazias: só "Nenhuma compra hoje nem ontem."
   - As mutações que invalidam `['budget']` também invalidam `['summary']`.
 
 ## SOLID — como aplicar aqui

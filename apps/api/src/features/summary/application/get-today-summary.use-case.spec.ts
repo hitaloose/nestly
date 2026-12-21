@@ -121,13 +121,13 @@ describe('GetTodaySummaryUseCase', () => {
     expect(month.daysLeft).toBe(12);
   });
 
-  it('lists the categories near or over their limit, the ones over first', async () => {
+  it('lists every category with a limit, the ones over it first, with what is left', async () => {
     await setLimit(MARKET, 100000);
     await setLimit(LEISURE, 40000);
     await world.addPurchases([
       {
         pluggyTransactionId: 'carrefour',
-        amountCents: 90000,
+        amountCents: 35000,
         occurredOn: '2026-12-03',
         categoryId: MARKET,
       },
@@ -139,11 +139,16 @@ describe('GetTodaySummaryUseCase', () => {
       },
     ]);
 
-    const { nearLimit } = await getTodaySummary.execute();
+    const { limits } = await getTodaySummary.execute();
 
-    expect(nearLimit.map((row) => [row.category.name.value, row.status])).toEqual([
+    expect(limits.map(({ row }) => [row.category.name.value, row.status])).toEqual([
       ['Lazer', 'over_limit'],
-      ['Mercado', 'near_limit'],
+      ['Mercado', 'normal'],
     ]);
+    // 13 days to spend: from the 19th to the 31st.
+    const market = limits[1]!.allowance;
+    expect(market.available.cents).toBe(65000);
+    expect(market.perDay.cents).toBe(5000);
+    expect(market.perWeek.cents).toBe(35000);
   });
 });
