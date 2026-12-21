@@ -127,7 +127,7 @@ describe('/api/forecast (e2e)', () => {
     expect(months[0]?.month).toBe('2027-01');
   });
 
-  it('adds up the open bill without the purchase that paid a bill, and the recurring expenses', async () => {
+  it('adds up the open bill, less the purchase that paid a bill, and the recurring expenses', async () => {
     const { months } = (await api().get('/api/forecast')).body as ForecastResponse;
 
     expect(months[0]).toEqual({
@@ -142,10 +142,12 @@ describe('/api/forecast (e2e)', () => {
             accountName: 'Nubank Ultravioleta',
             closingDate: '2026-12-27',
             dueDate: '2027-01-03',
-            totalCents: MAGALU_INSTALLMENT_CENTS,
+            totalCents: MAGALU_INSTALLMENT_CENTS + IFOOD_CENTS,
             projected: false,
           },
         ],
+        paidByRecurring: { totalCents: IFOOD_CENTS, count: 1 },
+        ignored: { totalCents: 0, count: 0 },
       },
       fixed: { totalCents: RENT_CENTS + IFOOD_CENTS, names: ['Aluguel', 'iFood Clube'] },
       estimated: { totalCents: ENERGY_CENTS, names: ['Energia'] },

@@ -84,6 +84,7 @@ export { FORECAST_MONTH_COUNT } from './forecast';
 export type {
   ForecastCardBillResponse,
   ForecastCardsResponse,
+  ForecastDeductionResponse,
   ForecastInstallmentResponse,
   ForecastMonthResponse,
   ForecastRecurringGroupResponse,

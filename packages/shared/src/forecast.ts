@@ -7,15 +7,26 @@ export interface ForecastCardBillResponse {
   /** YYYY-MM-DD, or null when the card cycle is unknown. */
   closingDate: string | null;
   dueDate: string | null;
-  /** The bill total without the purchases that paid a monthly entry. */
+  /** The whole bill, as the bank shows it. */
   totalCents: number;
   /** true when only projected installments make up the bill. */
   projected: boolean;
 }
 
+/** Card purchases that are in the bills but do not add to the month. */
+export interface ForecastDeductionResponse {
+  totalCents: number;
+  count: number;
+}
+
 export interface ForecastCardsResponse {
+  /** The bills less the deductions. */
   totalCents: number;
   bills: ForecastCardBillResponse[];
+  /** Purchases that paid a monthly entry, already counted by the recurring expenses. */
+  paidByRecurring: ForecastDeductionResponse;
+  /** Purchases the user ignored. */
+  ignored: ForecastDeductionResponse;
 }
 
 export interface ForecastRecurringGroupResponse {

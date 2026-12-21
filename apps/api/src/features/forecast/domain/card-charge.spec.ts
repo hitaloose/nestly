@@ -1,6 +1,5 @@
 import { Money } from '../../../shared/domain/money';
-import { cardChargeOf } from './card-charge';
-import { forecastBill } from '../testing/forecast-builders';
+import { cardDeductionsOf } from './card-charge';
 
 const NETFLIX = {
   transactionId: 'purchase-netflix',
@@ -9,31 +8,40 @@ const NETFLIX = {
 };
 const IFOOD = { transactionId: 'purchase-ifood', amount: Money.fromCents(6490), ignored: false };
 
-describe('cardChargeOf', () => {
-  it('charges the whole bill when no purchase paid a monthly entry', () => {
-    const bill = forecastBill({ total: Money.fromCents(12080), purchases: [NETFLIX, IFOOD] });
+describe('cardDeductionsOf', () => {
+  it('deducts nothing when no purchase paid a monthly entry', () => {
+    const { paidByRecurring, ignored } = cardDeductionsOf([NETFLIX, IFOOD], new Set());
 
-    expect(cardChargeOf(bill, new Set()).cents).toBe(12080);
+    expect(paidByRecurring).toEqual({ total: Money.zero(), count: 0 });
+    expect(ignored).toEqual({ total: Money.zero(), count: 0 });
   });
 
-  it('leaves out of the bill a purchase that paid a monthly entry', () => {
-    const bill = forecastBill({ total: Money.fromCents(12080), purchases: [NETFLIX, IFOOD] });
+  it('deducts the purchases that paid a monthly entry', () => {
+    const { paidByRecurring } = cardDeductionsOf([NETFLIX, IFOOD], new Set(['purchase-netflix']));
 
-    expect(cardChargeOf(bill, new Set(['purchase-netflix'])).cents).toBe(6490);
+    expect(paidByRecurring).toEqual({ total: Money.fromCents(5590), count: 1 });
   });
 
-  it('leaves out of the bill a purchase the user ignored', () => {
-    const bill = forecastBill({
-      total: Money.fromCents(12080),
-      purchases: [{ ...NETFLIX, ignored: true }, IFOOD],
+  it('deducts the purchases the user ignored', () => {
+    const purchases = [{ ...NETFLIX, ignored: true }, IFOOD];
+
+    expect(cardDeductionsOf(purchases, new Set()).ignored).toEqual({
+      total: Money.fromCents(5590),
+      count: 1,
     });
-
-    expect(cardChargeOf(bill, new Set()).cents).toBe(6490);
   });
 
-  it('ignores paid purchases that are not in the bill', () => {
-    const bill = forecastBill({ total: Money.fromCents(6490), purchases: [IFOOD] });
+  it('deducts only once an ignored purchase that paid a monthly entry', () => {
+    const purchases = [{ ...NETFLIX, ignored: true }];
+    const { paidByRecurring, ignored } = cardDeductionsOf(purchases, new Set(['purchase-netflix']));
 
-    expect(cardChargeOf(bill, new Set(['purchase-netflix'])).cents).toBe(6490);
+    expect(paidByRecurring.count).toBe(0);
+    expect(ignored.count).toBe(1);
+  });
+
+  it('leaves out paid purchases that are not in the bill', () => {
+    const { paidByRecurring } = cardDeductionsOf([IFOOD], new Set(['purchase-netflix']));
+
+    expect(paidByRecurring.count).toBe(0);
   });
 });

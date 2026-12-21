@@ -3,6 +3,7 @@ import {
   aForecastMonth,
   anEmptyMonth,
   aProjectedMonth,
+  someCards,
 } from '../testing/forecast-builders';
 import {
   compositionOf,
@@ -28,7 +29,7 @@ describe('formatMonthBreakdown', () => {
 
   it('leaves out the empty parts', () => {
     const month = aForecastMonth({
-      cards: { totalCents: 0, bills: [] },
+      cards: someCards({ totalCents: 0, bills: [] }),
       estimated: { totalCents: 0, names: [] },
     });
 

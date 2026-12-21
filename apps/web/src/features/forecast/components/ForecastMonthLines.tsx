@@ -1,5 +1,6 @@
 import { formatMoney, type ForecastMonthResponse } from '@nestly/shared';
 import { formatBillDates, formatChargeNames, titlesOfBills } from '../lib/describe-forecast';
+import { DeductionLine } from './DeductionLine';
 import { ForecastLine } from './ForecastLine';
 
 const ESTIMATED_PREFIX = '≈ ';
@@ -17,6 +18,8 @@ export function ForecastMonthLines({ month }: { month: ForecastMonthResponse }) 
           amount={formatMoney(bill.totalCents)}
         />
       ))}
+      <DeductionLine title="Já nas recorrentes" deduction={month.cards.paidByRecurring} />
+      <DeductionLine title="Compras ignoradas" deduction={month.cards.ignored} />
       {month.fixed.names.length > 0 && (
         <ForecastLine
           part="fixed"

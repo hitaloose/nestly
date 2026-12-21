@@ -45,7 +45,7 @@ describe('buildMonthForecast', () => {
     expect(forecast.planned?.cents).toBe(580000);
   });
 
-  it('charges each bill without the purchases that paid a monthly entry', () => {
+  it('keeps the bills whole and deducts the purchases that paid a monthly entry', () => {
     const forecast = buildMonthForecast(
       source({
         bills: [forecastBill({ total: Money.fromCents(12080), purchases: [NETFLIX] })],
@@ -54,8 +54,25 @@ describe('buildMonthForecast', () => {
       }),
     );
 
-    expect(forecast.cards.bills.map(({ charge }) => charge.cents)).toEqual([6490]);
+    expect(forecast.cards.bills.map((bill) => bill.total.cents)).toEqual([12080]);
+    expect(forecast.cards.paidByRecurring).toEqual({ total: Money.fromCents(5590), count: 1 });
+    expect(forecast.cards.total.cents).toBe(6490);
     expect(forecast.total.cents).toBe(6490 + 5590);
+  });
+
+  it('adds up the deductions of every card', () => {
+    const ignored = { ...NETFLIX, ignored: true };
+    const forecast = buildMonthForecast(
+      source({
+        bills: [
+          forecastBill({ total: Money.fromCents(12080), purchases: [ignored] }),
+          forecastBill({ total: Money.fromCents(10000), purchases: [ignored] }),
+        ],
+      }),
+    );
+
+    expect(forecast.cards.ignored).toEqual({ total: Money.fromCents(11180), count: 2 });
+    expect(forecast.cards.total.cents).toBe(12080 + 10000 - 11180);
   });
 
   it('joins the installments of every bill, by name', () => {

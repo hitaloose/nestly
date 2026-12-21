@@ -76,6 +76,11 @@ export function formatBillDates({ closingDate, dueDate }: ForecastCardBillRespon
   return closingDate ? `Fecha ${formatDayAndMonth(closingDate)} · vence ${due}` : `Vence ${due}`;
 }
 
+/** "12 compras no cartão". */
+export function formatDeductedPurchases(count: number): string {
+  return `${count} ${count === 1 ? 'compra' : 'compras'} no cartão`;
+}
+
 function positivePartsOf(month: ForecastMonthResponse): PartAmount[] {
   const parts: PartAmount[] = [
     { part: 'cards', label: cardsLabelOf(month), cents: month.cards.totalCents },

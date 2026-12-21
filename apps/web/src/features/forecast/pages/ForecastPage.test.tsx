@@ -7,6 +7,7 @@ import { createTestQueryClient } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
 import {
   aForecast,
+  aForecastBill,
   aForecastMonth,
   anEmptyMonth,
   aProjectedMonth,
@@ -57,6 +58,34 @@ describe('ForecastPage', () => {
     const installments = within(january).getByRole('list', { name: 'Parcelas nas faturas' });
     expect(installments).toHaveTextContent('Magazine Luiza · 4 de 10R$ 39,90');
     expect(installments).toHaveTextContent('Notebook · 6 de 12R$ 312,40');
+  });
+
+  it('shows the whole bill and what the recurring expenses already count', async () => {
+    renderPage(
+      aForecast([
+        aForecastMonth({
+          cards: {
+            totalCents: 118460,
+            bills: [aForecastBill({ totalCents: 128460 })],
+            paidByRecurring: { totalCents: 9000, count: 2 },
+            ignored: { totalCents: 1000, count: 1 },
+          },
+        }),
+      ]),
+    );
+
+    const lines = await screen.findByRole('list', { name: 'Composição do mês' });
+    expect(lines).toHaveTextContent('Fatura NubankFecha 03/01 · vence 10/01R$ 1.284,60');
+    expect(lines).toHaveTextContent('Já nas recorrentes2 compras no cartão− R$ 90,00');
+    expect(lines).toHaveTextContent('Compras ignoradas1 compra no cartão− R$ 10,00');
+  });
+
+  it('hides the deductions when every purchase counts', async () => {
+    renderPage();
+
+    const lines = await screen.findByRole('list', { name: 'Composição do mês' });
+    expect(lines).not.toHaveTextContent('Já nas recorrentes');
+    expect(lines).not.toHaveTextContent('Compras ignoradas');
   });
 
   it('sums up the closed months in a line', async () => {
