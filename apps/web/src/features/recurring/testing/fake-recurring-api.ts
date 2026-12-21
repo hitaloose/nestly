@@ -45,6 +45,8 @@ export class FakeRecurringApi {
   cards: CardResponse[] = [];
   /** The recent purchases of each card, by card id. */
   cardCharges: Record<string, PaymentCandidateResponse[]> = {};
+  /** Expenses that got a bill paid after the screen loaded them, by id. */
+  readonly paidMeanwhile = new Set<string>();
   private readonly expenses: RecurringExpenseResponse[];
   private readonly entries: MonthEntry[];
   private nextId = 1;
@@ -137,6 +139,9 @@ export class FakeRecurringApi {
     if (!expense) {
       return notFound();
     }
+    if (request.method === 'DELETE') {
+      return this.delete(expense);
+    }
     if (action === 'value-versions') {
       return adjust(expense, request.body as AdjustRecurringValueRequest);
     }
@@ -153,6 +158,17 @@ export class FakeRecurringApi {
         chargeTransactionId,
       });
     }
+    return noContent();
+  }
+
+  private delete(expense: RecurringExpenseResponse): StubResponse {
+    if (this.paidMeanwhile.has(expense.id)) {
+      return {
+        status: 409,
+        body: { error: 'RecurringExpenseHasSettledEntriesError', message: 'already paid' },
+      };
+    }
+    this.expenses.splice(this.expenses.indexOf(expense), 1);
     return noContent();
   }
 

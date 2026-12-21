@@ -13,6 +13,8 @@ const MESSAGES_BY_ERROR: Record<string, string> = {
   InactiveCategoryError: 'Escolha uma categoria ativa.',
   MissingActualAmountError: 'Informe o valor da conta.',
   RecurringExpenseNotFoundError: 'Essa recorrente não existe mais.',
+  RecurringExpenseHasSettledEntriesError:
+    'Essa recorrente já teve conta paga. Encerre em vez de excluir.',
   MonthlyEntryNotFoundError: 'Esse lançamento não existe mais.',
   RecurringCardNotFoundError: 'Esse cartão não existe mais.',
   ChargePurchaseNotOnCardError: 'Escolha uma compra feita nesse cartão.',

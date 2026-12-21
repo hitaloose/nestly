@@ -36,3 +36,7 @@ export function adjustRecurringValue(
 export function endRecurringExpense(id: string): Promise<void> {
   return httpClient.post<void>(`${RECURRING_PATH}/${id}/end`);
 }
+
+export function deleteRecurringExpense(id: string): Promise<void> {
+  return httpClient.delete<void>(`${RECURRING_PATH}/${id}`);
+}

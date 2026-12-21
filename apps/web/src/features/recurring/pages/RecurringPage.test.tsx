@@ -4,7 +4,7 @@ import type {
   PaymentCandidateResponse,
   RecurringExpenseResponse,
 } from '@nestly/shared';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
@@ -234,6 +234,71 @@ describe('RecurringPage', () => {
       method: 'POST',
       path: '/api/recurring/rent/end',
       body: undefined,
+    });
+  });
+
+  describe('deleting an expense registered by mistake', () => {
+    const DELETE_CALL = { method: 'DELETE', path: '/api/recurring/rent', body: undefined };
+    const CONFIRM_LABEL = 'Confirmar: excluir e apagar as contas em aberto';
+
+    async function openSheet(name: string) {
+      await user().click(await screen.findByRole('button', { name: new RegExp(name) }));
+      return screen.getByRole('dialog', { name });
+    }
+
+    async function askToDelete(sheet: HTMLElement) {
+      await user().click(within(sheet).getByRole('button', { name: 'Excluir recorrente' }));
+    }
+
+    it('deletes it after confirming, even when it is already ending', async () => {
+      const api = renderPage([aRecurringExpense({ endMonth: '2026-12' }), ENERGY]);
+      const sheet = await openSheet('Aluguel');
+
+      await askToDelete(sheet);
+      expect(api.calls).toEqual([]);
+      await user().click(within(sheet).getByRole('button', { name: CONFIRM_LABEL }));
+
+      expect(api.calls).toEqual([DELETE_CALL]);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.queryByRole('button', { name: /Aluguel/ })).not.toBeInTheDocument();
+    });
+
+    it('deletes nothing when cancelled', async () => {
+      const api = renderPage();
+      const sheet = await openSheet('Aluguel');
+
+      await askToDelete(sheet);
+      await user().click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+
+      expect(within(sheet).getByRole('button', { name: 'Excluir recorrente' })).toBeInTheDocument();
+      expect(api.calls).toEqual([]);
+    });
+
+    it('is not offered once a bill was paid', async () => {
+      renderPage();
+      const sheet = await openSheet('Energia');
+
+      expect(
+        within(sheet).getByRole('button', { name: 'Encerrar recorrente' }),
+      ).toBeInTheDocument();
+      expect(
+        within(sheet).queryByRole('button', { name: 'Excluir recorrente' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('explains when a bill was paid in the meantime', async () => {
+      const api = renderPage();
+      const sheet = await openSheet('Aluguel');
+      api.paidMeanwhile.add('rent');
+
+      await askToDelete(sheet);
+      await user().click(within(sheet).getByRole('button', { name: CONFIRM_LABEL }));
+
+      expect(
+        await within(sheet).findByText(
+          'Essa recorrente já teve conta paga. Encerre em vez de excluir.',
+        ),
+      ).toBeInTheDocument();
     });
   });
 

@@ -5,6 +5,7 @@ import { BottomSheet } from '../../../shared/ui/BottomSheet';
 import { dueDayLabel, monthLabel } from '../lib/recurring-labels';
 import { chargeRecognitionLabel } from '../lib/card-labels';
 import { AdjustValueForm } from './AdjustValueForm';
+import { DeleteRecurringButton } from './DeleteRecurringButton';
 import { EditRegistrationForm } from './EditRegistrationForm';
 import { EndRecurringButton } from './EndRecurringButton';
 import { ValueHistory } from './ValueHistory';
@@ -49,6 +50,7 @@ export function RecurringDetailSheet({ expense, onClose }: RecurringDetailSheetP
         {canEnd(expense, currentMonth) && (
           <EndRecurringButton expense={expense} currentMonth={currentMonth} />
         )}
+        {wasNeverPaid(expense) && <DeleteRecurringButton expense={expense} />}
       </div>
     </BottomSheet>
   );
@@ -81,6 +83,11 @@ function detailSubtitle(expense: RecurringExpenseResponse): string {
     parts.push(`último mês ${monthLabel(expense.endMonth)}`);
   }
   return parts.join(' · ');
+}
+
+// A paid bill is history: from then on the expense can only end.
+function wasNeverPaid(expense: RecurringExpenseResponse): boolean {
+  return expense.recentSettlements.length === 0;
 }
 
 // Ending makes the current month the last one; an expense already ending by then has nothing to do.
