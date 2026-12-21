@@ -44,4 +44,13 @@ describe('TelegramReportChannel', () => {
     expect(sender.sent.map(({ chatId }) => chatId)).toEqual(['222']);
     expect(logError).toHaveBeenCalledWith(expect.stringContaining('chat not found'));
   });
+
+  it('sends the sync failure alert to every chat', async () => {
+    const channel = new TelegramReportChannel(['111', '222'], sender);
+
+    const delivery = await channel.deliverSyncFailure({ connections: [] });
+
+    expect(delivery).toEqual({ sentTo: 2, failedTo: 0 });
+    expect(sender.sent[1]?.html).toContain('Não consegui sincronizar hoje');
+  });
 });

@@ -7,6 +7,8 @@ import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { Environment } from '../../shared/infrastructure/config/environment';
 import { CardBillsModule } from '../card-bills/card-bills.module';
 import { ClassificationModule } from '../classification/classification.module';
+import { DailyReportModule } from '../daily-report/daily-report.module';
+import { DailyReportOnScheduledSync } from '../daily-report/infrastructure/sync/daily-report-on-scheduled-sync';
 import { BackgroundClassificationTrigger } from '../classification/infrastructure/sync/background-classification-trigger';
 import { RecurringModule } from '../recurring/recurring.module';
 import { TransactionsModule } from '../transactions/transactions.module';
@@ -17,6 +19,7 @@ import { GetSyncScheduleUseCase } from './application/get-sync-schedule.use-case
 import { ItemSynchronizer } from './application/item-synchronizer';
 import { BANK_DATA_SOURCE } from './application/ports/bank-data-source';
 import { CARD_CHARGE_LINKER } from './application/ports/card-charge-linker';
+import { SCHEDULED_SYNC_LISTENER } from './application/ports/scheduled-sync-listener';
 import { SYNC_COMPLETED_LISTENER } from './application/ports/sync-completed-listener';
 import { SYNC_CONFIG, SyncConfig } from './application/ports/sync-config';
 import { SYNC_JOB_SCHEDULER } from './application/ports/sync-job-scheduler';
@@ -49,6 +52,7 @@ type Config = ConfigService<Environment, true>;
     CardBillsModule,
     ClassificationModule,
     RecurringModule,
+    DailyReportModule,
   ],
   controllers: [SyncController, SyncScheduleController],
   providers: [
@@ -76,6 +80,7 @@ type Config = ConfigService<Environment, true>;
     { provide: SYNC_JOB_SCHEDULER, useClass: CronSyncJobScheduler },
     { provide: CARD_CHARGE_LINKER, useClass: RecurringCardChargeLinker },
     { provide: SYNC_COMPLETED_LISTENER, useExisting: BackgroundClassificationTrigger },
+    { provide: SCHEDULED_SYNC_LISTENER, useExisting: DailyReportOnScheduledSync },
     BankDataImporter,
     ItemSynchronizer,
     ConnectionRecorder,

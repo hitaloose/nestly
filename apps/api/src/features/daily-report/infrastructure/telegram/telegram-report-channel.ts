@@ -1,8 +1,9 @@
 import { Logger } from '@nestjs/common';
 import { ReportChannel, ReportDelivery } from '../../application/ports/report-channel';
-import { DailyReport } from '../../domain/daily-report';
+import { DailyReport, SyncFailureAlert } from '../../domain/daily-report';
 import { TelegramMessageSender } from './telegram-bot-api';
 import { formatTelegramReport } from './telegram-report-formatter';
+import { formatTelegramSyncFailure } from './telegram-sync-failure-formatter';
 
 /** Sends the report to each configured chat; a sender is null when no bot token is set. */
 export class TelegramReportChannel implements ReportChannel {
@@ -19,6 +20,10 @@ export class TelegramReportChannel implements ReportChannel {
 
   deliverReport(report: DailyReport): Promise<ReportDelivery> {
     return this.deliver(formatTelegramReport(report));
+  }
+
+  deliverSyncFailure(alert: SyncFailureAlert): Promise<ReportDelivery> {
+    return this.deliver([formatTelegramSyncFailure(alert)]);
   }
 
   private async deliver(messages: readonly string[]): Promise<ReportDelivery> {
@@ -45,7 +50,7 @@ export class TelegramReportChannel implements ReportChannel {
       }
       return true;
     } catch (error) {
-      this.logger.error(`Daily report not sent to chat ${chatId}: ${String(error)}`);
+      this.logger.error(`Telegram message not sent to chat ${chatId}: ${String(error)}`);
       return false;
     }
   }

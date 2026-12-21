@@ -69,3 +69,13 @@ export interface DailyReport {
   month: ReportMonth;
   nextMonths: ReportForecastMonth[];
 }
+
+/** A connection that needs a look in Ajustes when the daily sync fails. */
+export interface ConnectionNeedingAttention {
+  institution: string;
+  status: 'needs_action' | 'outdated';
+}
+
+export interface SyncFailureAlert {
+  connections: ConnectionNeedingAttention[];
+}

@@ -19,7 +19,7 @@ export class BackgroundClassificationTrigger implements SyncCompletedListener {
     );
   }
 
-  /** Resolves when the last triggered classification has finished; used by tests. */
+  /** Resolves when the last triggered classification has finished, so the daily report can wait. */
   whenIdle(): Promise<void> {
     return this.running;
   }

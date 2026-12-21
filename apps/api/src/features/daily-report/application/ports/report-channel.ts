@@ -1,4 +1,4 @@
-import { DailyReport } from '../../domain/daily-report';
+import { DailyReport, SyncFailureAlert } from '../../domain/daily-report';
 
 export const REPORT_CHANNEL = Symbol('ReportChannel');
 
@@ -12,4 +12,5 @@ export interface ReportChannel {
   /** Zero when the channel is not configured. */
   recipientCount(): number;
   deliverReport(report: DailyReport): Promise<ReportDelivery>;
+  deliverSyncFailure(alert: SyncFailureAlert): Promise<ReportDelivery>;
 }
