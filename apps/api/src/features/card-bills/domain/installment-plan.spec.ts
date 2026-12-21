@@ -107,6 +107,45 @@ describe('InstallmentPlan', () => {
       );
     });
 
+    it('recognizes installments whose merchant name the bank cut short', () => {
+      const plan = InstallmentPlan.start(
+        'plan-1',
+        sheinInstallment({ number: 1, merchantKey: 'mercadolivre*mercadolivre' }),
+      );
+
+      expect(plan.includes(sheinInstallment({ number: 2, merchantKey: 'mercadolivre*merc' }))).toBe(
+        true,
+      );
+      expect(
+        plan.includes(sheinInstallment({ number: 3, merchantKey: 'mercadolivre*mercadoli' })),
+      ).toBe(true);
+    });
+
+    it('tells apart another merchant bought from on the same day', () => {
+      const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
+
+      expect(plan.includes(sheinInstallment({ number: 2, merchantKey: 'shopee' }))).toBe(false);
+    });
+
+    it('recognizes the leftover cents of the division, always fewer than the installments', () => {
+      const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
+
+      expect(plan.includes(sheinInstallment({ number: 2, amount: Money.fromCents(3138) }))).toBe(
+        true,
+      );
+      expect(plan.includes(sheinInstallment({ number: 2, amount: Money.fromCents(3137) }))).toBe(
+        false,
+      );
+    });
+
+    it('tells apart another purchase made at the merchant on the same day', () => {
+      const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
+
+      expect(plan.includes(sheinInstallment({ number: 2, amount: Money.fromCents(8990) }))).toBe(
+        false,
+      );
+    });
+
     it('tells apart the same purchase made on another day', () => {
       const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
 

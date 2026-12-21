@@ -197,6 +197,23 @@ export function describeCardBillsRepositoriesContract(
       expect(await fixture.plans.findAll()).toHaveLength(1);
     });
 
+    it('keeps two purchases made at the same merchant on the same day', async () => {
+      const purchasedOn = date('2026-10-20');
+      const cheaper = InstallmentPlan.start(PLAN_ID, {
+        ...magaluInstallment(MAGALU_3_ID, 3),
+        purchasedOn,
+      });
+      const pricier = InstallmentPlan.start(OTHER_PLAN_ID, {
+        ...magaluInstallment(MAGALU_4_ID, 3),
+        amount: Money.fromCents(8990),
+        purchasedOn,
+      });
+
+      await fixture.plans.saveMany([cheaper, pricier]);
+
+      expect(await fixture.plans.findByAccountId(NUBANK_CARD_ID)).toHaveLength(2);
+    });
+
     it('moves an installment from one plan to another saved together', async () => {
       const oldPlan = InstallmentPlan.start(PLAN_ID, magaluInstallment(MAGALU_3_ID, 3));
       await fixture.plans.saveMany([oldPlan]);

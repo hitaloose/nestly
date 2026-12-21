@@ -35,7 +35,7 @@ export interface InstallmentPlanProps {
   amount: Money;
   /** The bill month of the first installment. */
   firstMonth: YearMonth;
-  /** The day of the purchase; when known, it alone tells the purchase apart from others. */
+  /** The day of the purchase, when the bank tells it. */
   purchasedOn: CalendarDate | null;
   /** The real installments, by installment number. */
   transactionIdsByNumber: ReadonlyMap<number, string>;
@@ -43,8 +43,8 @@ export interface InstallmentPlanProps {
 
 /**
  * The installments of one purchase. Pluggy has no id that groups them, so they are recognized
- * by card, merchant and number of installments plus the purchase date, when the bank tells it,
- * or else the installment amount and the month of the first one.
+ * by card, merchant, number of installments and amount plus the purchase date, when the bank
+ * tells it, or else the month of the first one.
  */
 export class InstallmentPlan {
   private readonly transactionIdsByNumber: Map<number, string>;
@@ -103,7 +103,6 @@ export class InstallmentPlan {
   includes(installment: BilledInstallment): boolean {
     return (
       installment.accountId === this.props.accountId &&
-      installment.merchantKey === this.props.merchantKey &&
       installment.total === this.props.totalInstallments &&
       this.isSamePurchase(installment)
     );
@@ -143,17 +142,30 @@ export class InstallmentPlan {
     return { ...this.props, transactionIdsByNumber: new Map(this.transactionIdsByNumber) };
   }
 
-  // The first installment may carry the leftover cent, and the bank's forecast for installments
-  // still to come may skip a month: the purchase date, when known, is the reliable tie.
   private isSamePurchase(installment: BilledInstallment): boolean {
     const purchasedOn = installment.purchasedOn ?? null;
-    if (purchasedOn !== null || this.props.purchasedOn !== null) {
-      return purchasedOn !== null && this.props.purchasedOn?.equals(purchasedOn) === true;
+    if (purchasedOn === null && this.props.purchasedOn === null) {
+      return this.isSameUndatedPurchase(installment);
     }
     return (
+      purchasedOn !== null &&
+      this.props.purchasedOn?.equals(purchasedOn) === true &&
+      isSameMerchantCutShort(installment.merchantKey, this.props.merchantKey) &&
+      this.isSameAmountButLeftoverCents(installment.amount)
+    );
+  }
+
+  private isSameUndatedPurchase(installment: BilledInstallment): boolean {
+    return (
+      installment.merchantKey === this.props.merchantKey &&
       installment.amount.equals(this.props.amount) &&
       firstMonthOf(installment).equals(this.props.firstMonth)
     );
+  }
+
+  // Splitting a price leaves fewer cents over than there are installments.
+  private isSameAmountButLeftoverCents(amount: Money): boolean {
+    return Math.abs(amount.subtract(this.props.amount).cents) < this.props.totalInstallments;
   }
 
   private isInstallmentNumber(number: number): boolean {
@@ -163,6 +175,11 @@ export class InstallmentPlan {
   private monthOf(number: number): YearMonth {
     return this.props.firstMonth.plusMonths(number - FIRST_INSTALLMENT);
   }
+}
+
+// Mercado Pago cuts the merchant name at a different length in each installment.
+function isSameMerchantCutShort(first: string, second: string): boolean {
+  return first.startsWith(second) || second.startsWith(first);
 }
 
 function firstMonthOf(installment: BilledInstallment): YearMonth {

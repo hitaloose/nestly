@@ -13,11 +13,11 @@ import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/ye
 import { AccountOrmEntity } from '../../../transactions/infrastructure/typeorm/account.orm-entity';
 import { InstallmentPlanTransactionOrmEntity } from './installment-plan-transaction.orm-entity';
 
-// The same keys as InstallmentPlan.includes: the purchase date when known, else amount and first month.
+// The exact part of InstallmentPlan.includes: the purchase date when known, else the first month.
 @Entity({ name: 'installment_plan' })
 @Index(
   'UQ_installment_plan_purchase',
-  ['accountId', 'merchantKey', 'totalInstallments', 'purchasedOn'],
+  ['accountId', 'merchantKey', 'totalInstallments', 'amountCents', 'purchasedOn'],
   { unique: true, where: '"purchased_on" IS NOT NULL' },
 )
 @Index(
