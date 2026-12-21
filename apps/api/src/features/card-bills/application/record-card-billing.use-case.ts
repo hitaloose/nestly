@@ -23,7 +23,7 @@ export class RecordCardBillingUseCase {
     for (const input of command.cards) {
       const accountId = accountIdsByPluggyId.get(input.pluggyAccountId);
       if (accountId) {
-        const cycle = await this.cycleKeeper.refresh(accountId, input.billingCycle);
+        const cycle = await this.cycleKeeper.refresh(accountId, input);
         await this.cardRecorder.record({ accountId, cycle, input });
       }
     }

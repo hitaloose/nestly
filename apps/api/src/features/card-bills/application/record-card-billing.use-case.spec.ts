@@ -86,6 +86,52 @@ describe('RecordCardBillingUseCase', () => {
     expect((await world.cycles.findAll()).get(accountId)?.toProps().closingDay).toBe(27);
   });
 
+  it('takes the cycle from the latest closed bill when the card has none', async () => {
+    const november: IncomingBill = {
+      ...DECEMBER_BILL,
+      pluggyBillId: 'pluggy-bill-nov',
+      dueDate: '2026-11-04',
+      closingDate: '2026-10-28',
+    };
+    await recordCardBilling.execute({
+      cards: [card({ billingCycle: null, bills: [DECEMBER_BILL, november] })],
+    });
+
+    expect((await world.cycles.findAll()).get(accountId)?.toProps()).toEqual({
+      closingDay: 26,
+      dueDay: 3,
+      monthsFromClosingToDue: 1,
+    });
+  });
+
+  it('dates the open bills by the cycle taken from a closed bill', async () => {
+    await recordCardBilling.execute({
+      cards: [
+        card({
+          billingCycle: null,
+          bills: [DECEMBER_BILL],
+          purchases: [
+            { pluggyTransactionId: 'pluggy-ifood', billId: null, billForecastMonth: '2027-01' },
+          ],
+        }),
+      ],
+    });
+
+    const january = (await billsByMonth()).get('2027-01');
+    expect(january?.closingDate?.value).toBe('2026-12-26');
+    expect(january?.dueDate?.value).toBe('2027-01-03');
+  });
+
+  it('keeps the known cycle when no closed bill tells the closing date', async () => {
+    await recordCardBilling.execute({ cards: [card()] });
+
+    await recordCardBilling.execute({
+      cards: [card({ billingCycle: null, bills: [{ ...DECEMBER_BILL, closingDate: null }] })],
+    });
+
+    expect((await world.cycles.findAll()).get(accountId)?.toProps().closingDay).toBe(27);
+  });
+
   it('opens the bill of a pending purchase in its forecast month', async () => {
     await recordCardBilling.execute({
       cards: [
