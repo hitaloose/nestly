@@ -3,6 +3,7 @@ import { YearMonth } from '@nestly/shared';
 import { randomUUID } from 'node:crypto';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Money } from '../../../shared/domain/money';
+import { alignInstallmentMonths, DatedInstallment } from '../domain/align-installment-months';
 import { billMonthOfPurchase } from '../domain/bill-month-of-purchase';
 import { BillingCycle } from '../domain/billing-cycle';
 import { CardBill, ClosedBillFacts } from '../domain/card-bill';
@@ -16,6 +17,7 @@ import {
   CardBillWriter,
 } from './ports/card-bill.repository';
 import { IncomingBill, IncomingPurchaseBilling } from './record-card-billing.command';
+import { toBilledInstallment } from './to-billed-installment';
 
 export interface PurchaseWithBilling {
   purchase: CardPurchase;
@@ -34,6 +36,13 @@ export interface PlacedPurchase {
   bill: CardBill;
 }
 
+interface DatedPurchase {
+  purchase: CardPurchase;
+  month: YearMonth;
+  /** true when the bank put it in a bill it already closed. */
+  posted: boolean;
+}
+
 /** Confirms the bills the bank closed and places each purchase in its bill. */
 @Injectable()
 export class CardBillPlacer {
@@ -47,7 +56,11 @@ export class CardBillPlacer {
     const book = await this.openBook(input);
     input.bills.forEach((bill) => book.confirm(toClosedBillFacts(bill)));
     book.followCycle();
-    const placed = input.purchases.flatMap((purchase) => placeInBook(book, input.cycle, purchase));
+    const dated = input.purchases.flatMap((purchase) => dateByBank(book, input.cycle, purchase));
+    const placed = alignInstallments(dated).map(({ purchase, month }) => ({
+      purchase,
+      bill: book.billFor(month),
+    }));
     await this.billWriter.saveMany(book.bills);
     await this.assignmentWriter.assignMany(
       placed.map(({ purchase, bill }) => ({ transactionId: purchase.id, cardBillId: bill.id })),
@@ -61,11 +74,12 @@ export class CardBillPlacer {
   }
 }
 
-function placeInBook(
+function dateByBank(
   book: CardBillBook,
   cycle: BillingCycle | null,
   { purchase, billing }: PurchaseWithBilling,
-): PlacedPurchase[] {
+): DatedPurchase[] {
+  const { monthsByPluggyBillId } = book;
   const month = billMonthOfPurchase(
     {
       billId: billing.billId,
@@ -74,9 +88,23 @@ function placeInBook(
         : null,
       occurredOn: purchase.occurredOn,
     },
-    { monthsByPluggyBillId: book.monthsByPluggyBillId, cycle },
+    { monthsByPluggyBillId, cycle },
   );
-  return month ? [{ purchase, bill: book.billFor(month) }] : [];
+  const posted = billing.billId !== null && monthsByPluggyBillId.has(billing.billId);
+  return month ? [{ purchase, month, posted }] : [];
+}
+
+function alignInstallments(purchases: readonly DatedPurchase[]): DatedPurchase[] {
+  const months = alignInstallmentMonths(purchases.flatMap(toDatedInstallment));
+  return purchases.map((dated) => ({
+    ...dated,
+    month: months.get(dated.purchase.id) ?? dated.month,
+  }));
+}
+
+function toDatedInstallment({ purchase, month, posted }: DatedPurchase): DatedInstallment[] {
+  const installment = toBilledInstallment(purchase, month);
+  return installment ? [{ ...installment, posted }] : [];
 }
 
 function toClosedBillFacts(bill: IncomingBill): ClosedBillFacts {

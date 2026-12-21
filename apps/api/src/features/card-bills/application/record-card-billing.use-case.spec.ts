@@ -227,7 +227,16 @@ describe('RecordCardBillingUseCase', () => {
     expect(plan?.transactionIds).toHaveLength(1);
   });
 
-  it('keeps every installment the bank already sent in one plan, projecting none', async () => {
+  describe('when a purchase made on the closing day comes with a wrong forecast', () => {
+    // The bank's forecast puts two installments in January and none in March.
+    const FORECASTS = ['2027-01', '2027-01', '2027-02', '2027-04'];
+    const JANUARY_BILL: IncomingBill = {
+      ...DECEMBER_BILL,
+      pluggyBillId: 'pluggy-bill-jan',
+      dueDate: '2027-01-03',
+      closingDate: '2026-12-27',
+    };
+
     const shein = (number: number, amountCents: number, occurredOn: string) =>
       aPurchase({
         pluggyTransactionId: `pluggy-shein-${number}`,
@@ -237,31 +246,65 @@ describe('RecordCardBillingUseCase', () => {
         occurredOn,
         installment: { number, total: 4, purchasedOn: '2026-11-27' },
       });
-    await world.importPurchases([
-      shein(1, 3142, '2026-11-27'),
-      shein(2, 3141, '2026-12-27'),
-      shein(3, 3141, '2027-01-27'),
-      shein(4, 3141, '2027-02-27'),
-    ]);
-    // The bank's forecast for installments still to come skips a month.
-    const forecasts = ['2027-01', '2027-01', '2027-02', '2027-04'];
 
-    await recordCardBilling.execute({
-      cards: [
-        card({
-          purchases: forecasts.map((billForecastMonth, index) => ({
-            pluggyTransactionId: `pluggy-shein-${index + 1}`,
-            billId: null,
-            billForecastMonth,
-          })),
-        }),
-      ],
+    const pendingInstallments = () =>
+      FORECASTS.map((billForecastMonth, index) => ({
+        pluggyTransactionId: `pluggy-shein-${index + 1}`,
+        billId: null as string | null,
+        billForecastMonth,
+      }));
+
+    async function expectOneInstallmentPerMonth(): Promise<void> {
+      expect(await transactionIdsIn('2027-01')).toEqual(['pluggy-shein-1']);
+      expect(await transactionIdsIn('2027-02')).toEqual(['pluggy-shein-2']);
+      expect(await transactionIdsIn('2027-03')).toEqual(['pluggy-shein-3']);
+      expect(await transactionIdsIn('2027-04')).toEqual(['pluggy-shein-4']);
+    }
+
+    beforeEach(async () => {
+      await world.importPurchases([
+        shein(1, 3142, '2026-11-27'),
+        shein(2, 3141, '2026-12-27'),
+        shein(3, 3141, '2027-01-27'),
+        shein(4, 3141, '2027-02-27'),
+      ]);
     });
 
-    const plans = await world.plans.findByAccountId(accountId);
-    const sheinPlans = plans.filter((plan) => plan.toProps().totalInstallments === 4);
-    expect(sheinPlans).toHaveLength(1);
-    expect(sheinPlans[0]?.transactionIds).toHaveLength(4);
+    it('keeps every installment in one plan, projecting none', async () => {
+      await recordCardBilling.execute({ cards: [card({ purchases: pendingInstallments() })] });
+
+      const plans = await world.plans.findByAccountId(accountId);
+      const sheinPlans = plans.filter((plan) => plan.toProps().totalInstallments === 4);
+      expect(sheinPlans).toHaveLength(1);
+      expect(sheinPlans[0]?.transactionIds).toHaveLength(4);
+    });
+
+    it('places one installment in each month', async () => {
+      await recordCardBilling.execute({ cards: [card({ purchases: pendingInstallments() })] });
+
+      await expectOneInstallmentPerMonth();
+    });
+
+    it('moves the installments an earlier sync left in the wrong bill', async () => {
+      const [, second] = pendingInstallments();
+      await recordCardBilling.execute({ cards: [card({ purchases: [second!] })] });
+      expect(await transactionIdsIn('2027-01')).toEqual(['pluggy-shein-2']);
+
+      await recordCardBilling.execute({ cards: [card({ purchases: pendingInstallments() })] });
+
+      await expectOneInstallmentPerMonth();
+    });
+
+    it('counts from the installment the bank posted', async () => {
+      const [first, ...others] = pendingInstallments();
+      const posted = { ...first!, billId: 'pluggy-bill-jan', billForecastMonth: null };
+
+      await recordCardBilling.execute({
+        cards: [card({ bills: [JANUARY_BILL], purchases: [posted, ...others] })],
+      });
+
+      await expectOneInstallmentPerMonth();
+    });
   });
 
   it('never duplicates bills or plans when the same data comes twice', async () => {
