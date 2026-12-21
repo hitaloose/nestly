@@ -216,8 +216,35 @@ describe('recurring expenses (e2e)', () => {
     expect((await listMonth('2027-01')).entries.map((entry) => entry.name)).toEqual(['Aluguel']);
   });
 
+  it('deletes an expense registered by mistake together with its open bill', async () => {
+    const created = await api().post('/api/recurring').send({
+      name: 'Academia',
+      kind: 'fixed',
+      categoryId: homeId,
+      dueDay: 10,
+      startMonth: '2026-12',
+      amountCents: 11990,
+    });
+    expect((await listMonth('2026-12')).entries.map(({ name }) => name)).toContain('Academia');
+
+    const deleted = await api().delete(`/api/recurring/${created.body.id}`);
+
+    expect(deleted.status).toBe(204);
+    expect((await listExpenses()).map(({ name }) => name)).not.toContain('Academia');
+    expect((await listMonth('2026-12')).entries.map(({ name }) => name)).not.toContain('Academia');
+  });
+
+  it('answers 409 when deleting an expense that already had a bill paid', async () => {
+    const response = await api().delete(`/api/recurring/${energyId}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toBe('RecurringExpenseHasSettledEntriesError');
+    expect((await listExpenses()).map(({ id }) => id)).toContain(energyId);
+  });
+
   it('answers 404 for unknown ids and 400 for a missing month', async () => {
     expect((await api().post(`/api/recurring/${UNKNOWN_ID}/end`)).status).toBe(404);
+    expect((await api().delete(`/api/recurring/${UNKNOWN_ID}`)).status).toBe(404);
     expect((await api().post(`/api/monthly-entries/${UNKNOWN_ID}/reopen`)).status).toBe(404);
     expect((await api().get('/api/monthly-entries')).status).toBe(400);
   });

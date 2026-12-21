@@ -5,11 +5,13 @@ import {
   InvalidDueDayError,
   PaymentPurchaseNotFoundError,
   RecurringCardNotFoundError,
+  RecurringExpenseHasSettledEntriesError,
   RecurringExpenseNotFoundError,
   RecurringExpenseNotStartedError,
   ValueAdjustmentNotAllowedError,
 } from '../domain/recurring-errors';
 import {
+  aMonthlyEntry,
   aRecurringExpense,
   anEstimatedExpense,
   HOME_CATEGORY_ID,
@@ -26,6 +28,7 @@ import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
 import { CardChargeAssigner } from './card-charge-assigner';
 import { AdjustRecurringValueUseCase } from './adjust-recurring-value.use-case';
 import { CreateRecurringExpenseUseCase } from './create-recurring-expense.use-case';
+import { DeleteRecurringExpenseUseCase } from './delete-recurring-expense.use-case';
 import { EndRecurringExpenseUseCase } from './end-recurring-expense.use-case';
 import { RecurringRegistrationChanger } from './recurring-registration-changer';
 import { UpdateRecurringExpenseUseCase } from './update-recurring-expense.use-case';
@@ -283,6 +286,45 @@ describe('recurring expense registration', () => {
       await world.expenses.save(aRecurringExpense({ startMonth: '2027-02' }));
 
       await expect(end().execute(RENT_ID)).rejects.toThrow(RecurringExpenseNotStartedError);
+    });
+  });
+
+  describe('DeleteRecurringExpenseUseCase', () => {
+    const deleteExpense = () =>
+      new DeleteRecurringExpenseUseCase(world.expenses, world.expenses, world.entries);
+
+    it('deletes only the given expense', async () => {
+      await world.expenses.save(aRecurringExpense());
+      await world.expenses.save(anEstimatedExpense());
+
+      await deleteExpense().execute(RENT_ID);
+
+      expect((await world.expenses.findAll()).map((expense) => expense.id)).toEqual([ENERGY_ID]);
+    });
+
+    it('deletes an ended expense whose entries were never paid', async () => {
+      await world.expenses.save(aRecurringExpense({ endMonth: '2026-12' }));
+      await world.entries.save(aMonthlyEntry());
+
+      await deleteExpense().execute(RENT_ID);
+
+      expect(await world.expenses.findById(RENT_ID)).toBeNull();
+    });
+
+    it('keeps an expense that already had a bill paid', async () => {
+      await world.expenses.save(aRecurringExpense());
+      await world.entries.save(aMonthlyEntry({ actualCents: 180000 }));
+
+      await expect(deleteExpense().execute(RENT_ID)).rejects.toThrow(
+        RecurringExpenseHasSettledEntriesError,
+      );
+      expect(await world.expenses.findById(RENT_ID)).not.toBeNull();
+    });
+
+    it('answers not found for an unknown expense', async () => {
+      await expect(deleteExpense().execute(UNKNOWN_ID)).rejects.toThrow(
+        RecurringExpenseNotFoundError,
+      );
     });
   });
 });

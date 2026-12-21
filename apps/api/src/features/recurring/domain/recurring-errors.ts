@@ -107,3 +107,9 @@ export class PurchaseAlreadyPaysAnotherBillError extends ConflictError {
     super(`Purchase ${transactionId} already pays another bill`);
   }
 }
+
+export class RecurringExpenseHasSettledEntriesError extends ConflictError {
+  constructor(id: string) {
+    super(`Recurring expense ${id} already had a bill paid and can only be ended`);
+  }
+}

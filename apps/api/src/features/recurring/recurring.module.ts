@@ -6,6 +6,7 @@ import { CategoriesModule } from '../categories/categories.module';
 import { TransactionsModule } from '../transactions/transactions.module';
 import { AdjustRecurringValueUseCase } from './application/adjust-recurring-value.use-case';
 import { CreateRecurringExpenseUseCase } from './application/create-recurring-expense.use-case';
+import { DeleteRecurringExpenseUseCase } from './application/delete-recurring-expense.use-case';
 import { EndRecurringExpenseUseCase } from './application/end-recurring-expense.use-case';
 import { EntryWithExpenseLoader } from './application/entry-with-expense-loader';
 import { LinkEntryPaymentUseCase } from './application/link-entry-payment.use-case';
@@ -93,6 +94,7 @@ import { CardChargesController } from './presentation/card-charges.controller';
     UpdateRecurringExpenseUseCase,
     AdjustRecurringValueUseCase,
     EndRecurringExpenseUseCase,
+    DeleteRecurringExpenseUseCase,
     RecurringOverviewBuilder,
     ListRecurringExpensesUseCase,
     MonthlyEntryFactory,

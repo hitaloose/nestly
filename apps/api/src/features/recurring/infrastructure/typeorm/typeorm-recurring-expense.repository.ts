@@ -9,6 +9,7 @@ import {
   toRecurringExpenseOrmEntity,
   toValueVersionOrmEntities,
 } from './recurring-expense.mapper';
+import { MonthlyEntryOrmEntity } from './monthly-entry.orm-entity';
 import { RecurringExpenseOrmEntity } from './recurring-expense.orm-entity';
 import { RecurringValueVersionOrmEntity } from './recurring-value-version.orm-entity';
 
@@ -44,6 +45,14 @@ export class TypeormRecurringExpenseRepository
         .values(toValueVersionOrmEntities(expense))
         .orIgnore()
         .execute();
+    });
+  }
+
+  async deleteWithOpenEntries(id: string): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      await manager.delete(MonthlyEntryOrmEntity, { recurringExpenseId: id, status: 'open' });
+      // A settled entry left behind makes the foreign key reject this and undo the whole deletion.
+      await manager.delete(RecurringExpenseOrmEntity, { id });
     });
   }
 }

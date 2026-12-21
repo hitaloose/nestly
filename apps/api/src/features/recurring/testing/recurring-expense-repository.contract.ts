@@ -97,6 +97,16 @@ export function describeRecurringExpenseRepositoryContract(
     expect((await repository.findById(RENT_ID))?.name.value).toBe('Aluguel');
   });
 
+  it('deletes an expense and keeps the others', async () => {
+    await repository.save(aRecurringExpense());
+    await repository.save(anEstimatedExpense());
+
+    await repository.deleteWithOpenEntries(RENT_ID);
+
+    expect(await repository.findById(RENT_ID)).toBeNull();
+    expect(await repository.findById(ENERGY_ID)).not.toBeNull();
+  });
+
   it('lists every expense', async () => {
     await repository.save(aRecurringExpense());
     await repository.save(anEstimatedExpense());

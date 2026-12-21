@@ -19,6 +19,10 @@ export class InMemoryRecurringExpenseRepository
   async save(expense: RecurringExpense): Promise<void> {
     this.snapshots.set(expense.id, snapshotOf(expense));
   }
+
+  async deleteWithOpenEntries(id: string): Promise<void> {
+    this.snapshots.delete(id);
+  }
 }
 
 function snapshotOf(expense: RecurringExpense): RecurringExpenseProps {
