@@ -44,6 +44,12 @@ describe('Page', () => {
     expect(screen.getByRole('banner')).not.toHaveClass('overflow-y-auto');
   });
 
+  it('holds hidden labels inside the body, so they never stretch the whole page', () => {
+    renderPage();
+
+    expect(screen.getByRole('main')).toHaveClass('relative');
+  });
+
   it('shows extra header content next to the title', () => {
     render(
       <MemoryRouter>

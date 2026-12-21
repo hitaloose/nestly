@@ -19,6 +19,8 @@ interface PageProps {
 }
 
 // The header stays put and only the body scrolls, so the back link never leaves the screen.
+// The body is positioned because `sr-only` content is absolute: otherwise it escapes the scroll
+// and makes the whole page scroll too.
 export function Page({ title, backTo, eyebrow, headerAside, children }: PageProps) {
   return (
     <>
@@ -32,7 +34,7 @@ export function Page({ title, backTo, eyebrow, headerAside, children }: PageProp
           {headerAside}
         </div>
       </header>
-      <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-6">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-6">
         {children}
       </main>
     </>
