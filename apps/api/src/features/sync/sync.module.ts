@@ -15,16 +15,14 @@ import { BankDataImporter } from './application/bank-data-importer';
 import { ConnectionRecorder } from './application/connection-recorder';
 import { GetSyncScheduleUseCase } from './application/get-sync-schedule.use-case';
 import { ItemSynchronizer } from './application/item-synchronizer';
-import { ListConnectionsUseCase } from './application/list-connections.use-case';
 import { BANK_DATA_SOURCE } from './application/ports/bank-data-source';
 import { CARD_CHARGE_LINKER } from './application/ports/card-charge-linker';
-import { CONNECTION_READER } from './application/ports/connection.reader';
-import { CONNECTION_WRITER } from './application/ports/connection.writer';
 import { SYNC_COMPLETED_LISTENER } from './application/ports/sync-completed-listener';
 import { SYNC_CONFIG, SyncConfig } from './application/ports/sync-config';
 import { SYNC_JOB_SCHEDULER } from './application/ports/sync-job-scheduler';
 import { SYNC_SCHEDULE_READER } from './application/ports/sync-schedule.reader';
 import { SYNC_SCHEDULE_WRITER } from './application/ports/sync-schedule.writer';
+import { RecordedSyncRunner } from './application/recorded-sync-runner';
 import { StartSyncScheduleUseCase } from './application/start-sync-schedule.use-case';
 import { SyncConnectionsUseCase } from './application/sync-connections.use-case';
 import { UpdateSyncScheduleUseCase } from './application/update-sync-schedule.use-case';
@@ -35,18 +33,18 @@ import {
 } from './infrastructure/pluggy/pluggy-bank-data-source';
 import { RecurringCardChargeLinker } from './infrastructure/recurring/recurring-card-charge-linker';
 import { CronSyncJobScheduler } from './infrastructure/schedule/cron-sync-job-scheduler';
-import { ConnectionOrmEntity } from './infrastructure/typeorm/connection.orm-entity';
 import { SyncScheduleOrmEntity } from './infrastructure/typeorm/sync-schedule.orm-entity';
-import { TypeormConnectionRepository } from './infrastructure/typeorm/typeorm-connection.repository';
 import { TypeormSyncScheduleRepository } from './infrastructure/typeorm/typeorm-sync-schedule.repository';
 import { SyncScheduleController } from './presentation/sync-schedule.controller';
 import { SyncController } from './presentation/sync.controller';
+import { SyncHistoryModule } from './sync-history.module';
 
 type Config = ConfigService<Environment, true>;
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ConnectionOrmEntity, SyncScheduleOrmEntity]),
+    TypeOrmModule.forFeature([SyncScheduleOrmEntity]),
+    SyncHistoryModule,
     TransactionsModule,
     CardBillsModule,
     ClassificationModule,
@@ -54,10 +52,7 @@ type Config = ConfigService<Environment, true>;
   ],
   controllers: [SyncController, SyncScheduleController],
   providers: [
-    TypeormConnectionRepository,
     TypeormSyncScheduleRepository,
-    { provide: CONNECTION_READER, useExisting: TypeormConnectionRepository },
-    { provide: CONNECTION_WRITER, useExisting: TypeormConnectionRepository },
     { provide: SYNC_SCHEDULE_READER, useExisting: TypeormSyncScheduleRepository },
     { provide: SYNC_SCHEDULE_WRITER, useExisting: TypeormSyncScheduleRepository },
     { provide: CLOCK, useClass: SystemClock },
@@ -85,8 +80,8 @@ type Config = ConfigService<Environment, true>;
     ItemSynchronizer,
     ConnectionRecorder,
     AllItemsSynchronizer,
+    RecordedSyncRunner,
     SyncConnectionsUseCase,
-    ListConnectionsUseCase,
     GetSyncScheduleUseCase,
     UpdateSyncScheduleUseCase,
     StartSyncScheduleUseCase,

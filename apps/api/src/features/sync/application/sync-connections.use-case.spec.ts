@@ -9,12 +9,14 @@ import { SyncAlreadyRunningError } from '../domain/sync-errors';
 import { mercadoPagoItem, nubankItem } from '../testing/bank-fixtures';
 import { FakeBankDataSource } from '../testing/fake-bank-data-source';
 import { InMemoryConnectionRepository } from '../testing/in-memory-connection.repository';
+import { InMemorySyncRunRepository } from '../testing/in-memory-sync-run.repository';
 import { RecordingCardChargeLinker } from '../testing/recording-card-charge-linker';
 import { RecordingSyncCompletedListener } from '../testing/recording-sync-completed-listener';
 import { AllItemsSynchronizer } from './all-items-synchronizer';
 import { BankDataImporter } from './bank-data-importer';
 import { ConnectionRecorder } from './connection-recorder';
 import { ItemSynchronizer } from './item-synchronizer';
+import { RecordedSyncRunner } from './recorded-sync-runner';
 import { SyncConnectionsUseCase } from './sync-connections.use-case';
 
 const NOW = new Date('2026-12-18T10:00:00.000Z');
@@ -26,6 +28,7 @@ describe('SyncConnectionsUseCase', () => {
   let clock: FakeClock;
   let listener: RecordingSyncCompletedListener;
   let chargeLinker: RecordingCardChargeLinker;
+  let syncRuns: InMemorySyncRunRepository;
   let syncConnections: SyncConnectionsUseCase;
   let cardBills: CardBillsTestWorld;
   let importTransactions: ImportTransactionsUseCase;
@@ -46,28 +49,33 @@ describe('SyncConnectionsUseCase', () => {
     );
     chargeLinker = new RecordingCardChargeLinker();
     listener = new RecordingSyncCompletedListener();
+    syncRuns = new InMemorySyncRunRepository();
     syncConnections = buildSyncConnections();
   });
 
   function buildSyncConnections(): SyncConnectionsUseCase {
     return new SyncConnectionsUseCase(
-      new AllItemsSynchronizer(
-        {
-          items: [
-            { itemId: 'item-nubank', institution: null },
-            { itemId: 'item-mercado-pago', institution: 'Mercado Pago (configurado)' },
-          ],
-        },
-        new ItemSynchronizer(
-          bank,
-          new BankDataImporter(
-            importTransactions,
-            cardBills.recordCardBillingUseCase(),
-            new IgnoreBillPaymentsUseCase(transactions, transactions),
+      new RecordedSyncRunner(
+        new AllItemsSynchronizer(
+          {
+            items: [
+              { itemId: 'item-nubank', institution: null },
+              { itemId: 'item-mercado-pago', institution: 'Mercado Pago (configurado)' },
+            ],
+          },
+          new ItemSynchronizer(
+            bank,
+            new BankDataImporter(
+              importTransactions,
+              cardBills.recordCardBillingUseCase(),
+              new IgnoreBillPaymentsUseCase(transactions, transactions),
+            ),
+            clock,
           ),
-          clock,
+          new ConnectionRecorder(connections, connections),
         ),
-        new ConnectionRecorder(connections, connections),
+        syncRuns,
+        clock,
       ),
       chargeLinker,
       listener,
@@ -85,6 +93,25 @@ describe('SyncConnectionsUseCase', () => {
     expect(result).toEqual({ createdIds: expect.any(Array), updated: 0, syncedAt: NOW });
     expect(result.createdIds).toHaveLength(2);
     expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
+  });
+
+  it('records the sync with the purchases it created', async () => {
+    const result = await syncConnections.execute();
+
+    expect(await syncRuns.findLatest()).toEqual({
+      startedAt: NOW,
+      finishedAt: NOW,
+      createdTransactionIds: result.createdIds,
+      updated: 0,
+    });
+  });
+
+  it('records nothing when the sync fails', async () => {
+    bank.failNextFetch(new Error('Pluggy is down'));
+
+    await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
+
+    expect(await syncRuns.findLatest()).toBeNull();
   });
 
   it('stores checking debits as positive amounts', async () => {
