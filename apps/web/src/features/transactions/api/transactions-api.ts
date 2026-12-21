@@ -9,6 +9,14 @@ export function fetchMonthTransactions(month: YearMonth): Promise<TransactionLis
   return httpClient.get<TransactionListResponse>(`/transactions?month=${month.toString()}`);
 }
 
+export function ignoreTransaction(transactionId: string): Promise<void> {
+  return httpClient.post<void>(`/transactions/${transactionId}/ignore`);
+}
+
+export function countTransactionAgain(transactionId: string): Promise<void> {
+  return httpClient.post<void>(`/transactions/${transactionId}/unignore`);
+}
+
 export function categorizeTransaction(
   transactionId: string,
   request: CategorizeTransactionRequest,

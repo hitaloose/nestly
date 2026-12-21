@@ -46,9 +46,10 @@ function EditableTransactionRow({ transaction, paidBillName }: TransactionRowPro
 }
 
 function TransactionSummary({ transaction, paidBillName }: TransactionRowProps) {
-  const { category, displayName, amountCents } = transaction;
-  const isRefund = amountCents < 0;
+  const { category, displayName, amountCents, ignored } = transaction;
+  const isRefund = amountCents < 0 && !ignored;
   const isUnsure = needsReview(transaction);
+  const struckThrough = ignored ? 'text-muted line-through' : '';
 
   return (
     <div className="flex min-h-touch items-center gap-3">
@@ -58,13 +59,13 @@ function TransactionSummary({ transaction, paidBillName }: TransactionRowProps) 
         <UnclassifiedAvatar />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{displayName}</p>
+        <p className={`truncate text-sm font-semibold ${struckThrough}`}>{displayName}</p>
         <p className={`truncate text-xs ${isUnsure ? 'font-semibold text-danger' : 'text-muted'}`}>
           {describeTransaction(transaction, paidBillName)}
         </p>
       </div>
       <span
-        className={`font-display text-[15px] font-semibold tabular-nums ${isRefund ? 'text-success' : ''}`}
+        className={`font-display text-[15px] font-semibold tabular-nums ${isRefund ? 'text-success' : ''} ${struckThrough}`}
       >
         {formatMoney(amountCents)}
       </span>

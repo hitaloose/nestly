@@ -16,8 +16,9 @@ export function countNeedingReview(transactions: readonly TransactionResponse[])
   return transactions.filter(needsReview).length;
 }
 
+// An ignored purchase counts nowhere, so its category is not worth reviewing.
 export function needsReview(transaction: TransactionResponse): boolean {
-  return transaction.classificationStatus === 'needs_review';
+  return transaction.classificationStatus === 'needs_review' && !transaction.ignored;
 }
 
 function matches(transaction: TransactionResponse, filter: TransactionFilter): boolean {

@@ -7,6 +7,7 @@ import { useCategories } from '../../categories/hooks/useCategories';
 import { useCategorizeTransaction } from '../hooks/useCategorizeTransaction';
 import { categorizeErrorMessage } from '../lib/categorize-error-message';
 import { RememberMerchantCheckbox } from './RememberMerchantCheckbox';
+import { SpendingToggleButton } from './SpendingToggleButton';
 
 interface CategorizeTransactionSheetProps {
   transaction: TransactionResponse;
@@ -55,6 +56,7 @@ export function CategorizeTransactionSheet({
         ))}
       </ul>
       <FormError message={categorize.isError ? categorizeErrorMessage(categorize.error) : null} />
+      <SpendingToggleButton transaction={transaction} onDone={onClose} />
     </BottomSheet>
   );
 }

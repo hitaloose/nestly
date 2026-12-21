@@ -3,6 +3,7 @@ import type { TransactionResponse } from '@nestly/shared';
 const SEPARATOR = ' · ';
 const UNCLASSIFIED_LABEL = 'Sem categoria';
 const NEEDS_REVIEW_LABEL = 'Sem certeza da categoria';
+const IGNORED_LABEL = 'Ignorada nos gastos';
 
 /** "Moradia · Paga: Aluguel · Parcela 3 de 10 · Nubank". */
 export function describeTransaction(
@@ -20,7 +21,10 @@ export function describeTransaction(
 }
 
 // The best guess of a purchase to review is not shown as its category until the user confirms it.
-function categoryLabel({ category, classificationStatus }: TransactionResponse): string {
+function categoryLabel({ category, classificationStatus, ignored }: TransactionResponse): string {
+  if (ignored) {
+    return IGNORED_LABEL;
+  }
   if (classificationStatus === 'needs_review') {
     return NEEDS_REVIEW_LABEL;
   }

@@ -1,4 +1,5 @@
 import type { TransactionResponse } from '@nestly/shared';
+import { countedAmountCents } from './counted-amount';
 
 export interface TransactionDay {
   date: string;
@@ -13,7 +14,7 @@ export function groupByDay(transactions: readonly TransactionResponse[]): Transa
     const current = days.at(-1);
     if (current?.date === transaction.occurredOn) {
       current.transactions.push(transaction);
-      current.totalCents += transaction.amountCents;
+      current.totalCents += countedAmountCents(transaction);
     } else {
       days.push(startDay(transaction));
     }
@@ -24,7 +25,7 @@ export function groupByDay(transactions: readonly TransactionResponse[]): Transa
 function startDay(transaction: TransactionResponse): TransactionDay {
   return {
     date: transaction.occurredOn,
-    totalCents: transaction.amountCents,
+    totalCents: countedAmountCents(transaction),
     transactions: [transaction],
   };
 }

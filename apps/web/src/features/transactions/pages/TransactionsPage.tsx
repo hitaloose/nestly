@@ -10,6 +10,7 @@ import { TransactionDayGroup } from '../components/TransactionDayGroup';
 import { TransactionFilterChips } from '../components/TransactionFilterChips';
 import { useMonthTransactions } from '../hooks/useMonthTransactions';
 import { useSelectedMonth } from '../../../shared/lib/useSelectedMonth';
+import { countedAmountCents } from '../lib/counted-amount';
 import { groupByDay } from '../lib/group-by-day';
 import { institutionsOf } from '../lib/institutions-of';
 import {
@@ -61,5 +62,5 @@ function TransactionDays({ transactions, paidBills }: TransactionDaysProps) {
 }
 
 function sumAmounts(transactions: readonly TransactionResponse[]): number {
-  return transactions.reduce((total, transaction) => total + transaction.amountCents, 0);
+  return transactions.reduce((total, transaction) => total + countedAmountCents(transaction), 0);
 }

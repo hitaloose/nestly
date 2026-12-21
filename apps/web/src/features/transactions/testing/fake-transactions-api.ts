@@ -8,14 +8,17 @@ import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-
 
 const LIST_PATH = /^\/api\/transactions\?month=(\d{4}-\d{2})$/;
 const CATEGORY_PATH = /^\/api\/transactions\/([^/]+)\/category$/;
+const SPENDING_PATH = /^\/api\/transactions\/([^/]+)\/(ignore|unignore)$/;
 
 export interface CategorizeCall extends CategorizeTransactionRequest {
   transactionId: string;
 }
 
-// Mirrors GET /api/transactions and POST /api/transactions/:id/category, merchant rules included.
+// Mirrors GET /api/transactions and POST /api/transactions/:id/category, merchant rules included,
+// plus /ignore and /unignore.
 export class FakeTransactionsApi {
   readonly categorizeCalls: CategorizeCall[] = [];
+  readonly spendingCalls: string[] = [];
   private failCategorizing = false;
 
   constructor(
@@ -32,6 +35,10 @@ export class FakeTransactionsApi {
     if (request.method === 'GET' && month) {
       return { status: 200, body: this.listMonth(month) };
     }
+    const [, spendingId, action] = SPENDING_PATH.exec(request.path) ?? [];
+    if (request.method === 'POST' && spendingId && action) {
+      return this.changeSpending(spendingId, action);
+    }
     const [, transactionId] = CATEGORY_PATH.exec(request.path) ?? [];
     if (request.method === 'POST' && transactionId) {
       return this.categorize(transactionId, request);
@@ -45,10 +52,22 @@ export class FakeTransactionsApi {
       .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
     return {
       month,
-      totalCents: transactions.reduce((total, transaction) => total + transaction.amountCents, 0),
+      totalCents: transactions
+        .filter((transaction) => !transaction.ignored)
+        .reduce((total, transaction) => total + transaction.amountCents, 0),
       count: transactions.length,
       transactions,
     };
+  }
+
+  private changeSpending(transactionId: string, action: string): StubResponse {
+    this.spendingCalls.push(`${action} ${transactionId}`);
+    const transaction = this.transactions.find((each) => each.id === transactionId);
+    if (!transaction) {
+      return { status: 404, body: { error: 'TransactionNotFoundError', message: 'not found' } };
+    }
+    transaction.ignored = action === 'ignore';
+    return { status: 204 };
   }
 
   private categorize(transactionId: string, request: StubRequest): StubResponse {
