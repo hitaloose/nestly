@@ -7,6 +7,7 @@ import { GetTransactionUseCase } from './application/get-transaction.use-case';
 import { IgnoreBillPaymentsUseCase } from './application/ignore-bill-payments.use-case';
 import { IgnoreTransactionUseCase } from './application/ignore-transaction.use-case';
 import { ImportTransactionsUseCase } from './application/import-transactions.use-case';
+import { ListPeriodTransactionsUseCase } from './application/list-period-transactions.use-case';
 import { ListReclassifiableByMerchantUseCase } from './application/list-reclassifiable-by-merchant.use-case';
 import { ListUnclassifiedTransactionsUseCase } from './application/list-unclassified-transactions.use-case';
 import { SaveTransactionClassificationsUseCase } from './application/save-transaction-classifications.use-case';
@@ -40,6 +41,7 @@ import { TransactionsController } from './presentation/transactions.controller';
     AccountUpserter,
     ImportTransactionsUseCase,
     ListMonthTransactionsUseCase,
+    ListPeriodTransactionsUseCase,
     ListTransactionsByIdsUseCase,
     ListTransactionsByPluggyIdsUseCase,
     ListAccountsByIdsUseCase,
@@ -56,6 +58,7 @@ import { TransactionsController } from './presentation/transactions.controller';
   exports: [
     ImportTransactionsUseCase,
     ListMonthTransactionsUseCase,
+    ListPeriodTransactionsUseCase,
     ListTransactionsByIdsUseCase,
     ListTransactionsByPluggyIdsUseCase,
     ListAccountsByIdsUseCase,

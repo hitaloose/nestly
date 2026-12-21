@@ -1,4 +1,5 @@
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Transaction, TransactionProps } from '../domain/transaction';
 import { TransactionFingerprint } from '../domain/transaction-fingerprint';
 import { TransactionReader } from '../application/ports/transaction.reader';
@@ -9,6 +10,12 @@ export class InMemoryTransactionRepository implements TransactionReader, Transac
 
   async findByMonth(month: YearMonth): Promise<Transaction[]> {
     return this.restoreWhere((snapshot) => snapshot.facts.occurredOn.yearMonth.equals(month));
+  }
+
+  async findInPeriod(from: CalendarDate, to: CalendarDate): Promise<Transaction[]> {
+    return this.restoreWhere(
+      ({ facts }) => !facts.occurredOn.isBefore(from) && !to.isBefore(facts.occurredOn),
+    );
   }
 
   async findByPluggyIds(pluggyTransactionIds: readonly string[]): Promise<Transaction[]> {

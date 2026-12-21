@@ -120,6 +120,21 @@ export function describeTransactionRepositoryContract(
     expect(found.map((transaction) => transaction.id).sort()).toEqual([IFOOD_ID, MAGALU_ID].sort());
   });
 
+  it('finds the transactions of a period, both of its ends included', async () => {
+    await repository.saveMany([
+      buildTransaction(IFOOD_ID, '2026-10-05'),
+      buildTransaction(MAGALU_ID, '2026-12-31'),
+      buildTransaction(UBER_ID, '2027-01-01'),
+    ]);
+
+    const found = await repository.findInPeriod(
+      CalendarDate.parse('2026-10-05'),
+      CalendarDate.parse('2026-12-31'),
+    );
+
+    expect(found.map((transaction) => transaction.id).sort()).toEqual([IFOOD_ID, MAGALU_ID].sort());
+  });
+
   it('updates a transaction saved again', async () => {
     const ifood = buildTransaction(IFOOD_ID, '2026-12-17');
     await repository.saveMany([ifood]);

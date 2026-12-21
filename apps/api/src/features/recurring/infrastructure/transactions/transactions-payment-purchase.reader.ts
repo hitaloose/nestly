@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../../shared/domain/calendar-date';
 import { TransactionWithAccount } from '../../../transactions/application/accounts-of-transactions';
 import { ListMonthTransactionsUseCase } from '../../../transactions/application/list-month-transactions.use-case';
+import { ListPeriodTransactionsUseCase } from '../../../transactions/application/list-period-transactions.use-case';
 import { ListTransactionsByIdsUseCase } from '../../../transactions/application/list-transactions-by-ids.use-case';
 import {
   PaymentPurchaseDetails,
@@ -14,6 +16,7 @@ export class TransactionsPaymentPurchaseReader implements PaymentPurchaseReader 
   constructor(
     private readonly listTransactionsByIds: ListTransactionsByIdsUseCase,
     private readonly listMonthTransactions: ListMonthTransactionsUseCase,
+    private readonly listPeriodTransactions: ListPeriodTransactionsUseCase,
   ) {}
 
   async findByIds(ids: readonly string[]): Promise<PaymentPurchaseDetails[]> {
@@ -25,11 +28,17 @@ export class TransactionsPaymentPurchaseReader implements PaymentPurchaseReader 
     const monthly = await Promise.all(
       months.map((month) => this.listMonthTransactions.execute(month)),
     );
-    // An ignored purchase counts nowhere, so it cannot be what paid a bill either.
-    return monthly.flatMap((month) =>
-      month.items.filter((item) => !item.transaction.ignored).map(toPaymentPurchase),
-    );
+    return toCountedPurchases(monthly.flatMap((month) => month.items));
   }
+
+  async findInPeriod(from: CalendarDate, to: CalendarDate): Promise<PaymentPurchaseDetails[]> {
+    return toCountedPurchases(await this.listPeriodTransactions.execute(from, to));
+  }
+}
+
+// An ignored purchase counts nowhere, so it cannot be what paid a bill either.
+function toCountedPurchases(items: readonly TransactionWithAccount[]): PaymentPurchaseDetails[] {
+  return items.filter((item) => !item.transaction.ignored).map(toPaymentPurchase);
 }
 
 function toPaymentPurchase({

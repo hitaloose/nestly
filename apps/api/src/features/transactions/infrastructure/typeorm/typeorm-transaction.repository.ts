@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { YearMonth } from '@nestly/shared';
 import {
   And,
+  Between,
   FindOptionsWhere,
   In,
   IsNull,
@@ -11,6 +12,7 @@ import {
   Not,
   Repository,
 } from 'typeorm';
+import { CalendarDate } from '../../../../shared/domain/calendar-date';
 import { TransactionReader } from '../../application/ports/transaction.reader';
 import { TransactionWriter } from '../../application/ports/transaction.writer';
 import { Transaction } from '../../domain/transaction';
@@ -29,6 +31,11 @@ export class TypeormTransactionRepository implements TransactionReader, Transact
     const entities = await this.repository.findBy({
       occurredOn: And(MoreThanOrEqual(firstDayOf(month)), LessThan(firstDayOf(month.next()))),
     });
+    return entities.map(toTransaction);
+  }
+
+  async findInPeriod(from: CalendarDate, to: CalendarDate): Promise<Transaction[]> {
+    const entities = await this.repository.findBy({ occurredOn: Between(from.value, to.value) });
     return entities.map(toTransaction);
   }
 

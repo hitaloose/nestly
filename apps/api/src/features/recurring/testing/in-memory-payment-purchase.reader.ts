@@ -1,4 +1,5 @@
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Money } from '../../../shared/domain/money';
 import {
   PaymentPurchaseDetails,
@@ -22,6 +23,12 @@ export class InMemoryPaymentPurchaseReader implements PaymentPurchaseReader {
     const wanted = new Set(months.map((month) => month.toString()));
     return [...this.purchases.values()].filter((purchase) =>
       wanted.has(purchase.occurredOn.slice(0, 'YYYY-MM'.length)),
+    );
+  }
+
+  async findInPeriod(from: CalendarDate, to: CalendarDate): Promise<PaymentPurchaseDetails[]> {
+    return [...this.purchases.values()].filter(
+      ({ occurredOn }) => occurredOn >= from.value && occurredOn <= to.value,
     );
   }
 }

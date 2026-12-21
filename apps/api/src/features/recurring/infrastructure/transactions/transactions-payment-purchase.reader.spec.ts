@@ -1,7 +1,9 @@
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../../shared/domain/calendar-date';
 import { ListCategoriesUseCase } from '../../../categories/application/list-categories.use-case';
 import { InMemoryCategoryRepository } from '../../../categories/testing/in-memory-category.repository';
 import { ListMonthTransactionsUseCase } from '../../../transactions/application/list-month-transactions.use-case';
+import { ListPeriodTransactionsUseCase } from '../../../transactions/application/list-period-transactions.use-case';
 import { ListTransactionsByIdsUseCase } from '../../../transactions/application/list-transactions-by-ids.use-case';
 import { InMemoryAccountRepository } from '../../../transactions/testing/in-memory-account.repository';
 import { aPurchase, importPurchases } from '../../../transactions/testing/import-purchases';
@@ -35,6 +37,7 @@ describe('TransactionsPaymentPurchaseReader', () => {
         accounts,
         new ListCategoriesUseCase(new InMemoryCategoryRepository()),
       ),
+      new ListPeriodTransactionsUseCase(transactions, accounts),
     );
   });
 
@@ -70,5 +73,20 @@ describe('TransactionsPaymentPurchaseReader', () => {
     const found = await reader.findInMonths([YearMonth.parse('2026-12')]);
 
     expect(found.map((purchase) => purchase.id)).not.toContain(ids.get('pluggy-ifood'));
+  });
+
+  it('finds the purchases of a period, without the ignored ones', async () => {
+    const rentPix = (await transactions.findByIds([ids.get('pluggy-rent-pix')!]))[0]!;
+    rentPix.ignore();
+    await transactions.saveMany([rentPix]);
+
+    const found = await reader.findInPeriod(
+      CalendarDate.parse('2026-10-02'),
+      CalendarDate.parse('2026-12-17'),
+    );
+
+    expect(found.map((purchase) => purchase.id).sort()).toEqual(
+      [ids.get('pluggy-october'), ids.get('pluggy-ifood')].sort(),
+    );
   });
 });
