@@ -23,7 +23,7 @@ App web (PWA, mobile first) de controle financeiro para 2 pessoas (Hitalo e espo
 - A Pluggy atualiza os dados **1x por dia**; o app sincroniza por **cron diário** e por um **botão manual**.
 - Cada compra nova é **classificada automaticamente** em uma categoria (regras aprendidas primeiro, depois Claude Haiku).
 - Orçamento por categoria, despesas recorrentes (fixas e estimadas), previsão dos próximos meses (faturas + parcelas + recorrentes).
-- Resumo diário no **Telegram** (tarefa futura, ver fim do arquivo).
+- Relatório diário no **Telegram** depois do sync do cron (ver "Relatório diário no Telegram").
 
 ### Telas (design de referência)
 
@@ -39,7 +39,7 @@ Design: https://claude.ai/artifact/9dWELHcsFJLLaEXYZbvw4J
 | Orçamento | `/budget` | budget |
 | Lançamentos de uma categoria | `/budget/categories/:categoryId`, `/budget/uncategorized` | budget |
 | Próximos meses | `/forecast` | forecast |
-| Ajustes | `/settings` | settings, sync |
+| Ajustes | `/settings` | settings, sync, daily-report |
 | Recorrentes (+ modal nova, + modal reajuste) | `/settings/recurring` | recurring |
 | Categorias | `/settings/categories` | categories |
 
@@ -105,7 +105,8 @@ apps/api/src/
 │  ├─ card-bills/          # faturas de cartão, ciclos e planos de parcelas
 │  ├─ forecast/            # próximos meses
 │  ├─ sync/                # integração Pluggy + cron
-│  ├─ summary/             # resumo do dia (tela Hoje, Telegram)
+│  ├─ summary/             # resumo do dia (tela Hoje)
+│  ├─ daily-report/        # relatório diário no Telegram
 │  └─ settings/
 ├─ shared/
 │  ├─ domain/              # Money, CalendarDate, erros de domínio (YearMonth vem de packages/shared)
@@ -373,6 +374,8 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 - Cron diário + endpoint para sincronização manual.
 - O horário do cron é **configurável pelo usuário na tela de Ajustes** (salvo no banco, não em variável de ambiente), com padrão **07:00**. O agendamento é recriado quando o horário muda. O campo fica em **Ajustes › Conexões · Meu Pluggy** ("Buscar dados todo dia às"), com a próxima busca mostrada embaixo.
 - Registra a última sincronização por conexão (para a tela de Ajustes).
+- **Cada sync com sucesso** (cron ou manual) grava um `sync_run` (início, fim, `updated`) com as compras que criou em `sync_run_transaction` (o `ImportTransactionsUseCase` devolve os ids criados). Conexões e `sync_run` ficam no **`SyncHistoryModule`** (`features/sync/sync-history.module.ts`), separado do `SyncModule` para quem o sync avisa (o daily-report) poder ler sem importar o `SyncModule` de volta. Exporta `ListConnectionsUseCase` e `GetLastSyncRunUseCase`.
+- O cron avisa a porta `ScheduledSyncListener` (`onScheduledSyncSucceeded` / `onScheduledSyncFailed`; o sync manual não avisa; `SyncAlreadyRunningError` não conta como falha). O job usa `waitForCompletion`.
 - Credenciais da Pluggy só em variáveis de ambiente. No Meu Pluggy cada banco é **um Item**: `PLUGGY_ITEM_IDS` lista `<item id>:<nome do banco>` separados por vírgula (ex.: `a665…:Mercado Pago,01d4…:Nubank`). O nome configurado vale para a conexão e as contas; sem nome, vale o `item.connector.name`, que nos Items do Meu Pluggy é sempre **"MeuPluggy"** (confirmado com as contas reais).
 - Sem webhooks (acesso só pela VPN): todo sync, inclusive o primeiro, lê os **últimos 90 dias** (`fetchAllTransactions` com `dateFrom`, API por cursor `/v2`) e faz upsert pelo id da Pluggy.
 - `POST /api/sync` **espera terminar** e devolve `{ created, updated, syncedAt }`; um sync em andamento (cron ou manual) faz o outro responder **409** (`SyncAlreadyRunningError`). Falha no cron é só logada.
@@ -381,7 +384,7 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 
 ### Resumo diário (tela Hoje)
 - Um caso de uso gera o resumo do dia (`GetTodaySummaryUseCase` em `features/summary`, sem tabela própria): compras de **hoje e de ontem** (a Pluggy atualiza 1x por dia, então hoje costuma estar vazio), o mês × orçamento e as categorias perto do limite.
-- O resumo serve a tela Hoje agora; o envio ao Telegram é tarefa futura e deve reaproveitar o mesmo caso de uso com outro presenter.
+- O resumo serve a tela Hoje; o relatório do Telegram lê o mês e os limites por ele (`SummaryModule` exporta o `GetTodaySummaryUseCase`).
 - **Gasto do dia = igual a Compras:** todas as compras do dia (data em São Paulo), estornos abatendo e compras que pagaram uma conta incluídas.
 - **Mês = os mesmos números do Orçamento** (`GetMonthBudgetUseCase`, exportado pelo `BudgetModule`): Gasto, Planejado e Livre. Dias restantes = dias **depois** de hoje até o fim do mês (`CalendarDate.daysLeftInMonth`).
 - **Limites do mês:** **todas** as categorias com limite, estouradas primeiro e depois pela % do limite usada (`sortByLimitUsage`), com o que ainda dá para gastar (`allowanceOf`, em `summary/domain`): disponível = limite − gasto; por dia = disponível ÷ dias restantes **contando hoje**; por semana = 7 dias, ou o disponível inteiro se faltarem menos de 7. Arredonda para baixo; sem nada disponível, dia e semana são zero. Seção some quando nenhuma categoria tem limite.
@@ -392,6 +395,21 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
   - Limites do mês: uso em reais inteiros ("R$ 432 / 400") com selo "Estourou", barra, "Disponível R$ 330,00" e "R$ 210,00 por semana · R$ 30,00 por dia", ou "Passou R$ 32,00 do limite". Tocar abre a página da categoria; link "Ver orçamento".
   - Seções "Compras de hoje" (link "Ver todas") e "Compras de ontem" com o `TransactionRow` de Compras (tocar abre os detalhes da compra). Seção vazia: "Nenhuma compra ainda."; as duas vazias: só "Nenhuma compra hoje nem ontem."
   - As mutações que invalidam `['budget']` também invalidam `['summary']`.
+
+### Relatório diário no Telegram
+- Feature **`features/daily-report`**. Mensagem em HTML (`parse_mode: HTML`), pt-BR:
+  1. Cabeçalho "🏠 Nestly · Segunda, 21 de dezembro".
+  2. **Compras novas do último sync** (o `sync_run` mais recente): "🛒 3 compras novas · sincronizado às 07:02" ("ontem às…", "em 18/12 às…"), até **10** (`REPORT_PURCHASE_LIMIT`) e "… e mais N", mais novas primeiro. Linha: nome · valor · categoria (ou "Sem categoria"; "❓" antes quando `needs_review`, com "❓ N com a categoria para revisar" no fim) · banco. Parcelada aparece **uma vez** ("6x R$ 150,00"; "parcela 2 de 6 · R$ 300,00" quando a 1ª não veio no sync), agrupada por conta + loja + total de parcelas + data da compra (sem a data: valor da parcela). Estorno "− R$ 39,90", ignorada riscada (`<s>`). Sem compras: "🛒 Nenhuma compra nova · sincronizado…"; antes do 1º sync: "🛒 Ainda não sincronizado".
+  3. **Mês atual:** "📅 Dezembro: R$ 4.320" (só o Gasto do Orçamento, reais inteiros) e **todas as categorias com limite**, na ordem da tela Hoje, com os mesmos números: "🟠 Mercado R$ 850 / 1.000" e, recuado, "Disponível R$ 150,00 · R$ 105,00 por semana · R$ 15,00 por dia" ou "Passou R$ 32,00 do limite" (🔴 estourou, 🟠 perto, 🟢 normal). Planejado, Livre, faturas e contas para acertar **não** entram.
+  4. **Próximos 3 meses** (`REPORT_FORECAST_MONTH_COUNT`, do `GetForecastUseCase`, que o `ForecastModule` exporta): "Jan R$ 6.120 · cartões 3.200 · fixas 2.500 · estimadas 420" (parte zerada some; "Jan · Nada previsto").
+  5. Link "Abrir o Nestly" para https://nestly.taila538fd.ts.net.
+  - Mensagem acima de 4.096 caracteres vira mais de uma, sem cortar uma linha (ou um limite) ao meio.
+- **Envio automático:** depois do sync do **cron**, **esperando a classificação** que o sync começou (`BackgroundClassificationTrigger.whenIdle`), e **só quando o sync trouxe compras novas** (`SendDailyReportAfterSyncUseCase`). Sync do cron com falha → aviso curto "⚠️ Não consegui sincronizar hoje." com as conexões que não estão ativas ("• Mercado Pago · Rever"). Tudo em segundo plano (`DailyReportOnScheduledSync`, que implementa o `ScheduledSyncListener`); falha só gera log.
+- **Envio manual:** `POST /api/daily-report/send` → `{ sentTo, failedTo }` (sempre envia, mesmo sem compras novas); sem Telegram configurado → `ReportChannelNotConfiguredError` (422). `GET /api/daily-report/status` → `{ configured, chatCount }`. Contratos em `packages/shared/src/daily-report.ts`.
+- **Telegram:** `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_IDS` (ids separados por vírgula), **opcionais**: sem eles o app sobe, o automático não envia nada e o manual responde 422. Cliente próprio com o `fetch` nativo (`TelegramBotApi`, só `sendMessage`, sem prévia de links); o erro nunca leva a URL, que tem o token. Um chat que falha é logado e não impede os outros. Os testes trocam o `TELEGRAM_MESSAGE_SENDER` por um `RecordingTelegramSender` (o `createTestApp` já faz isso).
+- Portas: `ReportChannel` (implementada por `TelegramReportChannel`), `SyncedPurchasesReader`, `MonthLimitsReader`, `ForecastMonthsReader` e `ConnectionsNeedingAttentionReader`, implementadas em `daily-report/infrastructure/{transactions,summary,forecast,sync}` com os casos de uso exportados por cada módulo.
+- Tela: card **"Telegram"** em Ajustes, com "Relatório diário", quando é enviado e para quantos chats, e o botão **"Enviar relatório agora"** ("Enviado para 2 chats", "Enviado para 1 de 2 chats" ou o erro; desabilitado sem configuração).
+- **Validar em produção:** se o relatório chega depois do cron com as categorias já classificadas e se a mensagem fica legível no celular.
 
 ## SOLID — como aplicar aqui
 
@@ -431,8 +449,8 @@ DATABASE_URL=
 PLUGGY_CLIENT_ID=
 PLUGGY_CLIENT_SECRET=
 PLUGGY_ITEM_IDS=   # um Item por banco no Meu Pluggy: <item id>:<nome do banco>, separados por vírgula
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHAT_ID=
+TELEGRAM_BOT_TOKEN=   # opcional: sem ele, o relatório diário não é enviado
+TELEGRAM_CHAT_IDS=    # ids dos chats, separados por vírgula
 TZ=America/Sao_Paulo
 PORT=3000          # opcional, padrão 3000
 ```
@@ -456,7 +474,7 @@ Docker Compose no homelab com **dois serviços: Postgres e API**. A API (NestJS)
 
 ## Ordem das entregas (fatias verticais, uma por vez)
 
-0. Base do monorepo · 1. Categorias · 2. Sync + Compras · 3. Classificação · 4. Recorrentes · 5. Orçamento · 6. Hoje · 7. Faturas e parcelas · 8. Próximos meses · 9. Deploy.
+0. Base do monorepo · 1. Categorias · 2. Sync + Compras · 3. Classificação · 4. Recorrentes · 5. Orçamento · 6. Hoje · 7. Faturas e parcelas · 8. Próximos meses · 9. Deploy · 10. Relatório diário no Telegram.
 
 ## Ambiente local
 
@@ -469,5 +487,4 @@ No PATH desta máquina, o `bin` do Node 24 vem antes dos shims do asdf. Rode os 
 
 ## Tarefas futuras (não implementar agora)
 
-- Design e formato da mensagem diária do Telegram.
 - Backup automático do Postgres (por enquanto o volume fica só no host).
