@@ -1,8 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { payEntryWithPurchase } from '../domain/pay-entry-with-purchase';
+import { Injectable } from '@nestjs/common';
+import { EntryPaymentRecorder } from './entry-payment-recorder';
 import { EntryWithExpenseLoader } from './entry-with-expense-loader';
 import { LinkablePurchaseFinder } from './linkable-purchase-finder';
-import { MONTHLY_ENTRY_WRITER, MonthlyEntryWriter } from './ports/monthly-entry.writer';
 
 export interface LinkEntryPaymentInput {
   entryId: string;
@@ -15,13 +14,12 @@ export class LinkEntryPaymentUseCase {
   constructor(
     private readonly entryLoader: EntryWithExpenseLoader,
     private readonly purchaseFinder: LinkablePurchaseFinder,
-    @Inject(MONTHLY_ENTRY_WRITER) private readonly writer: MonthlyEntryWriter,
+    private readonly paymentRecorder: EntryPaymentRecorder,
   ) {}
 
   async execute(input: LinkEntryPaymentInput): Promise<void> {
-    const { entry, expense } = await this.entryLoader.load(input.entryId);
-    const purchase = await this.purchaseFinder.find(entry, input.transactionId);
-    payEntryWithPurchase(entry, expense.kind, purchase);
-    await this.writer.save(entry);
+    const loaded = await this.entryLoader.load(input.entryId);
+    const purchase = await this.purchaseFinder.find(loaded.entry, input.transactionId);
+    await this.paymentRecorder.record(loaded, purchase);
   }
 }

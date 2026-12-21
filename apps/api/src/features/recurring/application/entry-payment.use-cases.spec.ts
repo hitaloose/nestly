@@ -5,19 +5,24 @@ import {
   PaymentPurchaseNotFoundError,
   PurchaseAlreadyPaysAnotherBillError,
 } from '../domain/recurring-errors';
-import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
+import { aCardCharge, aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
 import {
+  aCardSubscription,
   aMonthlyEntry,
   aRecurringExpense,
   anEstimatedExpense,
   ENERGY_ID,
+  NETFLIX_ID,
+  NUBANK_CARD_ID,
 } from '../testing/recurring-builders';
 import { RecurringTestWorld } from '../testing/recurring-test-world';
+import { EntryPaymentRecorder } from './entry-payment-recorder';
 import { EntryWithExpenseLoader } from './entry-with-expense-loader';
 import { LinkablePurchaseFinder } from './linkable-purchase-finder';
 import { LinkEntryPaymentUseCase } from './link-entry-payment.use-case';
 import { ListPaymentCandidatesUseCase } from './list-payment-candidates.use-case';
 import { ReopenMonthlyEntryUseCase } from './reopen-monthly-entry.use-case';
+import { UnlinkedPurchasesFinder } from './unlinked-purchases-finder';
 import { UnlinkEntryPaymentUseCase } from './unlink-entry-payment.use-case';
 
 const RENT_ENTRY = 'rent-december';
@@ -39,11 +44,14 @@ describe('entry payment', () => {
       aMonthlyEntry({ id: ENERGY_ENTRY, recurringExpenseId: ENERGY_ID, expectedCents: 23000 }),
     );
     const entryLoader = new EntryWithExpenseLoader(world.entries, world.expenses);
-    listCandidates = new ListPaymentCandidatesUseCase(entryLoader, world.entries, world.purchases);
+    listCandidates = new ListPaymentCandidatesUseCase(
+      entryLoader,
+      new UnlinkedPurchasesFinder(world.purchases, world.entries),
+    );
     link = new LinkEntryPaymentUseCase(
       entryLoader,
       new LinkablePurchaseFinder(world.purchases, world.entries),
-      world.entries,
+      new EntryPaymentRecorder(world.entries, world.expenseSaver),
     );
     unlink = new UnlinkEntryPaymentUseCase(world.entries, world.entries);
   });
@@ -98,6 +106,42 @@ describe('entry payment', () => {
       await link.execute({ entryId: ENERGY_ENTRY, transactionId: 'energy-boleto' });
 
       expect((await stored(ENERGY_ENTRY))?.actual?.cents).toBe(25130);
+    });
+
+    describe('of an expense charged to a card', () => {
+      const NETFLIX_ENTRY = 'netflix-december';
+      const learnedMerchant = async () =>
+        (await world.expenses.findById(NETFLIX_ID))?.cardCharge?.merchantName;
+
+      beforeEach(async () => {
+        const cardCharge = { accountId: NUBANK_CARD_ID, merchantName: null };
+        await world.expenses.save(aCardSubscription({ cardCharge, startMonth: '2026-11' }));
+        await world.entries.save(
+          aMonthlyEntry({
+            id: NETFLIX_ENTRY,
+            recurringExpenseId: NETFLIX_ID,
+            expectedCents: 4490,
+          }),
+        );
+      });
+
+      it('learns the merchant and links its other charges', async () => {
+        world.purchases.add(aCardCharge());
+        world.purchases.add(aCardCharge({ id: 'netflix-nov', occurredOn: '2026-11-10' }));
+
+        await link.execute({ entryId: NETFLIX_ENTRY, transactionId: 'netflix-dec' });
+
+        expect(await learnedMerchant()).toBe('Netflix.com');
+        expect(await world.entries.findByPaidTransactionIds(['netflix-nov'])).toHaveLength(1);
+      });
+
+      it('learns nothing from a purchase made elsewhere', async () => {
+        world.purchases.add(aCardCharge({ id: 'pix', accountId: 'nubank-checking' }));
+
+        await link.execute({ entryId: NETFLIX_ENTRY, transactionId: 'pix' });
+
+        expect(await learnedMerchant()).toBeNull();
+      });
     });
 
     it('lets the same purchase be linked again to the bill it already pays', async () => {

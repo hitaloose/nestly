@@ -1,5 +1,6 @@
 import { RecurringKind, YearMonth } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
+import { CardCharge } from '../domain/card-charge';
 import { DueDay } from '../domain/due-day';
 import { MonthlyEntry } from '../domain/monthly-entry';
 import { RecurringExpense } from '../domain/recurring-expense';
@@ -18,10 +19,11 @@ export interface ExpenseOverrides {
   startMonth?: string;
   endMonth?: string | null;
   amountCents?: number;
+  cardCharge?: CardCharge;
 }
 
 export function aRecurringExpense(overrides: ExpenseOverrides = {}): RecurringExpense {
-  return RecurringExpense.create({
+  const expense = RecurringExpense.create({
     id: overrides.id ?? RENT_ID,
     name: RecurringName.create(overrides.name ?? 'Aluguel'),
     kind: overrides.kind ?? 'fixed',
@@ -30,6 +32,33 @@ export function aRecurringExpense(overrides: ExpenseOverrides = {}): RecurringEx
     startMonth: YearMonth.parse(overrides.startMonth ?? '2026-03'),
     endMonth: overrides.endMonth ? YearMonth.parse(overrides.endMonth) : null,
     amount: Money.fromCents(overrides.amountCents ?? 180000),
+  });
+  if (overrides.cardCharge) {
+    putOnCard(expense, overrides.cardCharge);
+  }
+  return expense;
+}
+
+function putOnCard(expense: RecurringExpense, { accountId, merchantName }: CardCharge): void {
+  expense.chargeToCard(accountId);
+  if (merchantName !== null) {
+    expense.learnChargeMerchant(merchantName);
+  }
+}
+
+export const NETFLIX_ID = '9e5d4a7c-1f60-4b23-ae0f-506b7c8d9ea5';
+export const NUBANK_CARD_ID = '4fbc7e96-5d87-4192-9e4a-0d5f6a7b8c95';
+
+/** A R$ 44,90 subscription charged to the Nubank card every 10th. */
+export function aCardSubscription(overrides: ExpenseOverrides = {}): RecurringExpense {
+  return aRecurringExpense({
+    id: NETFLIX_ID,
+    name: 'Netflix',
+    dueDay: 10,
+    startMonth: '2026-12',
+    amountCents: 4490,
+    cardCharge: { accountId: NUBANK_CARD_ID, merchantName: 'NETFLIX.COM' },
+    ...overrides,
   });
 }
 
@@ -52,6 +81,7 @@ export interface EntryOverrides {
   expectedCents?: number;
   actualCents?: number | null;
   paidByTransactionId?: string | null;
+  autoLinkBlocked?: boolean;
 }
 
 export function aMonthlyEntry(overrides: EntryOverrides = {}): MonthlyEntry {
@@ -62,5 +92,6 @@ export function aMonthlyEntry(overrides: EntryOverrides = {}): MonthlyEntry {
     expected: Money.fromCents(overrides.expectedCents ?? 180000),
     actual: overrides.actualCents == null ? null : Money.fromCents(overrides.actualCents),
     paidByTransactionId: overrides.paidByTransactionId ?? null,
+    autoLinkBlocked: overrides.autoLinkBlocked ?? false,
   });
 }

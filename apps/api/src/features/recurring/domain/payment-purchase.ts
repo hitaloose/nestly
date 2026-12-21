@@ -18,6 +18,11 @@ export interface CardPurchase extends PaymentPurchase {
   isInstallment: boolean;
 }
 
+/** Money spent at once: a refund or an installment is never what a subscription charges. */
+export function isSingleCharge(purchase: CardPurchase): boolean {
+  return purchase.amount.isGreaterThan(Money.zero()) && !purchase.isInstallment;
+}
+
 // A bill is often paid a few days early or late, so the months around it count too.
 export function canPayBillOf(purchase: PaymentPurchase, month: YearMonth): boolean {
   return purchase.amount.isGreaterThan(Money.zero()) && isNextTo(monthOf(purchase), month);

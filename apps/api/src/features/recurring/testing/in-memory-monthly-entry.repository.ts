@@ -62,5 +62,6 @@ function snapshotOf(entry: MonthlyEntry): MonthlyEntryProps {
     expected: entry.expected,
     actual: entry.actual,
     paidByTransactionId: entry.paidByTransactionId,
+    autoLinkBlocked: entry.autoLinkBlocked,
   };
 }

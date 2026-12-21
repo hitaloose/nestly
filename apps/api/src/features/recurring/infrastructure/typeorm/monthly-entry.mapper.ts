@@ -11,6 +11,7 @@ export function toMonthlyEntry(entity: MonthlyEntryOrmEntity): MonthlyEntry {
     expected: Money.fromCents(entity.expectedCents),
     actual: entity.actualCents === null ? null : Money.fromCents(entity.actualCents),
     paidByTransactionId: entity.paidByTransactionId,
+    autoLinkBlocked: entity.autoLinkBlocked,
   });
 }
 
@@ -23,5 +24,6 @@ export function toMonthlyEntryOrmEntity(entry: MonthlyEntry): MonthlyEntryOrmEnt
   entity.actualCents = entry.actual?.cents ?? null;
   entity.status = entry.status;
   entity.paidByTransactionId = entry.paidByTransactionId;
+  entity.autoLinkBlocked = entry.autoLinkBlocked;
   return entity;
 }

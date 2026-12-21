@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { SyncAlreadyRunningError } from '../domain/sync-errors';
 import { AllItemsSynchronizer, SyncResult } from './all-items-synchronizer';
+import { CARD_CHARGE_LINKER, CardChargeLinker } from './ports/card-charge-linker';
 import { SYNC_COMPLETED_LISTENER, SyncCompletedListener } from './ports/sync-completed-listener';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class SyncConnectionsUseCase {
 
   constructor(
     private readonly allItemsSynchronizer: AllItemsSynchronizer,
+    @Inject(CARD_CHARGE_LINKER) private readonly chargeLinker: CardChargeLinker,
     @Inject(SYNC_COMPLETED_LISTENER) private readonly listener: SyncCompletedListener,
   ) {}
 
@@ -20,6 +22,7 @@ export class SyncConnectionsUseCase {
     this.isRunning = true;
     try {
       const result = await this.allItemsSynchronizer.syncAll();
+      await this.chargeLinker.linkCharges();
       this.listener.onSyncCompleted();
       return result;
     } finally {

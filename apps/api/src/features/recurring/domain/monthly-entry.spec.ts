@@ -102,4 +102,32 @@ describe('MonthlyEntry', () => {
 
     expect(entry.paidByTransactionId).toBeNull();
   });
+
+  it('may be linked automatically until the user takes the purchase off it', () => {
+    const entry = buildEntry();
+    entry.linkPayment('purchase');
+    expect(entry.autoLinkBlocked).toBe(false);
+
+    entry.unlinkPayment();
+
+    expect(entry.autoLinkBlocked).toBe(true);
+  });
+
+  it('is not linked automatically again after a linked payment is undone', () => {
+    const entry = buildEntry();
+    entry.linkPayment('purchase');
+
+    entry.reopen();
+
+    expect(entry.autoLinkBlocked).toBe(true);
+  });
+
+  it('may still be linked automatically when a payment without a purchase is undone', () => {
+    const entry = buildEntry();
+    entry.settleAsExpected();
+
+    entry.reopen();
+
+    expect(entry.autoLinkBlocked).toBe(false);
+  });
 });

@@ -14,6 +14,8 @@ export interface MonthlyEntryProps extends NewMonthlyEntryProps {
   actual: Money | null;
   /** The purchase that paid this entry, so the budget does not count the bill twice. */
   paidByTransactionId: string | null;
+  /** The user took the purchase off this entry, so only the user links another one. */
+  autoLinkBlocked: boolean;
 }
 
 export class MonthlyEntry {
@@ -24,6 +26,8 @@ export class MonthlyEntry {
   private actualAmount: Money | null;
   private paymentTransactionId: string | null;
 
+  private isAutoLinkBlocked: boolean;
+
   private constructor(props: MonthlyEntryProps) {
     this.id = props.id;
     this.recurringExpenseId = props.recurringExpenseId;
@@ -31,10 +35,16 @@ export class MonthlyEntry {
     this.expected = props.expected;
     this.actualAmount = props.actual;
     this.paymentTransactionId = props.paidByTransactionId;
+    this.isAutoLinkBlocked = props.autoLinkBlocked;
   }
 
   static create(props: NewMonthlyEntryProps): MonthlyEntry {
-    return new MonthlyEntry({ ...props, actual: null, paidByTransactionId: null });
+    return new MonthlyEntry({
+      ...props,
+      actual: null,
+      paidByTransactionId: null,
+      autoLinkBlocked: false,
+    });
   }
 
   static restore(props: MonthlyEntryProps): MonthlyEntry {
@@ -47,6 +57,10 @@ export class MonthlyEntry {
 
   get paidByTransactionId(): string | null {
     return this.paymentTransactionId;
+  }
+
+  get autoLinkBlocked(): boolean {
+    return this.isAutoLinkBlocked;
   }
 
   get status(): MonthlyEntryStatus {
@@ -75,6 +89,7 @@ export class MonthlyEntry {
   }
 
   unlinkPayment(): void {
+    this.isAutoLinkBlocked ||= this.paymentTransactionId !== null;
     this.paymentTransactionId = null;
   }
 

@@ -1,27 +1,30 @@
-import { RecurringKind } from '@nestly/shared';
 import { MonthlyEntry } from './monthly-entry';
 import { canPayBillOf, PaymentPurchase } from './payment-purchase';
+import { RecurringExpense } from './recurring-expense';
 import { PaymentPurchaseNotEligibleError } from './recurring-errors';
 
-/** A fixed bill keeps its expected amount; an estimated one takes the amount actually paid. */
+/**
+ * A fixed bill keeps its expected amount; an estimated one, or any charged to a card, takes the
+ * amount actually paid.
+ */
 export function payEntryWithPurchase(
   entry: MonthlyEntry,
-  kind: RecurringKind,
+  expense: RecurringExpense,
   purchase: PaymentPurchase,
 ): void {
   if (!canPayBillOf(purchase, entry.month)) {
     throw new PaymentPurchaseNotEligibleError(purchase.id, entry.month.toString());
   }
-  settleWithPurchase(entry, kind, purchase);
+  settleWithPurchase(entry, expense, purchase);
   entry.linkPayment(purchase.id);
 }
 
 function settleWithPurchase(
   entry: MonthlyEntry,
-  kind: RecurringKind,
+  expense: RecurringExpense,
   purchase: PaymentPurchase,
 ): void {
-  if (kind === 'fixed') {
+  if (expense.kind === 'fixed' && expense.cardCharge === null) {
     entry.settleAsExpected();
     return;
   }

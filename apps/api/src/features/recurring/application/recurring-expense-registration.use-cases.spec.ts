@@ -43,7 +43,7 @@ describe('recurring expense registration', () => {
   describe('CreateRecurringExpenseUseCase', () => {
     const create = () =>
       new CreateRecurringExpenseUseCase(
-        world.expenses,
+        world.expenseSaver,
         world.getActiveCategory,
         new CardChargeAssigner(world.cards, world.purchases),
       );
@@ -99,6 +99,12 @@ describe('recurring expense registration', () => {
         });
       });
 
+      it('pays the month right away with a charge already made', async () => {
+        await create().execute({ ...netflixInput, chargeTransactionId: 'netflix' });
+
+        expect(await world.entries.findByPaidTransactionIds(['netflix'])).toHaveLength(1);
+      });
+
       it('knows no merchant yet when no purchase was chosen', async () => {
         const expense = await create().execute(netflixInput);
 
@@ -145,7 +151,7 @@ describe('recurring expense registration', () => {
     const update = () =>
       new UpdateRecurringExpenseUseCase(
         world.expenses,
-        world.expenses,
+        world.expenseSaver,
         new RecurringRegistrationChanger(
           world.getActiveCategory,
           new CardChargeAssigner(world.cards, world.purchases),

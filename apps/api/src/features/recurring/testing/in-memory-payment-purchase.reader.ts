@@ -4,6 +4,7 @@ import {
   PaymentPurchaseDetails,
   PaymentPurchaseReader,
 } from '../application/ports/payment-purchase.reader';
+import { NUBANK_CARD_ID } from './recurring-builders';
 
 export class InMemoryPaymentPurchaseReader implements PaymentPurchaseReader {
   private readonly purchases = new Map<string, PaymentPurchaseDetails>();
@@ -23,6 +24,20 @@ export class InMemoryPaymentPurchaseReader implements PaymentPurchaseReader {
       wanted.has(purchase.occurredOn.slice(0, 'YYYY-MM'.length)),
     );
   }
+}
+
+/** The December charge of the subscription built by aCardSubscription. */
+export function aCardCharge(
+  overrides: Partial<PaymentPurchaseDetails> = {},
+): PaymentPurchaseDetails {
+  return aPaymentPurchase({
+    id: 'netflix-dec',
+    amount: Money.fromCents(4490),
+    occurredOn: '2026-12-10',
+    displayName: 'Netflix.com',
+    accountId: NUBANK_CARD_ID,
+    ...overrides,
+  });
 }
 
 export function aPaymentPurchase(

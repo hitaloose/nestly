@@ -43,6 +43,11 @@ import { RecurringExpensesController } from './presentation/recurring-expenses.c
 import { CardChargeAssigner } from './application/card-charge-assigner';
 import { ListCardChargeOptionsUseCase } from './application/list-card-charge-options.use-case';
 import { RecurringRegistrationChanger } from './application/recurring-registration-changer';
+import { ChargeableEntriesCollector } from './application/chargeable-entries-collector';
+import { EntryPaymentRecorder } from './application/entry-payment-recorder';
+import { LinkCardChargesUseCase } from './application/link-card-charges.use-case';
+import { RecurringExpenseSaver } from './application/recurring-expense-saver';
+import { UnlinkedPurchasesFinder } from './application/unlinked-purchases-finder';
 import { RECURRING_CARD_READER } from './application/ports/recurring-card.reader';
 import { TransactionsRecurringCardReader } from './infrastructure/transactions/transactions-recurring-card.reader';
 import { CardChargesController } from './presentation/card-charges.controller';
@@ -76,6 +81,11 @@ import { CardChargesController } from './presentation/card-charges.controller';
     { provide: RECURRING_CARD_READER, useClass: TransactionsRecurringCardReader },
     { provide: CLOCK, useClass: SystemClock },
     CardChargeAssigner,
+    ChargeableEntriesCollector,
+    UnlinkedPurchasesFinder,
+    LinkCardChargesUseCase,
+    RecurringExpenseSaver,
+    EntryPaymentRecorder,
     RecurringRegistrationChanger,
     ListCardChargeOptionsUseCase,
     CreateRecurringExpenseUseCase,
@@ -99,6 +109,6 @@ import { CardChargesController } from './presentation/card-charges.controller';
     ListBillPaymentsUseCase,
     ListMonthBillPaymentsUseCase,
   ],
-  exports: [ListMonthlyEntriesUseCase, ListBillPaymentsUseCase],
+  exports: [ListMonthlyEntriesUseCase, ListBillPaymentsUseCase, LinkCardChargesUseCase],
 })
 export class RecurringModule {}

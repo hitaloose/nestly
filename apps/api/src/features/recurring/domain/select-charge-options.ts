@@ -1,6 +1,5 @@
-import { Money } from '../../../shared/domain/money';
 import { toMerchantKey } from '../../../shared/domain/merchant-key';
-import { CardPurchase } from './payment-purchase';
+import { CardPurchase, isSingleCharge } from './payment-purchase';
 
 /** The purchases that may show who charges an expense: the latest of each merchant, newest first. */
 export function selectChargeOptions<Purchase extends CardPurchase>(
@@ -17,9 +16,4 @@ export function selectChargeOptions<Purchase extends CardPurchase>(
     }
   }
   return [...latestByMerchant.values()];
-}
-
-/** Money spent at once: a refund or an installment is never what a subscription charges. */
-export function isSingleCharge(purchase: CardPurchase): boolean {
-  return purchase.amount.isGreaterThan(Money.zero()) && !purchase.isInstallment;
 }

@@ -8,6 +8,7 @@ import { Environment } from '../../shared/infrastructure/config/environment';
 import { CardBillsModule } from '../card-bills/card-bills.module';
 import { ClassificationModule } from '../classification/classification.module';
 import { BackgroundClassificationTrigger } from '../classification/infrastructure/sync/background-classification-trigger';
+import { RecurringModule } from '../recurring/recurring.module';
 import { TransactionsModule } from '../transactions/transactions.module';
 import { AllItemsSynchronizer } from './application/all-items-synchronizer';
 import { BankDataImporter } from './application/bank-data-importer';
@@ -16,6 +17,7 @@ import { GetSyncScheduleUseCase } from './application/get-sync-schedule.use-case
 import { ItemSynchronizer } from './application/item-synchronizer';
 import { ListConnectionsUseCase } from './application/list-connections.use-case';
 import { BANK_DATA_SOURCE } from './application/ports/bank-data-source';
+import { CARD_CHARGE_LINKER } from './application/ports/card-charge-linker';
 import { CONNECTION_READER } from './application/ports/connection.reader';
 import { CONNECTION_WRITER } from './application/ports/connection.writer';
 import { SYNC_COMPLETED_LISTENER } from './application/ports/sync-completed-listener';
@@ -31,6 +33,7 @@ import {
   PluggyApi,
   PluggyBankDataSource,
 } from './infrastructure/pluggy/pluggy-bank-data-source';
+import { RecurringCardChargeLinker } from './infrastructure/recurring/recurring-card-charge-linker';
 import { CronSyncJobScheduler } from './infrastructure/schedule/cron-sync-job-scheduler';
 import { ConnectionOrmEntity } from './infrastructure/typeorm/connection.orm-entity';
 import { SyncScheduleOrmEntity } from './infrastructure/typeorm/sync-schedule.orm-entity';
@@ -47,6 +50,7 @@ type Config = ConfigService<Environment, true>;
     TransactionsModule,
     CardBillsModule,
     ClassificationModule,
+    RecurringModule,
   ],
   controllers: [SyncController, SyncScheduleController],
   providers: [
@@ -75,6 +79,7 @@ type Config = ConfigService<Environment, true>;
     },
     { provide: BANK_DATA_SOURCE, useClass: PluggyBankDataSource },
     { provide: SYNC_JOB_SCHEDULER, useClass: CronSyncJobScheduler },
+    { provide: CARD_CHARGE_LINKER, useClass: RecurringCardChargeLinker },
     { provide: SYNC_COMPLETED_LISTENER, useExisting: BackgroundClassificationTrigger },
     BankDataImporter,
     ItemSynchronizer,

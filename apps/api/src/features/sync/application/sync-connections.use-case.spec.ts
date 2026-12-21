@@ -9,6 +9,7 @@ import { SyncAlreadyRunningError } from '../domain/sync-errors';
 import { mercadoPagoItem, nubankItem } from '../testing/bank-fixtures';
 import { FakeBankDataSource } from '../testing/fake-bank-data-source';
 import { InMemoryConnectionRepository } from '../testing/in-memory-connection.repository';
+import { RecordingCardChargeLinker } from '../testing/recording-card-charge-linker';
 import { RecordingSyncCompletedListener } from '../testing/recording-sync-completed-listener';
 import { AllItemsSynchronizer } from './all-items-synchronizer';
 import { BankDataImporter } from './bank-data-importer';
@@ -24,6 +25,7 @@ describe('SyncConnectionsUseCase', () => {
   let connections: InMemoryConnectionRepository;
   let clock: FakeClock;
   let listener: RecordingSyncCompletedListener;
+  let chargeLinker: RecordingCardChargeLinker;
   let syncConnections: SyncConnectionsUseCase;
   let cardBills: CardBillsTestWorld;
   let importTransactions: ImportTransactionsUseCase;
@@ -42,6 +44,7 @@ describe('SyncConnectionsUseCase', () => {
       transactions,
       transactions,
     );
+    chargeLinker = new RecordingCardChargeLinker();
     listener = new RecordingSyncCompletedListener();
     syncConnections = buildSyncConnections();
   });
@@ -66,6 +69,7 @@ describe('SyncConnectionsUseCase', () => {
         ),
         new ConnectionRecorder(connections, connections),
       ),
+      chargeLinker,
       listener,
     );
   }
@@ -226,6 +230,12 @@ describe('SyncConnectionsUseCase', () => {
     await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
 
     await expect(syncConnections.execute()).resolves.toMatchObject({ created: 2 });
+  });
+
+  it('links the card charges once the purchases are imported', async () => {
+    await syncConnections.execute();
+
+    expect(chargeLinker.runs).toBe(1);
   });
 
   it('tells the listener when a sync completes', async () => {

@@ -50,6 +50,9 @@ export class MonthlyEntryOrmEntity {
   @JoinColumn({ name: 'paid_by_transaction_id' })
   paidByTransaction?: TransactionOrmEntity;
 
+  @Column({ name: 'auto_link_blocked', type: 'boolean', default: false })
+  autoLinkBlocked: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

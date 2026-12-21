@@ -5,16 +5,23 @@ import { CategoryColor } from '../../categories/domain/category-color';
 import { CategoryName } from '../../categories/domain/category-name';
 import { InMemoryCategoryRepository } from '../../categories/testing/in-memory-category.repository';
 import { FakeClock } from '../../../shared/testing/fake-clock';
+import { ChargeableEntriesCollector } from '../application/chargeable-entries-collector';
+import { LinkCardChargesUseCase } from '../application/link-card-charges.use-case';
+import { MonthEntriesProvider } from '../application/month-entries-provider';
+import { MonthlyEntryFactory } from '../application/monthly-entry-factory';
+import { MonthlyEntryGenerator } from '../application/monthly-entry-generator';
+import { RecurringExpenseSaver } from '../application/recurring-expense-saver';
+import { UnlinkedPurchasesFinder } from '../application/unlinked-purchases-finder';
 import { InMemoryMonthlyEntryRepository } from './in-memory-monthly-entry.repository';
 import { InMemoryPaymentPurchaseReader } from './in-memory-payment-purchase.reader';
 import { InMemoryRecurringCardReader } from './in-memory-recurring-card.reader';
 import { InMemoryRecurringExpenseRepository } from './in-memory-recurring-expense.repository';
-import { HOME_CATEGORY_ID } from './recurring-builders';
+import { HOME_CATEGORY_ID, NUBANK_CARD_ID } from './recurring-builders';
 
 /** 2026-12-19 in São Paulo: the current month is December 2026. */
 export const NOW = new Date('2026-12-19T12:00:00.000Z');
 export const ARCHIVED_CATEGORY_ID = '2d9a5c74-3b65-4f70-9c2e-8b3d4e5f6a73';
-export const NUBANK_CARD_ID = '4fbc7e96-5d87-4192-9e4a-0d5f6a7b8c95';
+export { NUBANK_CARD_ID };
 export const SUBSCRIPTIONS_CATEGORY_ID = '3eab6d85-4c76-4081-8d3f-9c4e5f6a7b84';
 
 export class RecurringTestWorld {
@@ -27,6 +34,9 @@ export class RecurringTestWorld {
   readonly listCategories = new ListCategoriesUseCase(this.categories);
   readonly getActiveCategory = new GetActiveCategoryUseCase(this.categories);
 
+  readonly linkCardCharges = this.buildLinkCardCharges();
+  readonly expenseSaver = new RecurringExpenseSaver(this.expenses, this.linkCardCharges);
+
   addNubankCard(): void {
     this.cards.add({ id: NUBANK_CARD_ID, institution: 'Nubank', name: 'Ultravioleta' });
   }
@@ -37,6 +47,20 @@ export class RecurringTestWorld {
     const pets = await this.addCategory(ARCHIVED_CATEGORY_ID, 'Pets', '#7A5F17');
     pets.archive(NOW);
     await this.categories.save(pets);
+  }
+
+  private buildLinkCardCharges(): LinkCardChargesUseCase {
+    const factory = new MonthlyEntryFactory(this.entries);
+    const generator = new MonthlyEntryGenerator(this.entries, this.entries, factory);
+    return new LinkCardChargesUseCase(
+      new ChargeableEntriesCollector(
+        this.expenses,
+        new MonthEntriesProvider(generator, factory, this.clock),
+        this.clock,
+      ),
+      new UnlinkedPurchasesFinder(this.purchases, this.entries),
+      this.entries,
+    );
   }
 
   private async addCategory(id: string, name: string, color: string): Promise<Category> {

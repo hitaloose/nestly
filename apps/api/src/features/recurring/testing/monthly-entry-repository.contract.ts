@@ -92,6 +92,12 @@ export function describeMonthlyEntryRepositoryContract(
     expect((await repository.findById(DECEMBER_RENT))?.paidByTransactionId).toBe(RENT_PIX_ID);
   });
 
+  it('keeps that the user took the purchase off an entry', async () => {
+    await repository.save(aMonthlyEntry({ id: DECEMBER_RENT, autoLinkBlocked: true }));
+
+    expect((await repository.findById(DECEMBER_RENT))?.autoLinkBlocked).toBe(true);
+  });
+
   it('finds the entries paid by some purchases', async () => {
     await repository.save(
       aMonthlyEntry({ id: DECEMBER_RENT, actualCents: 180000, paidByTransactionId: RENT_PIX_ID }),

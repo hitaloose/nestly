@@ -4,6 +4,7 @@ import request from 'supertest';
 import {
   CardResponse,
   CategoryResponse,
+  MonthlyEntryListResponse,
   PaymentCandidateResponse,
   RecurringExpenseResponse,
 } from '@nestly/shared';
@@ -110,6 +111,27 @@ describe('recurring expenses charged to a card (e2e)', () => {
       name: 'Nubank Ultravioleta',
       merchantName: 'NETFLIX.COM',
     });
+  });
+
+  it('pays the bill of the month when the charge arrives in a sync, counting it once', async () => {
+    const spentBefore = (await api().get('/api/budget').query({ month: '2026-12' })).body
+      .spentCents;
+    chargeNetflix('netflix-dec', '2026-12-11', 4990);
+
+    await api().post('/api/sync');
+
+    const december: MonthlyEntryListResponse = (
+      await api().get('/api/monthly-entries').query({ month: '2026-12' })
+    ).body;
+    expect(december.entries[0]).toMatchObject({
+      name: 'Netflix',
+      status: 'settled',
+      expectedCents: 4490,
+      actualCents: 4990,
+      payment: { displayName: 'NETFLIX.COM', occurredOn: '2026-12-11' },
+    });
+    const spentAfter = (await api().get('/api/budget').query({ month: '2026-12' })).body.spentCents;
+    expect(spentAfter - spentBefore).toBe(500);
   });
 
   it('answers 404 for an unknown card and 400 for a malformed one', async () => {
