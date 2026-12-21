@@ -11,7 +11,7 @@ describe('CronSyncJobScheduler', () => {
 
   beforeEach(() => {
     registry = new SchedulerRegistry();
-    runSync = jest.fn().mockResolvedValue({ created: 0, updated: 0, syncedAt: new Date() });
+    runSync = jest.fn().mockResolvedValue({ createdIds: [], updated: 0, syncedAt: new Date() });
     scheduler = new CronSyncJobScheduler(registry, { execute: runSync });
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);

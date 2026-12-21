@@ -46,7 +46,7 @@ function toCronExpression(schedule: DailySchedule): string {
 async function runSafely(sync: SyncRunner, logger: Logger): Promise<void> {
   try {
     const result = await sync.execute();
-    logger.log(`Daily sync: ${result.created} new, ${result.updated} updated`);
+    logger.log(`Daily sync: ${result.createdIds.length} new, ${result.updated} updated`);
   } catch (error) {
     if (error instanceof SyncAlreadyRunningError) {
       logger.warn('Daily sync skipped: a manual sync is running');

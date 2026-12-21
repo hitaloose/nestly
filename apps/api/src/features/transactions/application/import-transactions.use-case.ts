@@ -34,7 +34,7 @@ export class ImportTransactionsUseCase {
     const created = createNew(reported, stored);
     const updated = updateChanged(reported, stored, reappeared);
     await this.transactionWriter.saveMany([...created, ...updated]);
-    return { created: created.length, updated: updated.length };
+    return { createdIds: created.map(({ id }) => id), updated: updated.length };
   }
 
   private async findKnown(

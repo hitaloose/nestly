@@ -20,7 +20,7 @@ export interface FetchedAccount {
 }
 
 export interface ImportResult {
-  created: number;
+  createdIds: string[];
   updated: number;
 }
 

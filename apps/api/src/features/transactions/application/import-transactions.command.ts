@@ -33,6 +33,6 @@ export interface ImportTransactionsCommand {
 }
 
 export interface ImportTransactionsResult {
-  created: number;
+  createdIds: string[];
   updated: number;
 }

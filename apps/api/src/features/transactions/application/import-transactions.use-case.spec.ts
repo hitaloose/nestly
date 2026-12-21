@@ -3,7 +3,11 @@ import { Transaction } from '../domain/transaction';
 import { aBankDetails } from '../testing/bank-details';
 import { InMemoryAccountRepository } from '../testing/in-memory-account.repository';
 import { InMemoryTransactionRepository } from '../testing/in-memory-transaction.repository';
-import { ImportTransactionsCommand, IncomingTransaction } from './import-transactions.command';
+import {
+  ImportTransactionsCommand,
+  ImportTransactionsResult,
+  IncomingTransaction,
+} from './import-transactions.command';
 import { AccountUpserter } from './account-upserter';
 import { ImportTransactionsUseCase } from './import-transactions.use-case';
 import { UnknownPluggyAccountError } from '../domain/transaction-errors';
@@ -35,6 +39,10 @@ const MAGALU: IncomingTransaction = {
   installment: { number: 3, total: 10 },
 };
 
+function countsOf({ createdIds, updated }: ImportTransactionsResult) {
+  return { created: createdIds.length, updated };
+}
+
 function commandWith(...transactions: IncomingTransaction[]): ImportTransactionsCommand {
   return { accounts: [NUBANK_CARD], transactions };
 }
@@ -62,7 +70,7 @@ describe('ImportTransactionsUseCase', () => {
   it('creates new transactions unclassified, linked to their account', async () => {
     const result = await importTransactions.execute(commandWith(IFOOD, MAGALU));
 
-    expect(result).toEqual({ created: 2, updated: 0 });
+    expect(countsOf(result)).toEqual({ created: 2, updated: 0 });
     const [account] = await accounts.findByPluggyIds(['pluggy-nubank-card']);
     const magalu = await findByPluggyId('pluggy-magalu');
     expect(magalu?.facts.accountId).toBe(account?.id);
@@ -70,12 +78,19 @@ describe('ImportTransactionsUseCase', () => {
     expect(magalu?.classificationStatus).toBe('unclassified');
   });
 
+  it('returns the ids of the transactions it created', async () => {
+    const result = await importTransactions.execute(commandWith(IFOOD, MAGALU));
+
+    const created = await transactions.findByPluggyIds(['pluggy-ifood', 'pluggy-magalu']);
+    expect([...result.createdIds].sort()).toEqual(created.map(({ id }) => id).sort());
+  });
+
   it('never duplicates a transaction imported twice', async () => {
     await importTransactions.execute(commandWith(IFOOD));
 
     const result = await importTransactions.execute(commandWith(IFOOD));
 
-    expect(result).toEqual({ created: 0, updated: 0 });
+    expect(countsOf(result)).toEqual({ created: 0, updated: 0 });
     expect(await transactions.findByPluggyIds(['pluggy-ifood'])).toHaveLength(1);
   });
 
@@ -98,7 +113,7 @@ describe('ImportTransactionsUseCase', () => {
       commandWith({ ...IFOOD, pluggyStatus: 'posted', amountCents: 6990 }),
     );
 
-    expect(result).toEqual({ created: 0, updated: 1 });
+    expect(countsOf(result)).toEqual({ created: 0, updated: 1 });
     const updated = await findByPluggyId('pluggy-ifood');
     expect(updated?.facts.pluggyStatus).toBe('posted');
     expect(updated?.facts.amount.equals(Money.fromCents(6990))).toBe(true);
@@ -116,7 +131,7 @@ describe('ImportTransactionsUseCase', () => {
       commandWith({ ...IFOOD, details: aBankDetails() }),
     );
 
-    expect(result).toEqual({ created: 0, updated: 1 });
+    expect(countsOf(result)).toEqual({ created: 0, updated: 1 });
     const updated = await findByPluggyId('pluggy-ifood');
     expect(updated?.facts.details).toEqual(aBankDetails());
     expect(updated?.categoryId).toBe('category-restaurants');
@@ -143,7 +158,7 @@ describe('ImportTransactionsUseCase', () => {
 
       const result = await importTransactions.execute(commandWith(REAPPEARED));
 
-      expect(result).toEqual({ created: 0, updated: 1 });
+      expect(countsOf(result)).toEqual({ created: 0, updated: 1 });
       expect(await findByPluggyId('pluggy-magalu')).toBeUndefined();
       const moved = await findByPluggyId('pluggy-magalu-reappeared');
       expect(moved?.id).toBe(stored.id);
@@ -157,7 +172,7 @@ describe('ImportTransactionsUseCase', () => {
 
       const result = await importTransactions.execute(commandWith(MAGALU, REAPPEARED));
 
-      expect(result).toEqual({ created: 1, updated: 0 });
+      expect(countsOf(result)).toEqual({ created: 1, updated: 0 });
       expect(await findByPluggyId('pluggy-magalu')).toBeDefined();
       expect((await findByPluggyId('pluggy-magalu-reappeared'))?.classificationStatus).toBe(
         'unclassified',
@@ -170,7 +185,7 @@ describe('ImportTransactionsUseCase', () => {
 
       const result = await importTransactions.execute(commandWith(REAPPEARED, twin));
 
-      expect(result).toEqual({ created: 1, updated: 1 });
+      expect(countsOf(result)).toEqual({ created: 1, updated: 1 });
       expect((await findByPluggyId('pluggy-magalu-reappeared'))?.classificationStatus).toBe(
         'manual',
       );

@@ -5,7 +5,7 @@ import { Connection } from '../domain/connection';
 
 export function toSyncResultResponse(result: SyncResult): SyncResultResponse {
   return {
-    created: result.created,
+    created: result.createdIds.length,
     updated: result.updated,
     syncedAt: result.syncedAt.toISOString(),
   };

@@ -82,7 +82,8 @@ describe('SyncConnectionsUseCase', () => {
   it('imports only the purchases of every configured item', async () => {
     const result = await syncConnections.execute();
 
-    expect(result).toEqual({ created: 2, updated: 0, syncedAt: NOW });
+    expect(result).toEqual({ createdIds: expect.any(Array), updated: 0, syncedAt: NOW });
+    expect(result.createdIds).toHaveLength(2);
     expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
   });
 
@@ -207,7 +208,7 @@ describe('SyncConnectionsUseCase', () => {
 
     const result = await syncConnections.execute();
 
-    expect(result.created).toBe(0);
+    expect(result.createdIds).toEqual([]);
     expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
     expect((await connections.findByItemId('item-nubank'))?.lastSyncedAt).toEqual(
       new Date('2026-12-19T10:00:00.000Z'),
@@ -229,7 +230,9 @@ describe('SyncConnectionsUseCase', () => {
     bank.failNextFetch(new Error('Pluggy is down'));
     await expect(syncConnections.execute()).rejects.toThrow('Pluggy is down');
 
-    await expect(syncConnections.execute()).resolves.toMatchObject({ created: 2 });
+    await expect(syncConnections.execute()).resolves.toMatchObject({
+      createdIds: [expect.any(String), expect.any(String)],
+    });
   });
 
   it('links the card charges once the purchases are imported', async () => {

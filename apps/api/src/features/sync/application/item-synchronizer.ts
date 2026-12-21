@@ -22,7 +22,7 @@ export interface FetchedItem {
 
 export interface ItemSyncResult {
   item: BankItem;
-  created: number;
+  createdIds: string[];
   updated: number;
   syncedAt: Date;
 }

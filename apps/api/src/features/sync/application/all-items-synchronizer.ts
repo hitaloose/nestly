@@ -5,7 +5,7 @@ import { billPaymentsOf, FetchedItem, ItemSynchronizer, ItemSyncResult } from '.
 import { SYNC_CONFIG, SyncConfig } from './ports/sync-config';
 
 export interface SyncResult {
-  created: number;
+  createdIds: string[];
   updated: number;
   syncedAt: Date;
 }
@@ -54,7 +54,7 @@ export class AllItemsSynchronizer {
 
 function summarize(results: readonly ItemSyncResult[]): SyncResult {
   return {
-    created: results.reduce((total, result) => total + result.created, 0),
+    createdIds: results.flatMap((result) => result.createdIds),
     updated: results.reduce((total, result) => total + result.updated, 0),
     syncedAt: results.reduce(
       (latest, result) => (result.syncedAt > latest ? result.syncedAt : latest),
