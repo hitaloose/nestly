@@ -89,4 +89,30 @@ describe('validateEnvironment', () => {
       /PLUGGY_ITEM_IDS/,
     );
   });
+
+  describe('Telegram', () => {
+    it('is optional', () => {
+      const environment = validateEnvironment(VALID_RAW);
+
+      expect(environment.TELEGRAM_BOT_TOKEN).toBeNull();
+      expect(environment.TELEGRAM_CHAT_IDS).toEqual([]);
+    });
+
+    it('reads the bot token and the chats separated by commas', () => {
+      const environment = validateEnvironment({
+        ...VALID_RAW,
+        TELEGRAM_BOT_TOKEN: '123:abc',
+        TELEGRAM_CHAT_IDS: ' 111 ,-222,, ',
+      });
+
+      expect(environment.TELEGRAM_BOT_TOKEN).toBe('123:abc');
+      expect(environment.TELEGRAM_CHAT_IDS).toEqual(['111', '-222']);
+    });
+
+    it('reads an empty token as missing', () => {
+      expect(
+        validateEnvironment({ ...VALID_RAW, TELEGRAM_BOT_TOKEN: '' }).TELEGRAM_BOT_TOKEN,
+      ).toBeNull();
+    });
+  });
 });

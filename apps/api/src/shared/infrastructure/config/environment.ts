@@ -13,6 +13,9 @@ export interface Environment {
   PLUGGY_CLIENT_ID: string;
   PLUGGY_CLIENT_SECRET: string;
   PLUGGY_ITEM_IDS: PluggyItemEntry[];
+  /** null when the daily report is not sent to Telegram. */
+  TELEGRAM_BOT_TOKEN: string | null;
+  TELEGRAM_CHAT_IDS: string[];
 }
 
 export function validateEnvironment(raw: Record<string, unknown>): Environment {
@@ -22,14 +25,13 @@ export function validateEnvironment(raw: Record<string, unknown>): Environment {
     PLUGGY_CLIENT_ID: readRequiredString(raw, 'PLUGGY_CLIENT_ID'),
     PLUGGY_CLIENT_SECRET: readRequiredString(raw, 'PLUGGY_CLIENT_SECRET'),
     PLUGGY_ITEM_IDS: readRequiredList(raw, PLUGGY_ITEMS_KEY).map(parsePluggyItemEntry),
+    TELEGRAM_BOT_TOKEN: readOptionalString(raw, 'TELEGRAM_BOT_TOKEN'),
+    TELEGRAM_CHAT_IDS: splitList(readOptionalString(raw, 'TELEGRAM_CHAT_IDS') ?? ''),
   };
 }
 
 function readRequiredList(raw: Record<string, unknown>, key: string): string[] {
-  const items = readRequiredString(raw, key)
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
+  const items = splitList(readRequiredString(raw, key));
   if (items.length === 0) {
     throw new Error(`Environment variable ${key} must list at least one value`);
   }
@@ -53,6 +55,18 @@ function parsePluggyItemEntry(entry: string): PluggyItemEntry {
 
 export function readDatabaseUrl(raw: Record<string, unknown>): string {
   return readRequiredString(raw, 'DATABASE_URL');
+}
+
+function splitList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function readOptionalString(raw: Record<string, unknown>, key: string): string | null {
+  const value = raw[key];
+  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 function readRequiredString(raw: Record<string, unknown>, key: string): string {

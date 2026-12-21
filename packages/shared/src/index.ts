@@ -90,3 +90,4 @@ export type {
   ForecastRecurringGroupResponse,
   ForecastResponse,
 } from './forecast';
+export type { DailyReportDeliveryResponse, DailyReportStatusResponse } from './daily-report';

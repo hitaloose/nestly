@@ -7,6 +7,7 @@ import { BudgetModule } from './features/budget/budget.module';
 import { CardBillsModule } from './features/card-bills/card-bills.module';
 import { CategoriesModule } from './features/categories/categories.module';
 import { ClassificationModule } from './features/classification/classification.module';
+import { DailyReportModule } from './features/daily-report/daily-report.module';
 import { ForecastModule } from './features/forecast/forecast.module';
 import { RecurringModule } from './features/recurring/recurring.module';
 import { SummaryModule } from './features/summary/summary.module';
@@ -39,6 +40,7 @@ const ROOT_ENV_FILE = join(__dirname, '..', '..', '..', '.env');
     CardBillsModule,
     ForecastModule,
     SyncModule,
+    DailyReportModule,
   ],
   controllers: [HealthController],
 })

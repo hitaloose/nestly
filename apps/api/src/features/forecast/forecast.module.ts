@@ -30,5 +30,6 @@ import { ForecastController } from './presentation/forecast.controller';
     MonthForecastSourcesCollector,
     GetForecastUseCase,
   ],
+  exports: [GetForecastUseCase],
 })
 export class ForecastModule {}
