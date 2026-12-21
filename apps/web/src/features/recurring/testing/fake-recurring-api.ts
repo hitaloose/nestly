@@ -90,6 +90,7 @@ export class FakeRecurringApi {
       startMonth: input.startMonth,
       endMonth: input.endMonth ?? null,
       currentAmountCents: input.amountCents,
+      card: null,
       valueVersions: [
         { effectiveFrom: input.startMonth, effectiveUntil: null, amountCents: input.amountCents },
       ],
