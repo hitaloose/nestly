@@ -1,5 +1,6 @@
 import { YearMonth } from '@nestly/shared';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
+import { isSameMerchant } from '../../../shared/domain/merchant-key';
 import { Money } from '../../../shared/domain/money';
 
 const FIRST_INSTALLMENT = 1;
@@ -150,7 +151,7 @@ export class InstallmentPlan {
     return (
       purchasedOn !== null &&
       this.props.purchasedOn?.equals(purchasedOn) === true &&
-      isSameMerchantCutShort(installment.merchantKey, this.props.merchantKey) &&
+      isSameMerchant(installment.merchantKey, this.props.merchantKey) &&
       this.isSameAmountButLeftoverCents(installment.amount)
     );
   }
@@ -175,11 +176,6 @@ export class InstallmentPlan {
   private monthOf(number: number): YearMonth {
     return this.props.firstMonth.plusMonths(number - FIRST_INSTALLMENT);
   }
-}
-
-// Mercado Pago cuts the merchant name at a different length in each installment.
-function isSameMerchantCutShort(first: string, second: string): boolean {
-  return first.startsWith(second) || second.startsWith(first);
 }
 
 function firstMonthOf(installment: BilledInstallment): YearMonth {

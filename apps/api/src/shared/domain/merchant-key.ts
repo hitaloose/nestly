@@ -14,3 +14,11 @@ export function toMerchantKey(displayName: string): string {
     .replace(REPEATED_SPACES, ' ')
     .replace(EDGE_NON_ALPHANUMERICS, '');
 }
+
+/** Mercado Pago cuts the same merchant's name at a different length in each purchase. */
+export function isSameMerchant(firstKey: string, secondKey: string): boolean {
+  if (firstKey === '' || secondKey === '') {
+    return false;
+  }
+  return firstKey.startsWith(secondKey) || secondKey.startsWith(firstKey);
+}

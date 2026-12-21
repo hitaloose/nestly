@@ -82,6 +82,15 @@ describe('/api/transactions (e2e)', () => {
     ]);
   });
 
+  it('lists the credit cards', async () => {
+    const response = await api().get('/api/cards');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      { id: expect.any(String), institution: 'Nubank', name: 'Nubank Ultravioleta' },
+    ]);
+  });
+
   it.each(['2026-13', 'dezembro', ''])('rejects the month "%s"', async (month) => {
     const response = await api().get('/api/transactions').query({ month });
 

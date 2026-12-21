@@ -55,6 +55,14 @@ export function describeAccountRepositoryContract(
     expect(found.map((account) => account.id)).toEqual([MERCADO_PAGO_CHECKING_ID]);
   });
 
+  it('finds saved accounts by kind', async () => {
+    await repository.saveMany([buildNubankCard(), buildMercadoPagoChecking()]);
+
+    const cards = await repository.findByKind('credit_card');
+
+    expect(cards.map((account) => account.id)).toEqual([NUBANK_CARD_ID]);
+  });
+
   it('answers an empty list for unknown or no ids', async () => {
     expect(await repository.findByIds([NUBANK_CARD_ID])).toEqual([]);
     expect(await repository.findByPluggyIds([])).toEqual([]);

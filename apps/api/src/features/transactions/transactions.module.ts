@@ -15,6 +15,7 @@ import { ListTransactionsByIdsUseCase } from './application/list-transactions-by
 import { ListTransactionsByPluggyIdsUseCase } from './application/list-transactions-by-pluggy-ids.use-case';
 import { ListAccountsByIdsUseCase } from './application/list-accounts-by-ids.use-case';
 import { ListAccountsByPluggyIdsUseCase } from './application/list-accounts-by-pluggy-ids.use-case';
+import { ListCardAccountsUseCase } from './application/list-card-accounts.use-case';
 import { ACCOUNT_READER } from './application/ports/account.reader';
 import { ACCOUNT_WRITER } from './application/ports/account.writer';
 import { TRANSACTION_READER } from './application/ports/transaction.reader';
@@ -23,11 +24,12 @@ import { AccountOrmEntity } from './infrastructure/typeorm/account.orm-entity';
 import { TransactionOrmEntity } from './infrastructure/typeorm/transaction.orm-entity';
 import { TypeormAccountRepository } from './infrastructure/typeorm/typeorm-account.repository';
 import { TypeormTransactionRepository } from './infrastructure/typeorm/typeorm-transaction.repository';
+import { CardsController } from './presentation/cards.controller';
 import { TransactionsController } from './presentation/transactions.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([AccountOrmEntity, TransactionOrmEntity]), CategoriesModule],
-  controllers: [TransactionsController],
+  controllers: [TransactionsController, CardsController],
   providers: [
     TypeormAccountRepository,
     TypeormTransactionRepository,
@@ -42,6 +44,7 @@ import { TransactionsController } from './presentation/transactions.controller';
     ListTransactionsByPluggyIdsUseCase,
     ListAccountsByIdsUseCase,
     ListAccountsByPluggyIdsUseCase,
+    ListCardAccountsUseCase,
     ListUnclassifiedTransactionsUseCase,
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,
@@ -57,6 +60,7 @@ import { TransactionsController } from './presentation/transactions.controller';
     ListTransactionsByPluggyIdsUseCase,
     ListAccountsByIdsUseCase,
     ListAccountsByPluggyIdsUseCase,
+    ListCardAccountsUseCase,
     ListUnclassifiedTransactionsUseCase,
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,

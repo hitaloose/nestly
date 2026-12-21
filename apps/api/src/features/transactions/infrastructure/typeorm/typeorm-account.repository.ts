@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { AccountKind } from '@nestly/shared';
 import { In, Repository } from 'typeorm';
 import { AccountReader } from '../../application/ports/account.reader';
 import { AccountWriter } from '../../application/ports/account.writer';
@@ -21,6 +22,11 @@ export class TypeormAccountRepository implements AccountReader, AccountWriter {
 
   async findByPluggyIds(pluggyAccountIds: readonly string[]): Promise<Account[]> {
     const entities = await this.repository.findBy({ pluggyAccountId: In([...pluggyAccountIds]) });
+    return entities.map(toAccount);
+  }
+
+  async findByKind(kind: AccountKind): Promise<Account[]> {
+    const entities = await this.repository.findBy({ kind });
     return entities.map(toAccount);
   }
 

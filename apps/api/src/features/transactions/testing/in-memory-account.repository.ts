@@ -1,3 +1,4 @@
+import { AccountKind } from '@nestly/shared';
 import { Account, AccountProps } from '../domain/account';
 import { AccountReader } from '../application/ports/account.reader';
 import { AccountWriter } from '../application/ports/account.writer';
@@ -11,6 +12,10 @@ export class InMemoryAccountRepository implements AccountReader, AccountWriter {
 
   async findByPluggyIds(pluggyAccountIds: readonly string[]): Promise<Account[]> {
     return this.restoreWhere((snapshot) => pluggyAccountIds.includes(snapshot.pluggyAccountId));
+  }
+
+  async findByKind(kind: AccountKind): Promise<Account[]> {
+    return this.restoreWhere((snapshot) => snapshot.kind === kind);
   }
 
   async saveMany(accounts: readonly Account[]): Promise<void> {

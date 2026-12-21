@@ -10,6 +10,7 @@ export type {
 } from './sync';
 export type {
   AccountKind,
+  CardResponse,
   ClassificationStatus,
   TransactionCategoryResponse,
   TransactionInstallmentResponse,

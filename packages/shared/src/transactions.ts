@@ -2,6 +2,13 @@ export type ClassificationStatus = 'unclassified' | 'auto' | 'needs_review' | 'm
 
 export type AccountKind = 'credit_card' | 'checking';
 
+/** A credit card of one of the connected banks. */
+export interface CardResponse {
+  id: string;
+  institution: string;
+  name: string;
+}
+
 export interface TransactionInstallmentResponse {
   number: number;
   total: number;

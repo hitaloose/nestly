@@ -1,4 +1,4 @@
-import { toMerchantKey } from './merchant-key';
+import { isSameMerchant, toMerchantKey } from './merchant-key';
 
 describe('toMerchantKey', () => {
   it('ignores letter case', () => {
@@ -32,5 +32,24 @@ describe('toMerchantKey', () => {
 
   it('keeps a number that is not an installment counter', () => {
     expect(toMerchantKey('Posto 24/7 Centro')).toBe('posto 24/7 centro');
+  });
+});
+
+describe('isSameMerchant', () => {
+  it('matches equal keys', () => {
+    expect(isSameMerchant('netflix.com', 'netflix.com')).toBe(true);
+  });
+
+  it('matches a name the bank cut short, whichever comes first', () => {
+    expect(isSameMerchant('mercadolivre*merc', 'mercadolivre*mercadoli')).toBe(true);
+    expect(isSameMerchant('mercadolivre*mercadoli', 'mercadolivre*merc')).toBe(true);
+  });
+
+  it('tells different merchants apart', () => {
+    expect(isSameMerchant('netflix.com', 'spotify')).toBe(false);
+  });
+
+  it('matches nothing with an empty key', () => {
+    expect(isSameMerchant('', 'netflix.com')).toBe(false);
   });
 });
