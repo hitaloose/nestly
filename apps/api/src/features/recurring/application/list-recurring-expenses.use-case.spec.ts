@@ -7,7 +7,7 @@ import {
   ENERGY_ID,
   RENT_ID,
 } from '../testing/recurring-builders';
-import { RecurringTestWorld } from '../testing/recurring-test-world';
+import { NUBANK_CARD_ID, RecurringTestWorld } from '../testing/recurring-test-world';
 import { ListRecurringExpensesUseCase } from './list-recurring-expenses.use-case';
 import { RecurringOverviewBuilder } from './recurring-overview-builder';
 
@@ -21,7 +21,7 @@ describe('ListRecurringExpensesUseCase', () => {
     listExpenses = new ListRecurringExpensesUseCase(
       world.expenses,
       world.listCategories,
-      new RecurringOverviewBuilder(world.entries, world.clock),
+      new RecurringOverviewBuilder(world.entries, world.clock, world.cards),
     );
   });
 
@@ -38,6 +38,18 @@ describe('ListRecurringExpensesUseCase', () => {
       'Energia',
     ]);
     expect(overviews[0]?.category.name.value).toBe('Moradia');
+  });
+
+  it('brings the card an expense is charged to, and none for the others', async () => {
+    world.addNubankCard();
+    const netflix = aRecurringExpense({ id: 'netflix', name: 'Netflix' });
+    netflix.chargeToCard(NUBANK_CARD_ID);
+    await world.expenses.save(netflix);
+    await world.expenses.save(aRecurringExpense());
+
+    const overviews = await listExpenses.execute();
+
+    expect(overviews.map((overview) => overview.card?.institution)).toEqual([undefined, 'Nubank']);
   });
 
   it('shows the value in force this month for a fixed expense', async () => {

@@ -69,6 +69,18 @@ export class PaymentPurchaseNotEligibleError extends DomainError {
   }
 }
 
+export class ChargePurchaseNotOnCardError extends DomainError {
+  constructor(transactionId: string) {
+    super(`Purchase ${transactionId} was not made on the card of the recurring expense`);
+  }
+}
+
+export class RecurringCardNotFoundError extends NotFoundError {
+  constructor(accountId: string) {
+    super(`Credit card ${accountId} was not found`);
+  }
+}
+
 export class RecurringExpenseNotFoundError extends NotFoundError {
   constructor(id: string) {
     super(`Recurring expense ${id} was not found`);

@@ -207,4 +207,48 @@ describe('RecurringExpense', () => {
       expect(rent.dueDay.value).toBe(10);
     });
   });
+
+  describe('card charge', () => {
+    it('is not charged to a card unless told so', () => {
+      expect(buildRent().cardCharge).toBeNull();
+    });
+
+    it('remembers the card and learns the merchant that charges it', () => {
+      const rent = buildRent();
+
+      rent.chargeToCard('nubank');
+      rent.learnChargeMerchant('Netflix.com');
+
+      expect(rent.cardCharge).toEqual({ accountId: 'nubank', merchantName: 'Netflix.com' });
+    });
+
+    it('keeps the merchant when moved to another card', () => {
+      const rent = buildRent();
+      rent.chargeToCard('nubank');
+      rent.learnChargeMerchant('Netflix.com');
+
+      rent.chargeToCard('mercado-pago');
+
+      expect(rent.cardCharge).toEqual({ accountId: 'mercado-pago', merchantName: 'Netflix.com' });
+    });
+
+    it('forgets the merchant along with the card', () => {
+      const rent = buildRent();
+      rent.chargeToCard('nubank');
+      rent.learnChargeMerchant('Netflix.com');
+
+      rent.stopChargingToCard();
+      rent.chargeToCard('nubank');
+
+      expect(rent.cardCharge).toEqual({ accountId: 'nubank', merchantName: null });
+    });
+
+    it('learns no merchant without a card', () => {
+      const rent = buildRent();
+
+      rent.learnChargeMerchant('Netflix.com');
+
+      expect(rent.cardCharge).toBeNull();
+    });
+  });
 });

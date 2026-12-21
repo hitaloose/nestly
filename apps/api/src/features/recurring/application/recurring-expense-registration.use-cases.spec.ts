@@ -1,7 +1,10 @@
 import { InactiveCategoryError } from '../../categories/domain/category-errors';
 import {
+  ChargePurchaseNotOnCardError,
   InvalidAdjustmentMonthError,
   InvalidDueDayError,
+  PaymentPurchaseNotFoundError,
+  RecurringCardNotFoundError,
   RecurringExpenseNotFoundError,
   RecurringExpenseNotStartedError,
   ValueAdjustmentNotAllowedError,
@@ -15,9 +18,12 @@ import {
 } from '../testing/recurring-builders';
 import {
   ARCHIVED_CATEGORY_ID,
+  NUBANK_CARD_ID,
   RecurringTestWorld,
   SUBSCRIPTIONS_CATEGORY_ID,
 } from '../testing/recurring-test-world';
+import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
+import { CardChargeAssigner } from './card-charge-assigner';
 import { AdjustRecurringValueUseCase } from './adjust-recurring-value.use-case';
 import { CreateRecurringExpenseUseCase } from './create-recurring-expense.use-case';
 import { EndRecurringExpenseUseCase } from './end-recurring-expense.use-case';
@@ -34,7 +40,12 @@ describe('recurring expense registration', () => {
   });
 
   describe('CreateRecurringExpenseUseCase', () => {
-    const create = () => new CreateRecurringExpenseUseCase(world.expenses, world.getActiveCategory);
+    const create = () =>
+      new CreateRecurringExpenseUseCase(
+        world.expenses,
+        world.getActiveCategory,
+        new CardChargeAssigner(world.cards, world.purchases),
+      );
     const rentInput = {
       name: ' Aluguel ',
       kind: 'fixed' as const,
@@ -60,6 +71,61 @@ describe('recurring expense registration', () => {
       expect(expense.endMonth?.toString()).toBe('2027-06');
     });
 
+    describe('charged to a card', () => {
+      const netflixInput = { ...rentInput, name: 'Netflix', cardAccountId: NUBANK_CARD_ID };
+
+      beforeEach(() => {
+        world.addNubankCard();
+        world.purchases.add(
+          aPaymentPurchase({
+            id: 'netflix',
+            displayName: 'Netflix.com',
+            accountId: NUBANK_CARD_ID,
+          }),
+        );
+        world.purchases.add(aPaymentPurchase({ id: 'pix', accountId: 'nubank-checking' }));
+      });
+
+      it('remembers the card and the merchant of the chosen purchase', async () => {
+        const expense = await create().execute({
+          ...netflixInput,
+          chargeTransactionId: 'netflix',
+        });
+
+        expect((await world.expenses.findById(expense.id))?.cardCharge).toEqual({
+          accountId: NUBANK_CARD_ID,
+          merchantName: 'Netflix.com',
+        });
+      });
+
+      it('knows no merchant yet when no purchase was chosen', async () => {
+        const expense = await create().execute(netflixInput);
+
+        expect(expense.cardCharge).toEqual({ accountId: NUBANK_CARD_ID, merchantName: null });
+      });
+
+      it('rejects an unknown card', async () => {
+        await expect(
+          create().execute({ ...netflixInput, cardAccountId: UNKNOWN_ID }),
+        ).rejects.toThrow(RecurringCardNotFoundError);
+      });
+
+      it('rejects a purchase that is unknown or was not made on the card', async () => {
+        await expect(
+          create().execute({ ...netflixInput, chargeTransactionId: UNKNOWN_ID }),
+        ).rejects.toThrow(PaymentPurchaseNotFoundError);
+        await expect(
+          create().execute({ ...netflixInput, chargeTransactionId: 'pix' }),
+        ).rejects.toThrow(ChargePurchaseNotOnCardError);
+      });
+
+      it('rejects a purchase without a card', async () => {
+        await expect(
+          create().execute({ ...rentInput, chargeTransactionId: 'netflix' }),
+        ).rejects.toThrow(ChargePurchaseNotOnCardError);
+      });
+    });
+
     it('rejects an archived category', async () => {
       await expect(
         create().execute({ ...rentInput, categoryId: ARCHIVED_CATEGORY_ID }),
@@ -76,7 +142,12 @@ describe('recurring expense registration', () => {
 
   describe('UpdateRecurringExpenseUseCase', () => {
     const update = () =>
-      new UpdateRecurringExpenseUseCase(world.expenses, world.expenses, world.getActiveCategory);
+      new UpdateRecurringExpenseUseCase(
+        world.expenses,
+        world.expenses,
+        world.getActiveCategory,
+        new CardChargeAssigner(world.cards, world.purchases),
+      );
 
     beforeEach(async () => {
       await world.expenses.save(aRecurringExpense());
@@ -101,6 +172,55 @@ describe('recurring expense registration', () => {
       await expect(
         update().execute({ id: RENT_ID, categoryId: ARCHIVED_CATEGORY_ID }),
       ).rejects.toThrow(InactiveCategoryError);
+    });
+
+    describe('card', () => {
+      beforeEach(async () => {
+        world.addNubankCard();
+        world.purchases.add(
+          aPaymentPurchase({
+            id: 'netflix',
+            displayName: 'Netflix.com',
+            accountId: NUBANK_CARD_ID,
+          }),
+        );
+        await update().execute({
+          id: RENT_ID,
+          cardAccountId: NUBANK_CARD_ID,
+          chargeTransactionId: 'netflix',
+        });
+      });
+
+      const storedCharge = async () => (await world.expenses.findById(RENT_ID))?.cardCharge;
+
+      it('puts an existing expense on a card', async () => {
+        expect(await storedCharge()).toEqual({
+          accountId: NUBANK_CARD_ID,
+          merchantName: 'Netflix.com',
+        });
+      });
+
+      it('keeps the card when the change does not mention it', async () => {
+        await update().execute({ id: RENT_ID, name: 'Netflix' });
+
+        expect((await storedCharge())?.accountId).toBe(NUBANK_CARD_ID);
+      });
+
+      it('learns another merchant without repeating the card', async () => {
+        world.purchases.add(
+          aPaymentPurchase({ id: 'new', displayName: 'Netflix BR', accountId: NUBANK_CARD_ID }),
+        );
+
+        await update().execute({ id: RENT_ID, chargeTransactionId: 'new' });
+
+        expect((await storedCharge())?.merchantName).toBe('Netflix BR');
+      });
+
+      it('takes the expense off the card', async () => {
+        await update().execute({ id: RENT_ID, cardAccountId: null });
+
+        expect(await storedCharge()).toBeNull();
+      });
     });
 
     it('answers not found for an unknown expense', async () => {

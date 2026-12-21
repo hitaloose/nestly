@@ -12,4 +12,12 @@ export class UpdateRecurringExpenseDto {
   @IsOptional()
   @IsInt()
   dueDay?: number;
+
+  @IsOptional()
+  @IsUUID()
+  cardAccountId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  chargeTransactionId?: string | null;
 }

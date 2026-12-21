@@ -6,9 +6,10 @@ import { GetActiveCategoryUseCase } from '../../categories/application/get-activ
 import { DueDay } from '../domain/due-day';
 import { RecurringExpense } from '../domain/recurring-expense';
 import { RecurringName } from '../domain/recurring-name';
+import { CardChargeAssigner, CardChargeChoice } from './card-charge-assigner';
 import { RECURRING_EXPENSE_WRITER, RecurringExpenseWriter } from './ports/recurring-expense.writer';
 
-export interface CreateRecurringExpenseInput {
+export interface CreateRecurringExpenseInput extends CardChargeChoice {
   name: string;
   kind: RecurringKind;
   categoryId: string;
@@ -23,11 +24,13 @@ export class CreateRecurringExpenseUseCase {
   constructor(
     @Inject(RECURRING_EXPENSE_WRITER) private readonly writer: RecurringExpenseWriter,
     private readonly getActiveCategory: GetActiveCategoryUseCase,
+    private readonly cardCharge: CardChargeAssigner,
   ) {}
 
   async execute(input: CreateRecurringExpenseInput): Promise<RecurringExpense> {
     const expense = toNewExpense(input);
     await this.getActiveCategory.execute(input.categoryId);
+    await this.cardCharge.assign(expense, input);
     await this.writer.save(expense);
     return expense;
   }

@@ -10,6 +10,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { CategoryOrmEntity } from '../../../categories/infrastructure/typeorm/category.orm-entity';
+import { AccountOrmEntity } from '../../../transactions/infrastructure/typeorm/account.orm-entity';
 import { RecurringValueVersionOrmEntity } from './recurring-value-version.orm-entity';
 import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/year-month-column';
 
@@ -41,6 +42,17 @@ export class RecurringExpenseOrmEntity {
 
   @Column({ name: 'end_month', type: 'char', length: YEAR_MONTH_LENGTH, nullable: true })
   endMonth: string | null;
+
+  @Column({ name: 'card_account_id', type: 'uuid', nullable: true })
+  cardAccountId: string | null;
+
+  @ManyToOne(() => AccountOrmEntity, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'card_account_id' })
+  cardAccount?: AccountOrmEntity;
+
+  /** As the bank names it; matched by its merchant key. */
+  @Column({ name: 'charge_merchant_name', type: 'varchar', nullable: true })
+  chargeMerchantName: string | null;
 
   @OneToMany(() => RecurringValueVersionOrmEntity, (version) => version.recurringExpense)
   valueVersions?: RecurringValueVersionOrmEntity[];

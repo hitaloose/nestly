@@ -30,6 +30,14 @@ export interface RecurringSettlementResponse {
   actualCents: number;
 }
 
+export interface RecurringCardResponse {
+  accountId: string;
+  institution: string;
+  name: string;
+  /** How the bank names whoever charges it; null until a first charge is linked. */
+  merchantName: string | null;
+}
+
 export interface RecurringExpenseResponse {
   id: string;
   name: string;
@@ -42,13 +50,22 @@ export interface RecurringExpenseResponse {
   endMonth: string | null;
   /** Fixed: the value in force this month. Estimated: the average expected this month. */
   currentAmountCents: number;
+  /** The credit card it is charged to; null when it is paid some other way. */
+  card: RecurringCardResponse | null;
   /** Oldest first. An estimated expense has a single version: its initial average. */
   valueVersions: RecurringValueVersionResponse[];
   /** The latest settled months (up to 3), oldest first. */
   recentSettlements: RecurringSettlementResponse[];
 }
 
-export interface CreateRecurringExpenseRequest {
+export interface CardChargeRequest {
+  /** Left out in an update keeps the card; null takes the expense off it. */
+  cardAccountId?: string | null;
+  /** An earlier charge made on the card, which teaches the merchant to look for. */
+  chargeTransactionId?: string | null;
+}
+
+export interface CreateRecurringExpenseRequest extends CardChargeRequest {
   name: string;
   kind: RecurringKind;
   categoryId: string;
@@ -58,7 +75,7 @@ export interface CreateRecurringExpenseRequest {
   amountCents: number;
 }
 
-export interface UpdateRecurringExpenseRequest {
+export interface UpdateRecurringExpenseRequest extends CardChargeRequest {
   name?: string;
   categoryId?: string;
   dueDay?: number;

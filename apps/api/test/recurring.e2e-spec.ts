@@ -80,6 +80,7 @@ describe('recurring expenses (e2e)', () => {
         startMonth: '2026-03',
         endMonth: null,
         currentAmountCents: 180000,
+        card: null,
         valueVersions: [{ effectiveFrom: '2026-03', effectiveUntil: null, amountCents: 180000 }],
         recentSettlements: [],
       },

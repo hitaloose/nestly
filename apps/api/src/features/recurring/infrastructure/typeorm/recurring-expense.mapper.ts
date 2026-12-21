@@ -1,5 +1,6 @@
 import { YearMonth } from '@nestly/shared';
 import { Money } from '../../../../shared/domain/money';
+import { CardCharge } from '../../domain/card-charge';
 import { DueDay } from '../../domain/due-day';
 import { RecurringExpense, ValueVersions } from '../../domain/recurring-expense';
 import { RecurringName } from '../../domain/recurring-name';
@@ -16,6 +17,7 @@ export function toRecurringExpense(entity: RecurringExpenseOrmEntity): Recurring
     dueDay: DueDay.create(entity.dueDay),
     startMonth: YearMonth.parse(entity.startMonth),
     endMonth: entity.endMonth ? YearMonth.parse(entity.endMonth) : null,
+    cardCharge: toCardCharge(entity),
     valueVersions: toValueVersions(entity),
   });
 }
@@ -29,6 +31,8 @@ export function toRecurringExpenseOrmEntity(expense: RecurringExpense): Recurrin
   entity.dueDay = expense.dueDay.value;
   entity.startMonth = expense.startMonth.toString();
   entity.endMonth = expense.endMonth?.toString() ?? null;
+  entity.cardAccountId = expense.cardCharge?.accountId ?? null;
+  entity.chargeMerchantName = expense.cardCharge?.merchantName ?? null;
   return entity;
 }
 
@@ -42,6 +46,13 @@ export function toValueVersionOrmEntities(
     entity.amountCents = version.amount.cents;
     return entity;
   });
+}
+
+function toCardCharge(entity: RecurringExpenseOrmEntity): CardCharge | null {
+  if (entity.cardAccountId === null) {
+    return null;
+  }
+  return { accountId: entity.cardAccountId, merchantName: entity.chargeMerchantName };
 }
 
 function toValueVersions(entity: RecurringExpenseOrmEntity): ValueVersions {

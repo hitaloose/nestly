@@ -18,7 +18,10 @@ import {
   anEstimatedExpense,
   HOME_CATEGORY_ID,
 } from '../../testing/recurring-builders';
-import { describeRecurringExpenseRepositoryContract } from '../../testing/recurring-expense-repository.contract';
+import {
+  CARD_ID,
+  describeRecurringExpenseRepositoryContract,
+} from '../../testing/recurring-expense-repository.contract';
 import { AccountOrmEntity } from '../../../transactions/infrastructure/typeorm/account.orm-entity';
 import { TransactionOrmEntity } from '../../../transactions/infrastructure/typeorm/transaction.orm-entity';
 import { MonthlyEntryOrmEntity } from './monthly-entry.orm-entity';
@@ -26,8 +29,6 @@ import { RecurringExpenseOrmEntity } from './recurring-expense.orm-entity';
 import { RecurringValueVersionOrmEntity } from './recurring-value-version.orm-entity';
 import { TypeormMonthlyEntryRepository } from './typeorm-monthly-entry.repository';
 import { TypeormRecurringExpenseRepository } from './typeorm-recurring-expense.repository';
-
-const ACCOUNT_ID = 'd29b8e1a-5daf-4a67-8c23-9eafb0c1d2e9';
 
 const ENTITIES = [
   CategoryOrmEntity,
@@ -62,20 +63,24 @@ describe('TypeORM recurring repositories (integration)', () => {
     );
   }
 
-  async function insertPurchases(): Promise<void> {
+  async function insertCard(): Promise<void> {
     await dataSource.query('TRUNCATE TABLE account CASCADE');
     await dataSource.query(
       `INSERT INTO account (id, pluggy_account_id, institution, kind, name)
-       VALUES ($1, 'pluggy-account', 'Nubank', 'checking', 'Conta')`,
-      [ACCOUNT_ID],
+       VALUES ($1, 'pluggy-account', 'Nubank', 'credit_card', 'Ultravioleta')`,
+      [CARD_ID],
     );
+  }
+
+  async function insertPurchases(): Promise<void> {
+    await insertCard();
     for (const id of [RENT_PIX_ID, ENERGY_BOLETO_ID]) {
       await dataSource.query(
         `INSERT INTO transaction
            (id, pluggy_transaction_id, account_id, description, merchant_key, amount_cents,
             occurred_on, pluggy_status, classification_status)
          VALUES ($1, $2, $3, 'Pix', 'pix', 180000, '2026-12-05', 'posted', 'unclassified')`,
-        [id, `pluggy-${id}`, ACCOUNT_ID],
+        [id, `pluggy-${id}`, CARD_ID],
       );
     }
   }
@@ -86,6 +91,7 @@ describe('TypeORM recurring repositories (integration)', () => {
   describe('TypeormRecurringExpenseRepository', () => {
     describeRecurringExpenseRepositoryContract(async () => {
       await resetWithHomeCategory();
+      await insertCard();
       return expenseRepository();
     });
   });

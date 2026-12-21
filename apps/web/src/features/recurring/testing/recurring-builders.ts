@@ -18,6 +18,7 @@ export function aRecurringExpense(
     startMonth: '2026-03',
     endMonth: null,
     currentAmountCents: 180000,
+    card: null,
     valueVersions: [{ effectiveFrom: '2026-03', effectiveUntil: null, amountCents: 180000 }],
     recentSettlements: [],
     ...overrides,
@@ -34,6 +35,7 @@ export function anEstimatedExpense(
     dueDay: 20,
     startMonth: '2026-01',
     currentAmountCents: 23000,
+    card: null,
     valueVersions: [{ effectiveFrom: '2026-01', effectiveUntil: null, amountCents: 23000 }],
     ...overrides,
   });

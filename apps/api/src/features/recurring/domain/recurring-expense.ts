@@ -1,5 +1,6 @@
 import { RecurringKind, YearMonth } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
+import { CardCharge } from './card-charge';
 import { DueDay } from './due-day';
 import { ensurePositiveAmount } from './recurring-amount';
 import {
@@ -29,6 +30,7 @@ export interface NewRecurringExpenseProps extends RecurringExpenseRegistration {
 }
 
 export interface RecurringExpenseProps extends RecurringExpenseRegistration {
+  cardCharge: CardCharge | null;
   valueVersions: ValueVersions;
 }
 
@@ -40,6 +42,7 @@ export class RecurringExpense {
   private currentCategoryId: string;
   private currentDueDay: DueDay;
   private currentEndMonth: YearMonth | null;
+  private currentCardCharge: CardCharge | null;
   private versions: [RecurringValueVersion, ...RecurringValueVersion[]];
 
   private constructor(props: RecurringExpenseProps) {
@@ -50,6 +53,7 @@ export class RecurringExpense {
     this.currentCategoryId = props.categoryId;
     this.currentDueDay = props.dueDay;
     this.currentEndMonth = props.endMonth;
+    this.currentCardCharge = props.cardCharge;
     this.versions = [...props.valueVersions];
   }
 
@@ -60,7 +64,11 @@ export class RecurringExpense {
       amount: ensurePositiveAmount(amount),
       effectiveFrom: registration.startMonth,
     };
-    return new RecurringExpense({ ...registration, valueVersions: [firstVersion] });
+    return new RecurringExpense({
+      ...registration,
+      cardCharge: null,
+      valueVersions: [firstVersion],
+    });
   }
 
   static restore(props: RecurringExpenseProps): RecurringExpense {
@@ -81,6 +89,10 @@ export class RecurringExpense {
 
   get endMonth(): YearMonth | null {
     return this.currentEndMonth;
+  }
+
+  get cardCharge(): CardCharge | null {
+    return this.currentCardCharge;
   }
 
   get valueVersions(): ValueVersions {
@@ -105,6 +117,24 @@ export class RecurringExpense {
 
   changeDueDay(dueDay: DueDay): void {
     this.currentDueDay = dueDay;
+  }
+
+  // The same merchant goes on charging when the subscription moves to another card.
+  chargeToCard(accountId: string): void {
+    this.currentCardCharge = {
+      accountId,
+      merchantName: this.currentCardCharge?.merchantName ?? null,
+    };
+  }
+
+  learnChargeMerchant(merchantName: string): void {
+    if (this.currentCardCharge !== null) {
+      this.currentCardCharge = { ...this.currentCardCharge, merchantName };
+    }
+  }
+
+  stopChargingToCard(): void {
+    this.currentCardCharge = null;
   }
 
   isActiveIn(month: YearMonth): boolean {

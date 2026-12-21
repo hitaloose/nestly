@@ -40,6 +40,11 @@ import { MonthlyEntriesController } from './presentation/monthly-entries.control
 import { MonthlyEntryPaymentController } from './presentation/monthly-entry-payment.controller';
 import { RecurringExpenseLifecycleController } from './presentation/recurring-expense-lifecycle.controller';
 import { RecurringExpensesController } from './presentation/recurring-expenses.controller';
+import { CardChargeAssigner } from './application/card-charge-assigner';
+import { ListCardChargeOptionsUseCase } from './application/list-card-charge-options.use-case';
+import { RECURRING_CARD_READER } from './application/ports/recurring-card.reader';
+import { TransactionsRecurringCardReader } from './infrastructure/transactions/transactions-recurring-card.reader';
+import { CardChargesController } from './presentation/card-charges.controller';
 
 @Module({
   imports: [
@@ -52,6 +57,7 @@ import { RecurringExpensesController } from './presentation/recurring-expenses.c
     TransactionsModule,
   ],
   controllers: [
+    CardChargesController,
     RecurringExpensesController,
     RecurringExpenseLifecycleController,
     MonthlyEntriesController,
@@ -66,7 +72,10 @@ import { RecurringExpensesController } from './presentation/recurring-expenses.c
     { provide: MONTHLY_ENTRY_READER, useExisting: TypeormMonthlyEntryRepository },
     { provide: MONTHLY_ENTRY_WRITER, useExisting: TypeormMonthlyEntryRepository },
     { provide: PAYMENT_PURCHASE_READER, useClass: TransactionsPaymentPurchaseReader },
+    { provide: RECURRING_CARD_READER, useClass: TransactionsRecurringCardReader },
     { provide: CLOCK, useClass: SystemClock },
+    CardChargeAssigner,
+    ListCardChargeOptionsUseCase,
     CreateRecurringExpenseUseCase,
     UpdateRecurringExpenseUseCase,
     AdjustRecurringValueUseCase,

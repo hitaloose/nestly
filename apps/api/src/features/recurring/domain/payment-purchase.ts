@@ -11,6 +11,13 @@ export interface PaymentPurchase {
   occurredOn: string;
 }
 
+/** A purchase with what is needed to recognize who made the charge, and where. */
+export interface CardPurchase extends PaymentPurchase {
+  displayName: string;
+  accountId: string;
+  isInstallment: boolean;
+}
+
 // A bill is often paid a few days early or late, so the months around it count too.
 export function canPayBillOf(purchase: PaymentPurchase, month: YearMonth): boolean {
   return purchase.amount.isGreaterThan(Money.zero()) && isNextTo(monthOf(purchase), month);

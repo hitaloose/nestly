@@ -42,5 +42,7 @@ function toPaymentPurchase({
     occurredOn: transaction.facts.occurredOn.value,
     displayName: transaction.displayName,
     institution: account.institution,
+    accountId: account.id,
+    isInstallment: transaction.facts.installment !== null,
   };
 }

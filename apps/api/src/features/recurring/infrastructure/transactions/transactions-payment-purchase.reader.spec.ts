@@ -45,6 +45,8 @@ describe('TransactionsPaymentPurchaseReader', () => {
       displayName: 'Pix Imobiliária Lar',
       occurredOn: '2026-11-30',
       institution: 'Nubank',
+      accountId: expect.any(String),
+      isInstallment: false,
     });
     expect(rentPix?.amount.cents).toBe(180000);
   });

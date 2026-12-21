@@ -1,11 +1,10 @@
 import { YearMonth } from '@nestly/shared';
-import { PaymentPurchase } from '../../domain/payment-purchase';
+import { CardPurchase } from '../../domain/payment-purchase';
 
 export const PAYMENT_PURCHASE_READER = Symbol('PaymentPurchaseReader');
 
 /** A bank purchase as the bills screen shows it. */
-export interface PaymentPurchaseDetails extends PaymentPurchase {
-  displayName: string;
+export interface PaymentPurchaseDetails extends CardPurchase {
   institution: string;
 }
 

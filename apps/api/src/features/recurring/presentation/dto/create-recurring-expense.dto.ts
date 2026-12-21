@@ -29,4 +29,12 @@ export class CreateRecurringExpenseDto {
 
   @IsInt()
   amountCents: number;
+
+  @IsOptional()
+  @IsUUID()
+  cardAccountId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  chargeTransactionId?: string | null;
 }

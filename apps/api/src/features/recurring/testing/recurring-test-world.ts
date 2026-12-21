@@ -7,12 +7,14 @@ import { InMemoryCategoryRepository } from '../../categories/testing/in-memory-c
 import { FakeClock } from '../../../shared/testing/fake-clock';
 import { InMemoryMonthlyEntryRepository } from './in-memory-monthly-entry.repository';
 import { InMemoryPaymentPurchaseReader } from './in-memory-payment-purchase.reader';
+import { InMemoryRecurringCardReader } from './in-memory-recurring-card.reader';
 import { InMemoryRecurringExpenseRepository } from './in-memory-recurring-expense.repository';
 import { HOME_CATEGORY_ID } from './recurring-builders';
 
 /** 2026-12-19 in São Paulo: the current month is December 2026. */
 export const NOW = new Date('2026-12-19T12:00:00.000Z');
 export const ARCHIVED_CATEGORY_ID = '2d9a5c74-3b65-4f70-9c2e-8b3d4e5f6a73';
+export const NUBANK_CARD_ID = '4fbc7e96-5d87-4192-9e4a-0d5f6a7b8c95';
 export const SUBSCRIPTIONS_CATEGORY_ID = '3eab6d85-4c76-4081-8d3f-9c4e5f6a7b84';
 
 export class RecurringTestWorld {
@@ -20,9 +22,14 @@ export class RecurringTestWorld {
   readonly categories = new InMemoryCategoryRepository();
   readonly expenses = new InMemoryRecurringExpenseRepository();
   readonly entries = new InMemoryMonthlyEntryRepository();
+  readonly cards = new InMemoryRecurringCardReader();
   readonly purchases = new InMemoryPaymentPurchaseReader();
   readonly listCategories = new ListCategoriesUseCase(this.categories);
   readonly getActiveCategory = new GetActiveCategoryUseCase(this.categories);
+
+  addNubankCard(): void {
+    this.cards.add({ id: NUBANK_CARD_ID, institution: 'Nubank', name: 'Ultravioleta' });
+  }
 
   async addDefaultCategories(): Promise<void> {
     await this.addCategory(HOME_CATEGORY_ID, 'Moradia', '#0F5E54');

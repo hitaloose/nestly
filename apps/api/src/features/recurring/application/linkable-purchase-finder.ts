@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { MonthlyEntry } from '../domain/monthly-entry';
-import {
-  PaymentPurchaseNotFoundError,
-  PurchaseAlreadyPaysAnotherBillError,
-} from '../domain/recurring-errors';
+import { PurchaseAlreadyPaysAnotherBillError } from '../domain/recurring-errors';
+import { findPaymentPurchaseOrFail } from './find-payment-purchase-or-fail';
 import { MONTHLY_ENTRY_READER, MonthlyEntryReader } from './ports/monthly-entry.reader';
 import {
   PAYMENT_PURCHASE_READER,
@@ -20,16 +18,8 @@ export class LinkablePurchaseFinder {
   ) {}
 
   async find(entry: MonthlyEntry, transactionId: string): Promise<PaymentPurchaseDetails> {
-    const purchase = await this.findPurchaseOrFail(transactionId);
+    const purchase = await findPaymentPurchaseOrFail(this.purchases, transactionId);
     await this.ensurePaysNoOtherBill(entry, purchase);
-    return purchase;
-  }
-
-  private async findPurchaseOrFail(transactionId: string): Promise<PaymentPurchaseDetails> {
-    const [purchase] = await this.purchases.findByIds([transactionId]);
-    if (!purchase) {
-      throw new PaymentPurchaseNotFoundError(transactionId);
-    }
     return purchase;
   }
 

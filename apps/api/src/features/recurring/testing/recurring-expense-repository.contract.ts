@@ -8,6 +8,9 @@ import { aRecurringExpense, anEstimatedExpense, ENERGY_ID, RENT_ID } from './rec
 
 export type RecurringExpenseRepository = RecurringExpenseReader & RecurringExpenseWriter;
 
+/** The card the repository under test must already know. */
+export const CARD_ID = 'd29b8e1a-5daf-4a67-8c23-9eafb0c1d2e9';
+
 const CURRENT_MONTH = YearMonth.parse('2026-12');
 
 export function describeRecurringExpenseRepositoryContract(
@@ -69,6 +72,20 @@ export function describeRecurringExpenseRepositoryContract(
     expect(found?.name.value).toBe('Aluguel apto');
     expect(found?.dueDay.value).toBe(10);
     expect(found?.endMonth?.toString()).toBe('2026-12');
+  });
+
+  it('keeps the card that is charged and the merchant that charges it', async () => {
+    const rent = aRecurringExpense();
+    rent.chargeToCard(CARD_ID);
+    rent.learnChargeMerchant('Netflix.com');
+    await repository.save(rent);
+
+    const found = await repository.findById(RENT_ID);
+    expect(found?.cardCharge).toEqual({ accountId: CARD_ID, merchantName: 'Netflix.com' });
+
+    found?.stopChargingToCard();
+    await repository.save(found!);
+    expect((await repository.findById(RENT_ID))?.cardCharge).toBeNull();
   });
 
   it('does not change the stored expense until it is saved', async () => {

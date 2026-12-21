@@ -30,6 +30,7 @@ function snapshotOf(expense: RecurringExpense): RecurringExpenseProps {
     dueDay: expense.dueDay,
     startMonth: expense.startMonth,
     endMonth: expense.endMonth,
+    cardCharge: expense.cardCharge,
     valueVersions: expense.valueVersions,
   };
 }

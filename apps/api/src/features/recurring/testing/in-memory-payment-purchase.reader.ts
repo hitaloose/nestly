@@ -34,6 +34,8 @@ export function aPaymentPurchase(
     occurredOn: '2026-12-05',
     displayName: 'Pix Imobiliária Lar',
     institution: 'Nubank',
+    accountId: 'nubank-checking',
+    isInstallment: false,
     ...overrides,
   };
 }
