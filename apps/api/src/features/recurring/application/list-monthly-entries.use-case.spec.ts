@@ -1,6 +1,7 @@
 import { YearMonth } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
 import {
+  aCardSubscription,
   aMonthlyEntry,
   aRecurringExpense,
   anEstimatedExpense,
@@ -10,6 +11,7 @@ import {
 import { aPaymentPurchase } from '../testing/in-memory-payment-purchase.reader';
 import { RecurringTestWorld } from '../testing/recurring-test-world';
 import { AdjustRecurringValueUseCase } from './adjust-recurring-value.use-case';
+import { CardContextLoader } from './card-context-loader';
 import { ListMonthlyEntriesUseCase, MonthBills } from './list-monthly-entries.use-case';
 import { MonthEntriesProvider } from './month-entries-provider';
 import { MonthlyEntryFactory } from './monthly-entry-factory';
@@ -30,7 +32,11 @@ describe('ListMonthlyEntriesUseCase', () => {
     listMonth = new ListMonthlyEntriesUseCase(
       world.expenses,
       new MonthEntriesProvider(generator, factory, world.clock),
-      new MonthlyBillAssembler(world.listCategories, world.purchases),
+      new MonthlyBillAssembler(
+        world.listCategories,
+        world.purchases,
+        new CardContextLoader(world.cards, world.clock),
+      ),
     );
   });
 
@@ -156,6 +162,29 @@ describe('ListMonthlyEntriesUseCase', () => {
     const december = await listMonth.execute(month('2026-12'));
 
     expect(december.bills[0]?.category.name.value).toBe('Moradia');
+  });
+
+  it('does not count a bill that only waits for its charge as one to settle', async () => {
+    world.addNubankCard();
+    await world.expenses.save(aCardSubscription({ dueDay: 20 }));
+    await world.expenses.save(aRecurringExpense());
+
+    const december = await listMonth.execute(month('2026-12'));
+
+    expect(december.openCount).toBe(1);
+    expect(december.bills.map((bill) => [bill.card?.institution, bill.awaitingCharge])).toEqual([
+      [undefined, false],
+      ['Nubank', true],
+    ]);
+  });
+
+  it('waits for no charge in a projected month', async () => {
+    world.addNubankCard();
+    await world.expenses.save(aCardSubscription());
+
+    const january = await listMonth.execute(month('2027-01'));
+
+    expect(january.bills[0]?.awaitingCharge).toBe(false);
   });
 
   it('brings the purchase that paid a bill, and none for the others', async () => {

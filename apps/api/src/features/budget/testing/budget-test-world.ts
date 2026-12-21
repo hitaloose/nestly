@@ -4,6 +4,7 @@ import { Category } from '../../categories/domain/category';
 import { CategoryColor } from '../../categories/domain/category-color';
 import { CategoryName } from '../../categories/domain/category-name';
 import { InMemoryCategoryRepository } from '../../categories/testing/in-memory-category.repository';
+import { CardContextLoader } from '../../recurring/application/card-context-loader';
 import { ListBillPaymentsUseCase } from '../../recurring/application/list-bill-payments.use-case';
 import { ListMonthlyEntriesUseCase } from '../../recurring/application/list-monthly-entries.use-case';
 import { MonthEntriesProvider } from '../../recurring/application/month-entries-provider';
@@ -12,6 +13,7 @@ import { MonthlyEntryFactory } from '../../recurring/application/monthly-entry-f
 import { MonthlyEntryGenerator } from '../../recurring/application/monthly-entry-generator';
 import { InMemoryMonthlyEntryRepository } from '../../recurring/testing/in-memory-monthly-entry.repository';
 import { InMemoryPaymentPurchaseReader } from '../../recurring/testing/in-memory-payment-purchase.reader';
+import { InMemoryRecurringCardReader } from '../../recurring/testing/in-memory-recurring-card.reader';
 import { InMemoryRecurringExpenseRepository } from '../../recurring/testing/in-memory-recurring-expense.repository';
 import { IncomingTransaction } from '../../transactions/application/import-transactions.command';
 import { ListMonthTransactionsUseCase } from '../../transactions/application/list-month-transactions.use-case';
@@ -80,7 +82,11 @@ export class BudgetTestWorld {
     return new ListMonthlyEntriesUseCase(
       this.expenses,
       new MonthEntriesProvider(generator, factory, this.clock),
-      new MonthlyBillAssembler(this.listCategories, new InMemoryPaymentPurchaseReader()),
+      new MonthlyBillAssembler(
+        this.listCategories,
+        new InMemoryPaymentPurchaseReader(),
+        new CardContextLoader(new InMemoryRecurringCardReader(), this.clock),
+      ),
     );
   }
 }

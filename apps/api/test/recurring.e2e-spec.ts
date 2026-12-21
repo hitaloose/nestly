@@ -126,6 +126,8 @@ describe('recurring expenses (e2e)', () => {
       actualCents: null,
       status: 'open',
       projected: false,
+      card: null,
+      awaitingCharge: false,
       payment: null,
     });
   });

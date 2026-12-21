@@ -53,6 +53,8 @@ export function aMonthlyEntry(overrides: Partial<MonthlyEntryResponse> = {}): Mo
     actualCents: null,
     status: 'open',
     projected: false,
+    card: null,
+    awaitingCharge: false,
     payment: null,
     ...overrides,
   };

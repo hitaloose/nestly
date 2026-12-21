@@ -43,7 +43,8 @@ function totalOf(bills: readonly MonthlyBill[]): Money {
   return Money.sum(bills.map((bill) => bill.entry.amountToCount));
 }
 
-// A projected month has nothing to settle yet.
+// A projected month has nothing to settle yet, nor does a bill the card is still to charge.
 function openCountOf(bills: readonly MonthlyBill[]): number {
-  return bills.filter((bill) => !bill.projected && !bill.entry.isSettled).length;
+  return bills.filter((bill) => !bill.projected && !bill.awaitingCharge && !bill.entry.isSettled)
+    .length;
 }

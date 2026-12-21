@@ -43,6 +43,7 @@ import { RecurringExpensesController } from './presentation/recurring-expenses.c
 import { CardChargeAssigner } from './application/card-charge-assigner';
 import { ListCardChargeOptionsUseCase } from './application/list-card-charge-options.use-case';
 import { RecurringRegistrationChanger } from './application/recurring-registration-changer';
+import { CardContextLoader } from './application/card-context-loader';
 import { ChargeableEntriesCollector } from './application/chargeable-entries-collector';
 import { EntryPaymentRecorder } from './application/entry-payment-recorder';
 import { LinkCardChargesUseCase } from './application/link-card-charges.use-case';
@@ -97,6 +98,7 @@ import { CardChargesController } from './presentation/card-charges.controller';
     MonthlyEntryFactory,
     MonthlyEntryGenerator,
     MonthEntriesProvider,
+    CardContextLoader,
     MonthlyBillAssembler,
     ListMonthlyEntriesUseCase,
     SettleMonthlyEntryUseCase,

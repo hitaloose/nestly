@@ -114,6 +114,14 @@ describe('recurring expenses charged to a card (e2e)', () => {
   });
 
   it('pays the bill of the month when the charge arrives in a sync, counting it once', async () => {
+    const waiting: MonthlyEntryListResponse = (
+      await api().get('/api/monthly-entries').query({ month: '2026-12' })
+    ).body;
+    expect(waiting.openCount).toBe(0);
+    expect(waiting.entries[0]).toMatchObject({
+      awaitingCharge: true,
+      card: { institution: 'Nubank', merchantName: 'NETFLIX.COM' },
+    });
     const spentBefore = (await api().get('/api/budget').query({ month: '2026-12' })).body
       .spentCents;
     chargeNetflix('netflix-dec', '2026-12-11', 4990);

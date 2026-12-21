@@ -1,5 +1,4 @@
 import {
-  RecurringCardResponse,
   RecurringExpenseResponse,
   RecurringSettlementResponse,
   RecurringValueVersionResponse,
@@ -7,6 +6,7 @@ import {
 import { RecurringExpenseOverview } from '../application/recurring-overview-builder';
 import { MonthlyEntry } from '../domain/monthly-entry';
 import { RecurringValueVersion } from '../domain/recurring-value-version';
+import { toRecurringCardResponse } from './recurring-card.presenter';
 import { toRecurringCategoryResponse } from './recurring-category.presenter';
 
 export function toRecurringExpenseResponse(
@@ -22,21 +22,10 @@ export function toRecurringExpenseResponse(
     startMonth: expense.startMonth.toString(),
     endMonth: expense.endMonth?.toString() ?? null,
     currentAmountCents: overview.currentAmount.cents,
-    card: toCardResponse(overview),
+    card: toRecurringCardResponse(overview.card, expense),
     valueVersions: toValueVersionResponses(expense.valueVersions),
     recentSettlements: overview.recentSettlements.flatMap(toSettlementResponse),
   };
-}
-
-function toCardResponse({ card, expense }: RecurringExpenseOverview): RecurringCardResponse | null {
-  return (
-    card && {
-      accountId: card.id,
-      institution: card.institution,
-      name: card.name,
-      merchantName: expense.cardCharge?.merchantName ?? null,
-    }
-  );
 }
 
 // A version lasts until the month before the next one starts.

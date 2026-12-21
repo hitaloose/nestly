@@ -109,6 +109,10 @@ export interface MonthlyEntryResponse {
   actualCents: number | null;
   status: MonthlyEntryStatus;
   projected: boolean;
+  /** The credit card it is charged to; null when it is paid some other way. */
+  card: RecurringCardResponse | null;
+  /** Open, but only until the card is charged: nothing to settle by hand yet. */
+  awaitingCharge: boolean;
   /** The purchase that paid this entry; the budget counts the entry instead of it. */
   payment: PaymentCandidateResponse | null;
 }
@@ -117,6 +121,7 @@ export interface MonthlyEntryListResponse {
   month: string;
   /** Actual amount of settled entries plus the expected amount of open ones. */
   totalCents: number;
+  /** Bills to settle by hand; leaves out those still waiting for the card. */
   openCount: number;
   entries: MonthlyEntryResponse[];
 }

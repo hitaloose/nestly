@@ -150,7 +150,9 @@ export class FakeRecurringApi {
     }
     entry.payment = purchase;
     entry.status = 'settled';
-    entry.actualCents = entry.kind === 'fixed' ? entry.expectedCents : purchase.amountCents;
+    entry.awaitingCharge = false;
+    entry.actualCents =
+      entry.kind === 'fixed' && !entry.card ? entry.expectedCents : purchase.amountCents;
     return noContent();
   }
 
@@ -164,7 +166,9 @@ export class FakeRecurringApi {
         (total, entry) => total + (entry.actualCents ?? entry.expectedCents),
         0,
       ),
-      openCount: entries.filter((entry) => !entry.projected && entry.status === 'open').length,
+      openCount: entries.filter(
+        (entry) => !entry.projected && !entry.awaitingCharge && entry.status === 'open',
+      ).length,
       entries,
     };
   }
@@ -192,6 +196,7 @@ function settle(entry: MonthlyEntryResponse, input: SettleMonthlyEntryRequest): 
   if (entry.kind === 'estimated' && input.actualCents === undefined) {
     return { status: 422, body: { error: 'MissingActualAmountError', message: 'missing' } };
   }
+  entry.awaitingCharge = false;
   entry.actualCents = input.actualCents ?? entry.expectedCents;
   entry.status = 'settled';
   return noContent();
