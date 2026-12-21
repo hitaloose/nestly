@@ -9,6 +9,7 @@ import {
   BankDataSource,
   BankItem,
 } from './ports/bank-data-source';
+import { ConfiguredItem } from './ports/sync-config';
 
 export interface ItemSyncResult {
   item: BankItem;
@@ -25,9 +26,9 @@ export class ItemSynchronizer {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async sync(itemId: string): Promise<ItemSyncResult> {
+  async sync({ itemId, institution }: ConfiguredItem): Promise<ItemSyncResult> {
     const syncedAt = this.clock.now();
-    const item = await this.bank.fetchItem(itemId);
+    const item = withInstitution(await this.bank.fetchItem(itemId), institution);
     const accounts = await this.bank.fetchAccounts(itemId);
     const fetched = await this.fetchAccountsData(accounts, syncWindowStart(syncedAt));
     const result = await this.importer.import(item, fetched);
@@ -49,4 +50,8 @@ export class ItemSynchronizer {
   private async fetchBills(account: BankAccount): Promise<BankBill[]> {
     return account.kind === 'credit_card' ? this.bank.fetchBills(account.pluggyAccountId) : [];
   }
+}
+
+function withInstitution(item: BankItem, institution: string | null): BankItem {
+  return institution === null ? item : { ...item, institution };
 }

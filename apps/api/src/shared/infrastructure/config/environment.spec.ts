@@ -60,7 +60,28 @@ describe('validateEnvironment', () => {
       PLUGGY_ITEM_IDS: ' item-nubank , item-mercado-pago ,',
     });
 
-    expect(environment.PLUGGY_ITEM_IDS).toEqual(['item-nubank', 'item-mercado-pago']);
+    expect(environment.PLUGGY_ITEM_IDS).toEqual([
+      { itemId: 'item-nubank', institution: null },
+      { itemId: 'item-mercado-pago', institution: null },
+    ]);
+  });
+
+  it('reads the bank name written after the item id', () => {
+    const environment = validateEnvironment({
+      ...VALID_RAW,
+      PLUGGY_ITEM_IDS: 'item-nubank: Nubank ,item-mercado-pago:Mercado Pago',
+    });
+
+    expect(environment.PLUGGY_ITEM_IDS).toEqual([
+      { itemId: 'item-nubank', institution: 'Nubank' },
+      { itemId: 'item-mercado-pago', institution: 'Mercado Pago' },
+    ]);
+  });
+
+  it('fails when an item has an empty bank name', () => {
+    expect(() => validateEnvironment({ ...VALID_RAW, PLUGGY_ITEM_IDS: 'item-nubank: ' })).toThrow(
+      /PLUGGY_ITEM_IDS/,
+    );
   });
 
   it('fails when PLUGGY_ITEM_IDS has no ids', () => {

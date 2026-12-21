@@ -354,11 +354,11 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 - Cron diário + endpoint para sincronização manual.
 - O horário do cron é **configurável pelo usuário na tela de Ajustes** (salvo no banco, não em variável de ambiente), com padrão **07:00**. O agendamento é recriado quando o horário muda. O campo fica em **Ajustes › Conexões · Meu Pluggy** ("Buscar dados todo dia às"), com a próxima busca mostrada embaixo.
 - Registra a última sincronização por conexão (para a tela de Ajustes).
-- Credenciais da Pluggy só em variáveis de ambiente. No Meu Pluggy cada banco é **um Item**: `PLUGGY_ITEM_IDS` lista os ids separados por vírgula; o nome do banco vem de `item.connector.name`.
+- Credenciais da Pluggy só em variáveis de ambiente. No Meu Pluggy cada banco é **um Item**: `PLUGGY_ITEM_IDS` lista `<item id>:<nome do banco>` separados por vírgula (ex.: `a665…:Mercado Pago,01d4…:Nubank`). O nome configurado vale para a conexão e as contas; sem nome, vale o `item.connector.name`, que nos Items do Meu Pluggy é sempre **"MeuPluggy"** (confirmado com as contas reais).
 - Sem webhooks (acesso só pela VPN): todo sync, inclusive o primeiro, lê os **últimos 90 dias** (`fetchAllTransactions` com `dateFrom`, API por cursor `/v2`) e faz upsert pelo id da Pluggy.
 - `POST /api/sync` **espera terminar** e devolve `{ created, updated, syncedAt }`; um sync em andamento (cron ou manual) faz o outro responder **409** (`SyncAlreadyRunningError`). Falha no cron é só logada.
 - `GET /api/sync/connections` (status `active` | `needs_action` | `outdated`, último sync, vencimento do consentimento) e `GET`/`PUT /api/sync/schedule` `{ time: "HH:mm" }`.
-- **Validar em produção:** se `connector.name` dos Items proxy do Meu Pluggy traz o nome do banco (e não "MeuPluggy"), se as datas convertidas para São Paulo batem com o app do banco, e se pagamento de fatura e transferência própria são reconhecidos. Se não bater, avise e pergunte antes de mudar.
+- **Validar em produção:** se as datas convertidas para São Paulo batem com o app do banco, e se pagamento de fatura e transferência própria são reconhecidos. Se não bater, avise e pergunte antes de mudar.
 
 ### Resumo diário (tela Hoje)
 - Um caso de uso gera o resumo do dia (`GetTodaySummaryUseCase` em `features/summary`, sem tabela própria): compras de **hoje e de ontem** (a Pluggy atualiza 1x por dia, então hoje costuma estar vazio), o mês × orçamento e as categorias perto do limite.
@@ -411,7 +411,7 @@ Como ficou (fase 7, só back-end + API; a tela é a fase 8):
 DATABASE_URL=
 PLUGGY_CLIENT_ID=
 PLUGGY_CLIENT_SECRET=
-PLUGGY_ITEM_IDS=   # um Item por banco no Meu Pluggy, separados por vírgula
+PLUGGY_ITEM_IDS=   # um Item por banco no Meu Pluggy: <item id>:<nome do banco>, separados por vírgula
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
 TZ=America/Sao_Paulo

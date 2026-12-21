@@ -20,8 +20,8 @@ export class AllItemsSynchronizer {
 
   async syncAll(): Promise<SyncResult> {
     const results: ItemSyncResult[] = [];
-    for (const itemId of this.config.itemIds) {
-      const result = await this.itemSynchronizer.sync(itemId);
+    for (const configured of this.config.items) {
+      const result = await this.itemSynchronizer.sync(configured);
       await this.recordConnection(result);
       results.push(result);
     }

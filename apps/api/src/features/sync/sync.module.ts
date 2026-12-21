@@ -61,7 +61,7 @@ type Config = ConfigService<Environment, true>;
       provide: SYNC_CONFIG,
       inject: [ConfigService],
       useFactory: (config: Config): SyncConfig => ({
-        itemIds: config.get('PLUGGY_ITEM_IDS', { infer: true }),
+        items: config.get('PLUGGY_ITEM_IDS', { infer: true }),
       }),
     },
     {

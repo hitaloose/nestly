@@ -43,7 +43,12 @@ describe('SyncConnectionsUseCase', () => {
     listener = new RecordingSyncCompletedListener();
     syncConnections = new SyncConnectionsUseCase(
       new AllItemsSynchronizer(
-        { itemIds: ['item-nubank', 'item-mercado-pago'] },
+        {
+          items: [
+            { itemId: 'item-nubank', institution: null },
+            { itemId: 'item-mercado-pago', institution: 'Mercado Pago (configurado)' },
+          ],
+        },
         new ItemSynchronizer(
           bank,
           new BankDataImporter(importTransactions, cardBills.recordCardBillingUseCase()),
@@ -104,6 +109,16 @@ describe('SyncConnectionsUseCase', () => {
     expect(nubank?.institution).toBe('Nubank');
     expect(nubank?.lastSyncedAt).toEqual(NOW);
     expect(mercadoPago?.status).toBe('needs_action');
+  });
+
+  it('names the bank as configured instead of by the Pluggy connector', async () => {
+    await syncConnections.execute();
+
+    const mercadoPago = await connections.findByItemId('item-mercado-pago');
+    const [shell] = await transactions.findByPluggyIds(['mp-shell']);
+    const [account] = await cardBills.accounts.findByIds([shell?.facts.accountId ?? '']);
+    expect(mercadoPago?.institution).toBe('Mercado Pago (configurado)');
+    expect(account?.institution).toBe('Mercado Pago (configurado)');
   });
 
   it('never duplicates when synced twice', async () => {
