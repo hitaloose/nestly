@@ -25,6 +25,8 @@ export type {
   LearnedMerchantCountsResponse,
 } from './classification';
 export {
+  AMOUNT_TOLERANCE_PERCENTAGE,
+  defaultPaymentCandidateFilter,
   ESTIMATED_AVERAGE_MONTHS,
   FIRST_DUE_DAY,
   LAST_DUE_DAY,
@@ -42,6 +44,7 @@ export type {
   MonthlyEntryListResponse,
   MonthlyEntryResponse,
   MonthlyEntryStatus,
+  PaymentCandidateFilter,
   PaymentCandidateResponse,
   RecurringCardResponse,
   RecurringCategoryResponse,

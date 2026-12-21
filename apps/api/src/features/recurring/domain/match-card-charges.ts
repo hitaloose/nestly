@@ -1,11 +1,10 @@
+import { AMOUNT_TOLERANCE_PERCENTAGE } from '@nestly/shared';
 import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { isSameMerchant, toMerchantKey } from '../../../shared/domain/merchant-key';
 import { MonthlyEntry } from './monthly-entry';
 import { CardPurchase, isSingleCharge } from './payment-purchase';
 import { RecurringExpense } from './recurring-expense';
 
-/** A charge this far from the expected amount is still the same bill, such as after a raise. */
-const AMOUNT_TOLERANCE_PERCENTAGE = 30;
 const FULL_PERCENTAGE = 100;
 /** A charge this many days before or after the charge day still pays that month's bill. */
 export const CHARGE_WINDOW_DAYS = 10;

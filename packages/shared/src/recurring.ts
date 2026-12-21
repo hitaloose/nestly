@@ -1,3 +1,5 @@
+import { YearMonth } from './year-month';
+
 export const RECURRING_NAME_MAX_LENGTH = 40;
 export const FIRST_DUE_DAY = 1;
 export const LAST_DUE_DAY = 31;
@@ -5,6 +7,10 @@ export const LAST_DUE_DAY = 31;
 export const ESTIMATED_AVERAGE_MONTHS = 6;
 /** The payment candidates of a bill list at most this many purchases, closest amount first. */
 export const PAYMENT_CANDIDATE_LIMIT = 30;
+/** A purchase this far from the expected amount is still likely the same bill, as after a raise. */
+export const AMOUNT_TOLERANCE_PERCENTAGE = 30;
+
+const FULL_PERCENTAGE = 100;
 
 export type RecurringKind = 'fixed' | 'estimated';
 
@@ -94,6 +100,41 @@ export interface PaymentCandidateResponse {
   /** YYYY-MM-DD */
   occurredOn: string;
   institution: string;
+}
+
+/** Which purchases to look for among those that may have paid a bill; both ends are included. */
+export interface PaymentCandidateFilter {
+  /** YYYY-MM-DD */
+  from: string;
+  /** YYYY-MM-DD */
+  to: string;
+  /** null for no lower limit. */
+  minCents: number | null;
+  /** null for no upper limit. */
+  maxCents: number | null;
+}
+
+/** Where a payment most likely is: a month around the bill, near its expected amount. */
+export function defaultPaymentCandidateFilter(
+  billMonth: YearMonth,
+  expectedCents: number,
+): PaymentCandidateFilter {
+  return {
+    from: `${billMonth.previous().toString()}-01`,
+    to: lastDayOf(billMonth.next()),
+    minCents: percentageOf(expectedCents, FULL_PERCENTAGE - AMOUNT_TOLERANCE_PERCENTAGE),
+    maxCents: percentageOf(expectedCents, FULL_PERCENTAGE + AMOUNT_TOLERANCE_PERCENTAGE),
+  };
+}
+
+// Day 0 of the following month is the last day of this one.
+function lastDayOf(month: YearMonth): string {
+  const day = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
+  return `${month.toString()}-${day}`;
+}
+
+function percentageOf(cents: number, percentage: number): number {
+  return Math.round((cents * percentage) / FULL_PERCENTAGE);
 }
 
 export interface MonthlyEntryResponse {
