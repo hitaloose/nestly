@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
 import { FakeCategoriesApi } from '../../categories/testing/fake-categories-api';
+import { FakeDailyReportApi } from '../testing/fake-daily-report-api';
 import { FakeSyncApi } from '../testing/fake-sync-api';
 import { SettingsPage } from './SettingsPage';
 
@@ -19,9 +20,15 @@ describe('SettingsPage', () => {
       schedule: { time: '07:00', nextRunAt: '2026-12-18T10:00:00.000Z' },
       syncResult: { created: 0, updated: 0, syncedAt: '2026-12-17T13:00:00.000Z' },
     });
-    stubFetch((request) =>
-      request.path.startsWith('/api/sync') ? sync.handle(request) : categories.handle(request),
-    );
+    const dailyReport = new FakeDailyReportApi({ configured: true, chatCount: 2 });
+    stubFetch((request) => {
+      if (dailyReport.handles(request.path)) {
+        return dailyReport.handle(request);
+      }
+      return request.path.startsWith('/api/sync')
+        ? sync.handle(request)
+        : categories.handle(request);
+    });
   });
 
   afterEach(() => {
@@ -56,5 +63,12 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Conexões · Meu Pluggy' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buscar agora' })).toBeInTheDocument();
+  });
+
+  it('shows the Telegram daily report', () => {
+    renderWithProviders(<SettingsPage />);
+
+    expect(screen.getByRole('heading', { name: 'Telegram' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar relatório agora' })).toBeInTheDocument();
   });
 });
