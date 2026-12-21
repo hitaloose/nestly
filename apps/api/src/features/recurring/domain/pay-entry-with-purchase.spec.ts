@@ -63,28 +63,13 @@ describe('payEntryWithPurchase', () => {
     expect(entry.paidByTransactionId).toBe('rent-pix');
   });
 
-  it.each(['2026-11-28', '2027-01-02'])(
-    'accepts a purchase on %s, a month next to the bill',
-    (day) => {
-      const entry = aMonthlyEntry({ month: '2026-12' });
+  it.each(['2026-03-05', '2027-02-01'])('accepts a purchase on %s, far from the bill', (day) => {
+    const entry = aMonthlyEntry({ month: '2026-12' });
 
-      payEntryWithPurchase(entry, aRecurringExpense(), aPurchase({ occurredOn: day }));
+    payEntryWithPurchase(entry, aRecurringExpense(), aPurchase({ occurredOn: day }));
 
-      expect(entry.paidByTransactionId).toBe('rent-pix');
-    },
-  );
-
-  it.each(['2026-10-31', '2027-02-01'])(
-    'refuses a purchase on %s, too far from the bill',
-    (day) => {
-      const entry = aMonthlyEntry({ month: '2026-12' });
-
-      expect(() =>
-        payEntryWithPurchase(entry, aRecurringExpense(), aPurchase({ occurredOn: day })),
-      ).toThrow(PaymentPurchaseNotEligibleError);
-      expect(entry.status).toBe('open');
-    },
-  );
+    expect(entry.paidByTransactionId).toBe('rent-pix');
+  });
 
   it.each([0, -5000])('refuses a purchase of %i cents, which is not money spent', (cents) => {
     const entry = aMonthlyEntry();

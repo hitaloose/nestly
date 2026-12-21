@@ -1,12 +1,13 @@
-import { PAYMENT_CANDIDATE_LIMIT, YearMonth } from '@nestly/shared';
+import { PAYMENT_CANDIDATE_LIMIT } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
-import { canPayBillOf, PaymentPurchase } from './payment-purchase';
+import { PaymentFilter } from './payment-filter';
+import { canPayBill, PaymentPurchase } from './payment-purchase';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** The bill a purchase may pay: its month, what it is expected to cost and when it is due. */
-export interface PaymentTarget {
-  month: YearMonth;
+/** What the bill is expected to cost, when it is due and where to look for its payment. */
+export interface PaymentSearch {
+  filter: PaymentFilter;
   expected: Money;
   /** YYYY-MM-DD */
   dueDate: string;
@@ -14,31 +15,31 @@ export interface PaymentTarget {
 
 /** The purchases most likely to have paid the bill: closest amount first, then closest date. */
 export function selectPaymentCandidates<Purchase extends PaymentPurchase>(
-  target: PaymentTarget,
+  search: PaymentSearch,
   purchases: readonly Purchase[],
 ): Purchase[] {
   return purchases
-    .filter((purchase) => canPayBillOf(purchase, target.month))
-    .sort((first, second) => compareLikelihood(target, first, second))
+    .filter((purchase) => canPayBill(purchase) && search.filter.accepts(purchase))
+    .sort((first, second) => compareLikelihood(search, first, second))
     .slice(0, PAYMENT_CANDIDATE_LIMIT);
 }
 
 function compareLikelihood(
-  target: PaymentTarget,
+  search: PaymentSearch,
   first: PaymentPurchase,
   second: PaymentPurchase,
 ): number {
   return (
-    amountDistance(target, first) - amountDistance(target, second) ||
-    daysFromDueDate(target, first) - daysFromDueDate(target, second)
+    amountDistance(search, first) - amountDistance(search, second) ||
+    daysFromDueDate(search, first) - daysFromDueDate(search, second)
   );
 }
 
-function amountDistance(target: PaymentTarget, purchase: PaymentPurchase): number {
-  return Math.abs(purchase.amount.cents - target.expected.cents);
+function amountDistance(search: PaymentSearch, purchase: PaymentPurchase): number {
+  return Math.abs(purchase.amount.cents - search.expected.cents);
 }
 
-function daysFromDueDate(target: PaymentTarget, purchase: PaymentPurchase): number {
-  const distance = Date.parse(purchase.occurredOn) - Date.parse(target.dueDate);
+function daysFromDueDate(search: PaymentSearch, purchase: PaymentPurchase): number {
+  const distance = Date.parse(purchase.occurredOn) - Date.parse(search.dueDate);
   return Math.abs(distance) / MILLISECONDS_PER_DAY;
 }

@@ -61,11 +61,14 @@ export class MissingActualAmountError extends DomainError {
 }
 
 export class PaymentPurchaseNotEligibleError extends DomainError {
-  constructor(transactionId: string, month: string) {
-    super(
-      `Purchase ${transactionId} cannot pay the ${month} bill: it must be money spent ` +
-        'in that month or the one before or after it',
-    );
+  constructor(transactionId: string) {
+    super(`Purchase ${transactionId} cannot pay a bill: it must be money spent`);
+  }
+}
+
+export class InvalidPaymentFilterError extends DomainError {
+  constructor() {
+    super('The period and the amounts to look for must not end before they start');
   }
 }
 

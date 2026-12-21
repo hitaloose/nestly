@@ -1,10 +1,17 @@
-import { PAYMENT_CANDIDATE_LIMIT, YearMonth } from '@nestly/shared';
+import { PAYMENT_CANDIDATE_LIMIT, PaymentCandidateFilter } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
+import { PaymentFilter } from './payment-filter';
 import { PaymentPurchase } from './payment-purchase';
-import { PaymentTarget, selectPaymentCandidates } from './select-payment-candidates';
+import { PaymentSearch, selectPaymentCandidates } from './select-payment-candidates';
 
-const RENT: PaymentTarget = {
-  month: YearMonth.parse('2026-12'),
+const ANYTHING: PaymentCandidateFilter = {
+  from: '2026-01-01',
+  to: '2027-12-31',
+  minCents: null,
+  maxCents: null,
+};
+const RENT: PaymentSearch = {
+  filter: PaymentFilter.of(ANYTHING),
   expected: Money.fromCents(180000),
   dueDate: '2026-12-05',
 };
@@ -42,15 +49,15 @@ describe('selectPaymentCandidates', () => {
     expect(idsOf(selectPaymentCandidates(RENT, purchases))).toEqual(['due-day', 'early', 'far']);
   });
 
-  it('keeps purchases from the month before and after the bill, and leaves the others out', () => {
+  it('leaves out the purchases the filter does not accept', () => {
     const purchases = [
-      aPurchase('november', 180000, '2026-11-01'),
-      aPurchase('january', 180000, '2027-01-31'),
+      aPurchase('december', 180000),
       aPurchase('october', 180000, '2026-10-31'),
-      aPurchase('february', 180000, '2027-02-01'),
+      aPurchase('too-cheap', 9999),
     ];
+    const filter = PaymentFilter.of({ ...ANYTHING, from: '2026-11-01', minCents: 10000 });
 
-    expect(idsOf(selectPaymentCandidates(RENT, purchases)).sort()).toEqual(['january', 'november']);
+    expect(idsOf(selectPaymentCandidates({ ...RENT, filter }, purchases))).toEqual(['december']);
   });
 
   it('leaves out refunds and zero amounts', () => {

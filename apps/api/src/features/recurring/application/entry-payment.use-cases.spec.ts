@@ -1,3 +1,4 @@
+import type { PaymentCandidateFilter } from '@nestly/shared';
 import { Money } from '../../../shared/domain/money';
 import {
   MonthlyEntryNotFoundError,
@@ -25,6 +26,12 @@ import { ReopenMonthlyEntryUseCase } from './reopen-monthly-entry.use-case';
 import { UnlinkedPurchasesFinder } from './unlinked-purchases-finder';
 import { UnlinkEntryPaymentUseCase } from './unlink-entry-payment.use-case';
 
+const ANY_AMOUNT: PaymentCandidateFilter = {
+  from: '2026-11-01',
+  to: '2027-01-31',
+  minCents: null,
+  maxCents: null,
+};
 const RENT_ENTRY = 'rent-december';
 const ENERGY_ENTRY = 'energy-december';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -59,15 +66,26 @@ describe('entry payment', () => {
   const stored = (id: string) => world.entries.findById(id);
 
   describe('candidates', () => {
-    it('lists the purchases around the bill month, closest amount first', async () => {
+    it('lists the purchases of the period, closest amount first', async () => {
       world.purchases.add(aPaymentPurchase({ id: 'market', amount: Money.fromCents(35000) }));
       world.purchases.add(aPaymentPurchase({ id: 'rent-pix', occurredOn: '2026-11-30' }));
       world.purchases.add(aPaymentPurchase({ id: 'october', occurredOn: '2026-10-05' }));
 
-      const candidates = await listCandidates.execute(RENT_ENTRY);
+      const candidates = await listCandidates.execute(RENT_ENTRY, ANY_AMOUNT);
 
       expect(candidates.map((candidate) => candidate.id)).toEqual(['rent-pix', 'market']);
       expect(candidates[0]?.displayName).toBe('Pix Imobiliária Lar');
+    });
+
+    it('reaches as far as the filter goes', async () => {
+      world.purchases.add(aPaymentPurchase({ id: 'march', occurredOn: '2026-03-05' }));
+
+      const candidates = await listCandidates.execute(RENT_ENTRY, {
+        ...ANY_AMOUNT,
+        from: '2026-03-01',
+      });
+
+      expect(candidates.map((candidate) => candidate.id)).toEqual(['march']);
     });
 
     it('leaves out the purchases that already paid a bill', async () => {
@@ -77,13 +95,15 @@ describe('entry payment', () => {
       );
       await link.execute({ entryId: ENERGY_ENTRY, transactionId: 'energy-boleto' });
 
-      const candidates = await listCandidates.execute(RENT_ENTRY);
+      const candidates = await listCandidates.execute(RENT_ENTRY, ANY_AMOUNT);
 
       expect(candidates.map((candidate) => candidate.id)).toEqual(['rent-pix']);
     });
 
     it('answers not found for an unknown entry', async () => {
-      await expect(listCandidates.execute(UNKNOWN_ID)).rejects.toThrow(MonthlyEntryNotFoundError);
+      await expect(listCandidates.execute(UNKNOWN_ID, ANY_AMOUNT)).rejects.toThrow(
+        MonthlyEntryNotFoundError,
+      );
     });
   });
 
@@ -162,8 +182,16 @@ describe('entry payment', () => {
       ).rejects.toThrow(PurchaseAlreadyPaysAnotherBillError);
     });
 
-    it('refuses a purchase too far from the bill month', async () => {
-      world.purchases.add(aPaymentPurchase({ occurredOn: '2026-10-05' }));
+    it('accepts a purchase far from the bill month', async () => {
+      world.purchases.add(aPaymentPurchase({ occurredOn: '2026-03-05' }));
+
+      await link.execute({ entryId: RENT_ENTRY, transactionId: 'rent-pix' });
+
+      expect((await stored(RENT_ENTRY))?.paidByTransactionId).toBe('rent-pix');
+    });
+
+    it('refuses a refund', async () => {
+      world.purchases.add(aPaymentPurchase({ amount: Money.fromCents(-180000) }));
 
       await expect(
         link.execute({ entryId: RENT_ENTRY, transactionId: 'rent-pix' }),

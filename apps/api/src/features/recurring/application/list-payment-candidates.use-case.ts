@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { MonthlyEntry } from '../domain/monthly-entry';
-import { RecurringExpense } from '../domain/recurring-expense';
-import { PaymentTarget, selectPaymentCandidates } from '../domain/select-payment-candidates';
+import { PaymentCandidateFilter } from '@nestly/shared';
+import { PaymentFilter } from '../domain/payment-filter';
+import { selectPaymentCandidates } from '../domain/select-payment-candidates';
 import { EntryWithExpenseLoader } from './entry-with-expense-loader';
 import { PaymentPurchaseDetails } from './ports/payment-purchase.reader';
 import { UnlinkedPurchasesFinder } from './unlinked-purchases-finder';
@@ -13,17 +13,18 @@ export class ListPaymentCandidatesUseCase {
     private readonly unlinkedPurchases: UnlinkedPurchasesFinder,
   ) {}
 
-  async execute(entryId: string): Promise<PaymentPurchaseDetails[]> {
+  async execute(
+    entryId: string,
+    wanted: PaymentCandidateFilter,
+  ): Promise<PaymentPurchaseDetails[]> {
+    const filter = PaymentFilter.of(wanted);
     const { entry, expense } = await this.entryLoader.load(entryId);
-    const unlinked = await this.unlinkedPurchases.findAround([entry.month]);
-    return selectPaymentCandidates(paymentTargetOf(entry, expense), unlinked);
+    const unlinked = await this.unlinkedPurchases.findInPeriod(filter.from, filter.to);
+    const search = {
+      filter,
+      expected: entry.expected,
+      dueDate: expense.dueDay.dueDateIn(entry.month),
+    };
+    return selectPaymentCandidates(search, unlinked);
   }
-}
-
-function paymentTargetOf(entry: MonthlyEntry, expense: RecurringExpense): PaymentTarget {
-  return {
-    month: entry.month,
-    expected: entry.expected,
-    dueDate: expense.dueDay.dueDateIn(entry.month),
-  };
 }

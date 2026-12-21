@@ -1,5 +1,5 @@
 import { MonthlyEntry } from './monthly-entry';
-import { canPayBillOf, PaymentPurchase } from './payment-purchase';
+import { canPayBill, PaymentPurchase } from './payment-purchase';
 import { RecurringExpense } from './recurring-expense';
 import { PaymentPurchaseNotEligibleError } from './recurring-errors';
 
@@ -12,8 +12,8 @@ export function payEntryWithPurchase(
   expense: RecurringExpense,
   purchase: PaymentPurchase,
 ): void {
-  if (!canPayBillOf(purchase, entry.month)) {
-    throw new PaymentPurchaseNotEligibleError(purchase.id, entry.month.toString());
+  if (!canPayBill(purchase)) {
+    throw new PaymentPurchaseNotEligibleError(purchase.id);
   }
   settleWithPurchase(entry, expense, purchase);
   entry.linkPayment(purchase.id);
