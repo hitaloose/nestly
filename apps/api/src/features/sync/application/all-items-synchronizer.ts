@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { BillPaymentMatcher } from '../domain/bill-payment-matcher';
 import { ConnectionRecorder } from './connection-recorder';
-import { ItemSynchronizer, ItemSyncResult } from './item-synchronizer';
+import { billPaymentsOf, FetchedItem, ItemSynchronizer, ItemSyncResult } from './item-synchronizer';
 import { SYNC_CONFIG, SyncConfig } from './ports/sync-config';
 
 export interface SyncResult {
@@ -9,7 +10,10 @@ export interface SyncResult {
   syncedAt: Date;
 }
 
-/** Syncs every configured Pluggy item in turn and records each connection. */
+/**
+ * Syncs every configured Pluggy item and records each connection. All items are fetched before
+ * any is imported, since a debit in one bank may pay the card bill of another.
+ */
 @Injectable()
 export class AllItemsSynchronizer {
   constructor(
@@ -19,13 +23,23 @@ export class AllItemsSynchronizer {
   ) {}
 
   async syncAll(): Promise<SyncResult> {
+    const fetchedItems = await this.fetchAll();
+    const billPayments = new BillPaymentMatcher(fetchedItems.flatMap(billPaymentsOf));
     const results: ItemSyncResult[] = [];
-    for (const configured of this.config.items) {
-      const result = await this.itemSynchronizer.sync(configured);
+    for (const fetched of fetchedItems) {
+      const result = await this.itemSynchronizer.import(fetched, billPayments);
       await this.recordConnection(result);
       results.push(result);
     }
     return summarize(results);
+  }
+
+  private async fetchAll(): Promise<FetchedItem[]> {
+    const fetchedItems: FetchedItem[] = [];
+    for (const configured of this.config.items) {
+      fetchedItems.push(await this.itemSynchronizer.fetch(configured));
+    }
+    return fetchedItems;
   }
 
   private async recordConnection({ item, syncedAt }: ItemSyncResult): Promise<void> {

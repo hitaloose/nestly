@@ -62,4 +62,12 @@ describe('CalendarDate', () => {
     expect(december17.isBefore(CalendarDate.parse('2026-12-17'))).toBe(false);
     expect(december17.isBefore(CalendarDate.parse('2026-11-30'))).toBe(false);
   });
+
+  it('counts the days between two dates, in either order', () => {
+    const december2 = CalendarDate.parse('2026-12-02');
+
+    expect(december2.daysApartFrom(CalendarDate.parse('2026-12-04'))).toBe(2);
+    expect(december2.daysApartFrom(CalendarDate.parse('2026-11-30'))).toBe(2);
+    expect(december2.daysApartFrom(december2)).toBe(0);
+  });
 });

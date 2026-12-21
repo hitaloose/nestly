@@ -78,6 +78,10 @@ export function toBankBill(bill: CreditCardBills, pluggyAccountId: string): Bank
     closingDate: bill.billClosingDate ? toCalendarDay(bill.billClosingDate) : null,
     totalCents: toCents(bill.totalAmount),
     paidCents: bill.payments.reduce((total, payment) => total + toCents(payment.amount), 0),
+    payments: bill.payments.map((payment) => ({
+      amountCents: toCents(payment.amount),
+      paidOn: toCalendarDay(payment.paymentDate),
+    })),
   };
 }
 

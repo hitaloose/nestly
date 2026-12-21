@@ -25,6 +25,7 @@ describe('SyncConnectionsUseCase', () => {
   let listener: RecordingSyncCompletedListener;
   let syncConnections: SyncConnectionsUseCase;
   let cardBills: CardBillsTestWorld;
+  let importTransactions: ImportTransactionsUseCase;
 
   beforeEach(() => {
     bank = new FakeBankDataSource();
@@ -35,13 +36,17 @@ describe('SyncConnectionsUseCase', () => {
     transactions = cardBills.transactions;
     connections = new InMemoryConnectionRepository();
     clock = new FakeClock(NOW);
-    const importTransactions = new ImportTransactionsUseCase(
+    importTransactions = new ImportTransactionsUseCase(
       new AccountUpserter(accounts, accounts),
       transactions,
       transactions,
     );
     listener = new RecordingSyncCompletedListener();
-    syncConnections = new SyncConnectionsUseCase(
+    syncConnections = buildSyncConnections();
+  });
+
+  function buildSyncConnections(): SyncConnectionsUseCase {
+    return new SyncConnectionsUseCase(
       new AllItemsSynchronizer(
         {
           items: [
@@ -58,7 +63,7 @@ describe('SyncConnectionsUseCase', () => {
       ),
       listener,
     );
-  });
+  }
 
   async function importedIds(): Promise<string[]> {
     const december = await transactions.findByMonth(YearMonth.parse('2026-12'));
@@ -119,6 +124,39 @@ describe('SyncConnectionsUseCase', () => {
     const [account] = await cardBills.accounts.findByIds([shell?.facts.accountId ?? '']);
     expect(mercadoPago?.institution).toBe('Mercado Pago (configurado)');
     expect(account?.institution).toBe('Mercado Pago (configurado)');
+  });
+
+  it('leaves out the debit that paid a card bill of another bank', async () => {
+    const nubank = nubankItem();
+    nubank.bills = [
+      {
+        pluggyBillId: 'pluggy-bill-dec',
+        pluggyAccountId: 'nubank-card',
+        dueDate: '2026-12-04',
+        closingDate: '2026-11-27',
+        totalCents: 150000,
+        paidCents: 150000,
+        payments: [{ amountCents: 150000, paidOn: '2026-12-02' }],
+      },
+    ];
+    const mercadoPago = mercadoPagoItem();
+    mercadoPago.transactions.push({
+      ...mercadoPago.transactions[0]!,
+      pluggyTransactionId: 'mp-pays-nubank-bill',
+      description: 'Pix enviado Nu Pagamentos',
+      merchantName: null,
+      amountCents: -150000,
+      occurredOn: '2026-12-02',
+      receiverDocument: '18.236.120/0001-58',
+    });
+    bank = new FakeBankDataSource();
+    bank.addItem(nubank);
+    bank.addItem(mercadoPago);
+    syncConnections = buildSyncConnections();
+
+    await syncConnections.execute();
+
+    expect(await importedIds()).toEqual(['mp-shell', 'nubank-ifood']);
   });
 
   it('never duplicates when synced twice', async () => {

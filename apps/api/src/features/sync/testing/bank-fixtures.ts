@@ -137,6 +137,7 @@ export function nubankItemWithClosedBill(): FakeBankItem {
         closingDate: '2026-11-26',
         totalCents: 128460,
         paidCents: 128460,
+        payments: [{ amountCents: 128460, paidOn: '2026-12-02' }],
       },
     ],
   };

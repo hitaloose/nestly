@@ -32,6 +32,8 @@ export interface BankBill {
   closingDate: string | null;
   totalCents: number;
   paidCents: number;
+  /** paidOn: calendar day YYYY-MM-DD. */
+  payments: readonly { amountCents: number; paidOn: string }[];
 }
 
 export interface BankTransaction extends Pick<

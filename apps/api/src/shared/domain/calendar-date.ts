@@ -59,6 +59,11 @@ export class CalendarDate {
     return this.value < other.value;
   }
 
+  /** Days between the two dates, whichever comes first. */
+  daysApartFrom(other: CalendarDate): number {
+    return Math.abs(differenceInCalendarDays(this.toDate(), other.toDate()));
+  }
+
   equals(other: CalendarDate): boolean {
     return this.value === other.value;
   }

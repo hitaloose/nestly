@@ -179,6 +179,10 @@ describe('Pluggy mappers', () => {
         closingDate: '2026-11-26',
         totalCents: 128460,
         paidCents: 128460,
+        payments: [
+          { amountCents: 100000, paidOn: '2026-12-02' },
+          { amountCents: 28460, paidOn: '2026-12-03' },
+        ],
       });
     });
 

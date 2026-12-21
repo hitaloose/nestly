@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { CLOCK, Clock } from '../../../shared/domain/clock';
+import { BillPaymentMatcher, CardBillPayment } from '../domain/bill-payment-matcher';
 import { syncWindowStart } from '../domain/sync-window';
 import { BankDataImporter, FetchedAccount } from './bank-data-importer';
 import {
@@ -10,6 +12,13 @@ import {
   BankItem,
 } from './ports/bank-data-source';
 import { ConfiguredItem } from './ports/sync-config';
+
+/** Everything the bank sent about one item, not imported yet. */
+export interface FetchedItem {
+  item: BankItem;
+  accounts: readonly FetchedAccount[];
+  syncedAt: Date;
+}
 
 export interface ItemSyncResult {
   item: BankItem;
@@ -26,12 +35,22 @@ export class ItemSynchronizer {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async sync({ itemId, institution }: ConfiguredItem): Promise<ItemSyncResult> {
+  async fetch({ itemId, institution }: ConfiguredItem): Promise<FetchedItem> {
     const syncedAt = this.clock.now();
     const item = withInstitution(await this.bank.fetchItem(itemId), institution);
     const accounts = await this.bank.fetchAccounts(itemId);
-    const fetched = await this.fetchAccountsData(accounts, syncWindowStart(syncedAt));
-    const result = await this.importer.import(item, fetched);
+    return {
+      item,
+      accounts: await this.fetchAccountsData(accounts, syncWindowStart(syncedAt)),
+      syncedAt,
+    };
+  }
+
+  async import(
+    { item, accounts, syncedAt }: FetchedItem,
+    billPayments: BillPaymentMatcher,
+  ): Promise<ItemSyncResult> {
+    const result = await this.importer.import(item, accounts, billPayments);
     return { item, ...result, syncedAt };
   }
 
@@ -50,6 +69,18 @@ export class ItemSynchronizer {
   private async fetchBills(account: BankAccount): Promise<BankBill[]> {
     return account.kind === 'credit_card' ? this.bank.fetchBills(account.pluggyAccountId) : [];
   }
+}
+
+/** The payments listed on the card bills of the item. */
+export function billPaymentsOf({ accounts }: FetchedItem): CardBillPayment[] {
+  return accounts.flatMap(({ bills }) =>
+    bills.flatMap(({ payments }) =>
+      payments.map(({ amountCents, paidOn }) => ({
+        amountCents,
+        paidOn: CalendarDate.parse(paidOn),
+      })),
+    ),
+  );
 }
 
 function withInstitution(item: BankItem, institution: string | null): BankItem {

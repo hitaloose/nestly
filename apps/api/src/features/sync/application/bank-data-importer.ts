@@ -6,6 +6,8 @@ import {
   IncomingTransaction,
 } from '../../transactions/application/import-transactions.command';
 import { ImportTransactionsUseCase } from '../../transactions/application/import-transactions.use-case';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
+import { BillPaymentMatcher } from '../domain/bill-payment-matcher';
 import { importableAmountCents } from '../domain/importable-amount';
 import { BankAccount, BankBill, BankItem, BankTransaction } from './ports/bank-data-source';
 
@@ -26,6 +28,11 @@ interface ImportablePurchase {
   amountCents: number;
 }
 
+interface AccountPurchases {
+  data: FetchedAccount;
+  purchases: ImportablePurchase[];
+}
+
 /** Hands the purchases to transactions, then the cards' bills to card-bills. */
 @Injectable()
 export class BankDataImporter {
@@ -34,33 +41,57 @@ export class BankDataImporter {
     private readonly recordCardBilling: RecordCardBillingUseCase,
   ) {}
 
-  async import(item: BankItem, fetched: readonly FetchedAccount[]): Promise<ImportResult> {
+  async import(
+    item: BankItem,
+    fetched: readonly FetchedAccount[],
+    billPayments: BillPaymentMatcher,
+  ): Promise<ImportResult> {
+    const byAccount = fetched.map((data) => ({
+      data,
+      purchases: importablePurchasesOf(data, billPayments),
+    }));
     const result = await this.importTransactions.execute({
       accounts: fetched.map(({ account }) => toIncomingAccount(account, item)),
-      transactions: fetched.flatMap((data) =>
-        importablePurchasesOf(data).map(toIncomingTransaction),
-      ),
+      transactions: byAccount.flatMap(({ purchases }) => purchases.map(toIncomingTransaction)),
     });
     await this.recordCardBilling.execute({
-      cards: fetched.filter(isCreditCard).map(toCardBillingInput),
+      cards: byAccount.filter(isCreditCard).map(toCardBillingInput),
     });
     return result;
   }
 }
 
-function isCreditCard({ account }: FetchedAccount): boolean {
-  return account.kind === 'credit_card';
+function isCreditCard({ data }: AccountPurchases): boolean {
+  return data.account.kind === 'credit_card';
 }
 
-function importablePurchasesOf({ account, transactions }: FetchedAccount): ImportablePurchase[] {
+function importablePurchasesOf(
+  { account, transactions }: FetchedAccount,
+  billPayments: BillPaymentMatcher,
+): ImportablePurchase[] {
   return transactions.flatMap((transaction) => {
     const amountCents = importableAmountCents({
       ...transaction,
       accountKind: account.kind,
       accountOwnerDocument: account.ownerDocument,
     });
-    return amountCents === null ? [] : [{ transaction, amountCents }];
+    if (amountCents === null || paidACardBill(account, transaction, amountCents, billPayments)) {
+      return [];
+    }
+    return [{ transaction, amountCents }];
   });
+}
+
+function paidACardBill(
+  account: BankAccount,
+  transaction: BankTransaction,
+  amountCents: number,
+  billPayments: BillPaymentMatcher,
+): boolean {
+  return (
+    account.kind === 'checking' &&
+    billPayments.claim({ amountCents, occurredOn: CalendarDate.parse(transaction.occurredOn) })
+  );
 }
 
 function toIncomingAccount(account: BankAccount, item: BankItem): IncomingAccount {
@@ -88,12 +119,12 @@ function toIncomingTransaction({
   };
 }
 
-function toCardBillingInput(data: FetchedAccount): CardBillingInput {
+function toCardBillingInput({ data, purchases }: AccountPurchases): CardBillingInput {
   return {
     pluggyAccountId: data.account.pluggyAccountId,
     billingCycle: data.account.billingCycle,
-    bills: data.bills.map(({ pluggyAccountId: _account, ...bill }) => bill),
-    purchases: importablePurchasesOf(data).map(({ transaction }) => ({
+    bills: data.bills.map(({ pluggyAccountId: _account, payments: _payments, ...bill }) => bill),
+    purchases: purchases.map(({ transaction }) => ({
       pluggyTransactionId: transaction.pluggyTransactionId,
       billId: transaction.billId,
       billForecastMonth: transaction.billForecastMonth,
