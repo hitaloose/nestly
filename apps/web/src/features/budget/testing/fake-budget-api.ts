@@ -1,7 +1,12 @@
-import type { CategoryLimitResponse, MonthBudgetResponse } from '@nestly/shared';
+import type {
+  CategoryLimitResponse,
+  CategorySpendingResponse,
+  MonthBudgetResponse,
+} from '@nestly/shared';
 import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-fetch';
 
 const BUDGET_PATH = /^\/api\/budget\?month=(\d{4}-\d{2})$/;
+const SPENDING_PATH = /^\/api\/budget\/(categories\/[^/?]+|uncategorized)\?month=(\d{4}-\d{2})$/;
 const LIMITS_PATH = '/api/budget/limits';
 const LIMIT_ITEM_PATH = /^\/api\/budget\/limits\/([^/]+)$/;
 
@@ -14,6 +19,8 @@ export interface RecordedCall {
 // Mirrors the budget endpoints the screens use.
 export class FakeBudgetApi {
   readonly calls: RecordedCall[] = [];
+  /** By path and month, such as 'categories/market 2026-12' or 'uncategorized 2026-12'. */
+  spendings: Record<string, CategorySpendingResponse> = {};
   private limits: CategoryLimitResponse[];
 
   constructor(
@@ -29,6 +36,11 @@ export class FakeBudgetApi {
     const budgetMatch = BUDGET_PATH.exec(request.path);
     if (budgetMatch) {
       return this.budgetOf(budgetMatch[1]!);
+    }
+    const [, scope, month] = SPENDING_PATH.exec(request.path) ?? [];
+    if (scope && month) {
+      const spending = this.spendings[`${scope} ${month}`];
+      return spending ? { status: 200, body: spending } : notFound();
     }
     if (request.path === LIMITS_PATH) {
       return { status: 200, body: this.limits };

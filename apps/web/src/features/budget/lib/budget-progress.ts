@@ -10,7 +10,10 @@ const TONE_BY_STATUS: Record<BudgetStatus, ProgressTone> = {
 };
 
 /** Share of the limit already spent; a zero limit is full as soon as anything is spent. */
-export function progressOf({ spentCents, limitCents }: CategoryBudgetResponse): number {
+export function progressOf({
+  spentCents,
+  limitCents,
+}: Pick<CategoryBudgetResponse, 'spentCents' | 'limitCents'>): number {
   if (!limitCents) {
     return spentCents > 0 ? FULL_PERCENTAGE : 0;
   }

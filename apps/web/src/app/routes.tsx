@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { BudgetPage } from '../features/budget/pages/BudgetPage';
+import { CategorySpendingPage } from '../features/budget/pages/CategorySpendingPage';
 import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
 import { ForecastPage } from '../features/forecast/pages/ForecastPage';
 import { MonthlyBillsPage } from '../features/recurring/pages/MonthlyBillsPage';
@@ -18,6 +19,8 @@ export const routes: RouteObject[] = [
       { path: 'transactions', element: <TransactionsPage /> },
       { path: 'transactions/bills', element: <MonthlyBillsPage /> },
       { path: 'budget', element: <BudgetPage /> },
+      { path: 'budget/categories/:categoryId', element: <CategorySpendingPage /> },
+      { path: 'budget/uncategorized', element: <CategorySpendingPage /> },
       { path: 'forecast', element: <ForecastPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/recurring', element: <RecurringPage /> },

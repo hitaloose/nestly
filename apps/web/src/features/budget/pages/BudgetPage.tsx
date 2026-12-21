@@ -1,4 +1,4 @@
-import type { MonthBudgetResponse } from '@nestly/shared';
+import { YearMonth, type MonthBudgetResponse } from '@nestly/shared';
 import { Link } from 'react-router';
 import { useSelectedMonth } from '../../../shared/lib/useSelectedMonth';
 import { MonthSwitcher } from '../../../shared/ui/MonthSwitcher';
@@ -7,6 +7,7 @@ import { BudgetSection } from '../components/BudgetSection';
 import { BudgetSummaryCard } from '../components/BudgetSummaryCard';
 import { CategoryBudgetRow, UncategorizedRow } from '../components/CategoryBudgetRow';
 import { useMonthBudget } from '../hooks/useMonthBudget';
+import { categorySpendingPath, uncategorizedSpendingPath } from '../lib/category-spending-path';
 
 export function BudgetPage() {
   const [month, selectMonth] = useSelectedMonth();
@@ -28,6 +29,7 @@ export function BudgetPage() {
 }
 
 function MonthBudget({ budget }: { budget: MonthBudgetResponse }) {
+  const month = YearMonth.parse(budget.month);
   const hasUnlimited = budget.unlimited.length > 0 || budget.uncategorizedCents !== 0;
   if (budget.limited.length === 0 && !hasUnlimited) {
     return <p className="text-sm text-muted">Nenhum limite nem gasto neste mês.</p>;
@@ -38,17 +40,28 @@ function MonthBudget({ budget }: { budget: MonthBudgetResponse }) {
       {budget.limited.length > 0 && (
         <BudgetSection title="Com limite">
           {budget.limited.map((row) => (
-            <CategoryBudgetRow key={row.category.id} row={row} />
+            <CategoryBudgetRow
+              key={row.category.id}
+              row={row}
+              to={categorySpendingPath(row.category.id, month)}
+            />
           ))}
         </BudgetSection>
       )}
       {hasUnlimited && (
         <BudgetSection title="Sem limite">
           {budget.unlimited.map((row) => (
-            <CategoryBudgetRow key={row.category.id} row={row} />
+            <CategoryBudgetRow
+              key={row.category.id}
+              row={row}
+              to={categorySpendingPath(row.category.id, month)}
+            />
           ))}
           {budget.uncategorizedCents !== 0 && (
-            <UncategorizedRow cents={budget.uncategorizedCents} />
+            <UncategorizedRow
+              cents={budget.uncategorizedCents}
+              to={uncategorizedSpendingPath(month)}
+            />
           )}
         </BudgetSection>
       )}

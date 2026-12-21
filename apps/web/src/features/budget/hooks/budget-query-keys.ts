@@ -7,3 +7,7 @@ export const BUDGET_LIMITS_QUERY_KEY = [...BUDGET_QUERY_KEY, 'limits'] as const;
 export function monthBudgetQueryKey(month: YearMonth) {
   return [...BUDGET_QUERY_KEY, 'month', month.toString()] as const;
 }
+
+export function categorySpendingQueryKey(categoryId: string | null, month: YearMonth) {
+  return [...BUDGET_QUERY_KEY, 'category', categoryId, month.toString()] as const;
+}
