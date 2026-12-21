@@ -1,6 +1,6 @@
-import type { MonthlyEntryResponse } from '@nestly/shared';
+import type { MonthlyEntryResponse, PaymentCandidateResponse } from '@nestly/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { createTestQueryClient } from '../../../test/render-with-providers';
@@ -45,6 +45,14 @@ const RENT_PIX = {
   occurredOn: '2026-11-30',
   institution: 'Nubank',
 };
+const INTERNET_CHARGE = {
+  transactionId: 'vivo',
+  displayName: 'Vivo Fibra',
+  amountCents: 14990,
+  occurredOn: '2026-12-14',
+  institution: 'Nubank',
+};
+const OLD_PIX = { ...RENT_PIX, transactionId: 'old-pix', occurredOn: '2026-06-10' };
 const MARKET_PURCHASE = {
   transactionId: 'carrefour',
   displayName: 'Carrefour',
@@ -236,38 +244,133 @@ describe('MonthlyBillsPage', () => {
     );
   });
 
-  it('pays an open bill with one of the purchases around its month', async () => {
-    const api = renderPage();
-    api.paymentCandidates = { 'internet-2026-12': [RENT_PIX, MARKET_PURCHASE] };
-    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
-    const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+  describe('choosing the purchase that paid a bill', () => {
+    async function openSheet(purchases: PaymentCandidateResponse[] = []) {
+      const api = renderPage();
+      api.paymentCandidates = { 'internet-2026-12': purchases };
+      const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+      const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+      await user().click(within(internet).getByRole('button', { name: 'Pago com uma compra…' }));
+      const sheet = within(screen.getByRole('dialog', { name: 'Qual compra pagou Internet?' }));
+      return { api, sheet };
+    }
 
-    await user().click(within(internet).getByRole('button', { name: 'Pago com uma compra…' }));
-    const sheet = screen.getByRole('dialog', { name: 'Qual compra pagou Internet?' });
-    const carrefour = await within(sheet).findByRole('button', { name: /Carrefour/ });
-    expect(carrefour).toHaveTextContent('Mercado Pago · 12/12');
-    expect(carrefour).toHaveTextContent('R$ 350,00');
-    await user().click(carrefour);
+    type Sheet = Awaited<ReturnType<typeof openSheet>>['sheet'];
+    const openFilter = (sheet: Sheet) => user().click(sheet.getByRole('button', { name: /Mudar/ }));
+    const search = (sheet: Sheet) => user().click(sheet.getByRole('button', { name: 'Buscar' }));
 
-    expect(api.calls).toContainEqual({
-      method: 'PUT',
-      path: '/api/monthly-entries/internet-2026-12/payment',
-      body: { transactionId: 'carrefour' },
+    async function fill(field: HTMLElement, text: string) {
+      await user().clear(field);
+      await user().type(field, text);
+    }
+
+    it('starts a month around the bill, near its expected amount', async () => {
+      const { sheet } = await openSheet([INTERNET_CHARGE, MARKET_PURCHASE, OLD_PIX]);
+
+      expect(await sheet.findByRole('button', { name: /Vivo Fibra/ })).toHaveTextContent(
+        'Nubank · 14/12',
+      );
+      expect(sheet.getByRole('button', { name: /Mudar/ })).toHaveTextContent('01/11 a 31/01');
+      expect(sheet.getByRole('button', { name: /Mudar/ })).toHaveTextContent(
+        'R$ 105,00 a R$ 195,00',
+      );
+      expect(sheet.queryByRole('button', { name: /Carrefour/ })).not.toBeInTheDocument();
+      expect(sheet.queryByRole('button', { name: /Pix Imobiliária/ })).not.toBeInTheDocument();
     });
-    const settled = await screen.findByRole('list', { name: 'Já definidas' });
-    expect(await within(settled).findByRole('button', { name: /Internet/ })).toBeInTheDocument();
-  });
 
-  it('says when no purchase around the month could have paid the bill', async () => {
-    renderPage();
-    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
-    const internet = within(toSettle).getByRole('listitem', { name: 'Internet' });
+    it('pays the bill with the purchase chosen', async () => {
+      const { api, sheet } = await openSheet([INTERNET_CHARGE]);
 
-    await user().click(within(internet).getByRole('button', { name: 'Pago com uma compra…' }));
+      await user().click(await sheet.findByRole('button', { name: /Vivo Fibra/ }));
 
-    expect(
-      await screen.findByText('Nenhuma compra de novembro a janeiro para escolher.'),
-    ).toBeInTheDocument();
+      expect(api.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/monthly-entries/internet-2026-12/payment',
+        body: { transactionId: 'vivo' },
+      });
+      const settled = await screen.findByRole('list', { name: 'Já definidas' });
+      expect(await within(settled).findByRole('button', { name: /Internet/ })).toBeInTheDocument();
+    });
+
+    it('closes without changing the bill', async () => {
+      const { api, sheet } = await openSheet([INTERNET_CHARGE]);
+
+      await user().click(sheet.getByRole('button', { name: 'Fechar' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(api.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+    });
+
+    it('finds a purchase outside the first search once the filter reaches it', async () => {
+      const { api, sheet } = await openSheet([INTERNET_CHARGE, OLD_PIX]);
+
+      await openFilter(sheet);
+      fireEvent.change(sheet.getByLabelText('De (data)'), { target: { value: '2026-06-01' } });
+      await fill(sheet.getByLabelText('Até (valor)'), '2.000,00');
+      await search(sheet);
+
+      expect(sheet.queryByLabelText('De (data)')).not.toBeInTheDocument();
+      expect(sheet.getByRole('button', { name: /Mudar/ })).toHaveTextContent(
+        '01/06/2026 a 31/01/2027',
+      );
+      await user().click(await sheet.findByRole('button', { name: /Pix Imobiliária/ }));
+      expect(api.calls).toContainEqual({
+        method: 'PUT',
+        path: '/api/monthly-entries/internet-2026-12/payment',
+        body: { transactionId: 'old-pix' },
+      });
+    });
+
+    it('looks for any amount when the amounts are cleared', async () => {
+      const { sheet } = await openSheet([MARKET_PURCHASE]);
+
+      await openFilter(sheet);
+      await user().clear(sheet.getByLabelText('De (valor)'));
+      await user().clear(sheet.getByLabelText('Até (valor)'));
+      await search(sheet);
+
+      expect(await sheet.findByRole('button', { name: /Carrefour/ })).toBeInTheDocument();
+      expect(sheet.getByRole('button', { name: /Mudar/ })).toHaveTextContent('qualquer valor');
+    });
+
+    it('goes back to the first search', async () => {
+      const { sheet } = await openSheet();
+      await openFilter(sheet);
+      await user().clear(sheet.getByLabelText('De (valor)'));
+      await search(sheet);
+
+      await openFilter(sheet);
+      await user().click(sheet.getByRole('button', { name: 'Voltar ao padrão' }));
+
+      expect(sheet.getByRole('button', { name: /Mudar/ })).toHaveTextContent(
+        'R$ 105,00 a R$ 195,00',
+      );
+    });
+
+    it.each([
+      ['De (data)', '2027-02-01', 'A data inicial vem depois da final.'],
+      ['De (data)', '', 'Informe as duas datas.'],
+      ['De (valor)', '200,00', 'O valor mínimo é maior que o máximo.'],
+      ['Até (valor)', 'abc', 'Informe um valor como 150,00.'],
+    ])('does not search with "%s" as "%s"', async (label, value, message) => {
+      const { sheet } = await openSheet();
+
+      await openFilter(sheet);
+      fireEvent.change(sheet.getByLabelText(label), { target: { value } });
+
+      expect(sheet.getByText(message)).toBeInTheDocument();
+      expect(sheet.getByRole('button', { name: 'Buscar' })).toBeDisabled();
+    });
+
+    it('suggests changing the filter when nothing is found', async () => {
+      const { sheet } = await openSheet([MARKET_PURCHASE]);
+
+      expect(
+        await sheet.findByText(
+          'Nenhuma compra com esse filtro. Mude o período ou o valor para procurar mais.',
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   it('shows the purchase that paid a settled bill and removes the link', async () => {

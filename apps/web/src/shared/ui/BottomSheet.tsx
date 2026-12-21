@@ -7,10 +7,12 @@ interface BottomSheetProps {
   open: boolean;
   title: string;
   onClose: () => void;
+  /** Stays under the title, always in sight, while the body scrolls on its own. */
+  header?: ReactNode;
   children: ReactNode;
 }
 
-export function BottomSheet({ open, title, onClose, children }: BottomSheetProps) {
+export function BottomSheet({ open, title, onClose, header, children }: BottomSheetProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -42,9 +44,9 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex w-full max-w-md flex-col gap-4 rounded-t-sheet bg-surface px-5 pt-5 pb-[max(env(safe-area-inset-bottom),20px)]"
+        className={`relative flex w-full max-w-md flex-col gap-4 rounded-t-sheet bg-surface px-5 pt-5 pb-[max(env(safe-area-inset-bottom),20px)] ${header ? 'max-h-[90dvh]' : ''}`}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between">
           <h2 id={titleId} className="font-display text-xl font-semibold">
             {title}
           </h2>
@@ -58,7 +60,16 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
             <CloseIcon />
           </button>
         </div>
-        {children}
+        {header ? (
+          <>
+            <div className="shrink-0">{header}</div>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain">
+              {children}
+            </div>
+          </>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

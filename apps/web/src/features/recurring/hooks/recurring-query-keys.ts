@@ -1,4 +1,4 @@
-import type { YearMonth } from '@nestly/shared';
+import type { PaymentCandidateFilter, YearMonth } from '@nestly/shared';
 
 export const RECURRING_QUERY_KEY = ['recurring'] as const;
 export const MONTHLY_ENTRIES_QUERY_KEY = ['monthly-entries'] as const;
@@ -8,8 +8,8 @@ export function monthlyEntriesQueryKey(month: YearMonth) {
 }
 
 // Under the monthly entries key, so settling or linking any bill refreshes the candidates too.
-export function paymentCandidatesQueryKey(entryId: string) {
-  return [...MONTHLY_ENTRIES_QUERY_KEY, 'payment-candidates', entryId] as const;
+export function paymentCandidatesQueryKey(entryId: string, filter: PaymentCandidateFilter) {
+  return [...MONTHLY_ENTRIES_QUERY_KEY, 'payment-candidates', entryId, filter] as const;
 }
 
 // Under the monthly entries key, so linking or unlinking a purchase refreshes Compras too.

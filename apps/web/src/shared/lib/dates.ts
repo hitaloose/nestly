@@ -33,6 +33,12 @@ const DAY_AND_MONTH = new Intl.DateTimeFormat(LOCALE, {
   month: '2-digit',
   timeZone: 'UTC',
 });
+const DAY_MONTH_AND_YEAR = new Intl.DateTimeFormat(LOCALE, {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
 const DAY_OF_LONG_MONTH = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
@@ -89,6 +95,11 @@ export function formatMonthName(month: YearMonth): string {
 /** "05/12" for 2026-12-05. */
 export function formatDayAndMonth(calendarDate: string): string {
   return DAY_AND_MONTH.format(parseCalendarDate(calendarDate));
+}
+
+/** "05/12/2026" for 2026-12-05. */
+export function formatDayMonthAndYear(calendarDate: string): string {
+  return DAY_MONTH_AND_YEAR.format(parseCalendarDate(calendarDate));
 }
 
 /** "hoje às 07:02", "amanhã às 07:00", "ontem às 19:30" or "10/12 às 07:00". */

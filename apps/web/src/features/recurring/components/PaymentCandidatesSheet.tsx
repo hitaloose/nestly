@@ -1,15 +1,17 @@
 import {
+  defaultPaymentCandidateFilter,
   formatMoney,
   type MonthlyEntryResponse,
   type PaymentCandidateResponse,
   type YearMonth,
 } from '@nestly/shared';
-import { formatMonthName } from '../../../shared/lib/dates';
+import { useState } from 'react';
 import { BottomSheet } from '../../../shared/ui/BottomSheet';
 import { useLinkEntryPayment } from '../hooks/useLinkEntryPayment';
 import { usePaymentCandidates } from '../hooks/usePaymentCandidates';
 import { purchaseOriginLabel } from '../lib/payment-labels';
 import { MutationError } from './MutationError';
+import { PaymentFilter } from './PaymentFilter';
 
 interface PaymentCandidatesSheetProps {
   entry: MonthlyEntryResponse;
@@ -25,21 +27,35 @@ export function PaymentCandidatesSheet({
   month,
   onClose,
 }: PaymentCandidatesSheetProps) {
-  const candidates = usePaymentCandidates(entryId);
+  const defaultFilter = defaultPaymentCandidateFilter(month, entry.expectedCents);
+  const [filter, setFilter] = useState(defaultFilter);
+  const candidates = usePaymentCandidates(entryId, filter);
   const link = useLinkEntryPayment();
   const choose = (candidate: PaymentCandidateResponse) =>
     link.mutate({ entryId, transactionId: candidate.transactionId }, { onSuccess: onClose });
 
   return (
-    <BottomSheet open title={`Qual compra pagou ${entry.name}?`} onClose={onClose}>
+    <BottomSheet
+      open
+      title={`Qual compra pagou ${entry.name}?`}
+      onClose={onClose}
+      header={
+        <PaymentFilter
+          filter={filter}
+          defaultFilter={defaultFilter}
+          month={month}
+          onChange={setFilter}
+        />
+      }
+    >
+      <MutationError mutation={link} />
       {candidates.isPending && <p className="text-sm text-muted">Carregando…</p>}
       {candidates.isError && (
         <p className="text-sm text-danger">Não foi possível carregar as compras.</p>
       )}
       {candidates.data?.length === 0 && (
         <p className="text-sm text-muted">
-          Nenhuma compra de {formatMonthName(month.previous())} a {formatMonthName(month.next())}{' '}
-          para escolher.
+          Nenhuma compra com esse filtro. Mude o período ou o valor para procurar mais.
         </p>
       )}
       {candidates.data && candidates.data.length > 0 && (
@@ -51,7 +67,6 @@ export function PaymentCandidatesSheet({
           ))}
         </ul>
       )}
-      <MutationError mutation={link} />
     </BottomSheet>
   );
 }

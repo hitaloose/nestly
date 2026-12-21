@@ -58,4 +58,17 @@ describe('BottomSheet', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the title and the header in place while the body scrolls', () => {
+    render(
+      <BottomSheet open title="Compras" header={<p>Filtro</p>} onClose={vi.fn()}>
+        <p>Lista</p>
+      </BottomSheet>,
+    );
+
+    const body = screen.getByText('Lista').parentElement;
+    expect(body).toHaveClass('overflow-y-auto');
+    expect(body).not.toContainElement(screen.getByText('Filtro'));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Fechar' }));
+  });
 });

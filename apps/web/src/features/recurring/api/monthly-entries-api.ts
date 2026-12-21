@@ -1,6 +1,7 @@
 import type {
   LinkEntryPaymentRequest,
   MonthlyEntryListResponse,
+  PaymentCandidateFilter,
   PaymentCandidateResponse,
   SettleMonthlyEntryRequest,
   YearMonth,
@@ -23,9 +24,12 @@ export function reopenMonthlyEntry(id: string): Promise<void> {
   return httpClient.post<void>(`${MONTHLY_ENTRIES_PATH}/${id}/reopen`);
 }
 
-export function fetchPaymentCandidates(id: string): Promise<PaymentCandidateResponse[]> {
+export function fetchPaymentCandidates(
+  id: string,
+  filter: PaymentCandidateFilter,
+): Promise<PaymentCandidateResponse[]> {
   return httpClient.get<PaymentCandidateResponse[]>(
-    `${MONTHLY_ENTRIES_PATH}/${id}/payment-candidates`,
+    `${MONTHLY_ENTRIES_PATH}/${id}/payment-candidates?${toQueryString(filter)}`,
   );
 }
 
@@ -35,4 +39,16 @@ export function linkEntryPayment(id: string, request: LinkEntryPaymentRequest): 
 
 export function unlinkEntryPayment(id: string): Promise<void> {
   return httpClient.delete(`${MONTHLY_ENTRIES_PATH}/${id}/payment`);
+}
+
+// An amount left out of the query means no limit on that side.
+function toQueryString({ from, to, minCents, maxCents }: PaymentCandidateFilter): string {
+  const query = new URLSearchParams({ from, to });
+  if (minCents !== null) {
+    query.set('minCents', String(minCents));
+  }
+  if (maxCents !== null) {
+    query.set('maxCents', String(maxCents));
+  }
+  return query.toString();
 }

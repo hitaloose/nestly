@@ -23,7 +23,7 @@ const RECURRING_ITEM_PATH = /^\/api\/recurring\/([^/]+)(?:\/(value-versions|end)
 const BILL_PAYMENTS_PATH = /^\/api\/bill-payments\?month=(\d{4}-\d{2})$/;
 const MONTH_PATH = /^\/api\/monthly-entries\?month=(\d{4}-\d{2})$/;
 const ENTRY_ACTION_PATH =
-  /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen|payment|payment-candidates)$/;
+  /^\/api\/monthly-entries\/([^/]+)\/(settle|reopen|payment|payment-candidates)(?:\?(.+))?$/;
 const CURRENT_MONTH = '2026-12';
 
 interface MonthEntry {
@@ -161,13 +161,14 @@ export class FakeRecurringApi {
     if (month) {
       return { status: 200, body: this.listMonth(month) };
     }
-    const [, id, action] = ENTRY_ACTION_PATH.exec(request.path) ?? [];
+    const [, id, action, query] = ENTRY_ACTION_PATH.exec(request.path) ?? [];
     const entry = this.entries.find((candidate) => id && candidate.entry.id === id)?.entry;
     if (!entry) {
       return null;
     }
     if (action === 'payment-candidates') {
-      return { status: 200, body: this.paymentCandidates[entry.id ?? ''] ?? [] };
+      const candidates = this.paymentCandidates[entry.id ?? ''] ?? [];
+      return { status: 200, body: candidates.filter(acceptedBy(new URLSearchParams(query))) };
     }
     if (action === 'payment') {
       return request.method === 'DELETE' ? unlinkPayment(entry) : this.linkPayment(entry, request);
@@ -257,4 +258,13 @@ function noContent(): StubResponse {
 
 function notFound(): StubResponse {
   return { status: 404, body: { error: 'NotFound', message: 'not found' } };
+}
+
+function acceptedBy(filter: URLSearchParams): (purchase: PaymentCandidateResponse) => boolean {
+  const from = filter.get('from') ?? '';
+  const to = filter.get('to') ?? '';
+  const minCents = Number(filter.get('minCents') ?? -Infinity);
+  const maxCents = Number(filter.get('maxCents') ?? Infinity);
+  return ({ occurredOn, amountCents }) =>
+    occurredOn >= from && occurredOn <= to && amountCents >= minCents && amountCents <= maxCents;
 }
