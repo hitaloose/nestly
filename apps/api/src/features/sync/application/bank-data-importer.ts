@@ -75,17 +75,17 @@ function importablePurchasesOf(
       accountKind: account.kind,
       accountOwnerDocument: account.ownerDocument,
     });
-    if (amountCents === null || paidACardBill(account, transaction, amountCents, billPayments)) {
+    if (amountCents === null) {
       return [];
     }
-    return [{ transaction, amountCents }];
+    const purchase = { transaction, amountCents };
+    return paidACardBill(account, purchase, billPayments) ? [] : [purchase];
   });
 }
 
 function paidACardBill(
   account: BankAccount,
-  transaction: BankTransaction,
-  amountCents: number,
+  { transaction, amountCents }: ImportablePurchase,
   billPayments: BillPaymentMatcher,
 ): boolean {
   return (
