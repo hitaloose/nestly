@@ -7,7 +7,10 @@ import { useCreateRecurringExpense } from '../hooks/useCreateRecurringExpense';
 import { useNewRecurringForm } from '../hooks/useNewRecurringForm';
 import { endMonthOptions, startMonthOptions } from '../lib/month-options';
 import { recurringErrorMessage } from '../lib/recurring-error-message';
+import { dueDayFieldLabel } from '../lib/card-labels';
+import { CardChoice } from './CardChoice';
 import { CategoryChoice } from './CategoryChoice';
+import { ChargePurchaseSelect } from './ChargePurchaseSelect';
 import { PRIMARY_BUTTON_CLASS } from './fields';
 import { KindSelector } from './KindSelector';
 import { MonthSelect } from './MonthSelect';
@@ -18,7 +21,7 @@ interface NewRecurringSheetProps {
 }
 
 export function NewRecurringSheet({ onClose }: NewRecurringSheetProps) {
-  const { fields, change, request } = useNewRecurringForm();
+  const { fields, change, chooseCard, chooseCharge, request } = useNewRecurringForm();
   const createRecurring = useCreateRecurringExpense();
 
   function save(event: FormEvent) {
@@ -39,6 +42,14 @@ export function NewRecurringSheet({ onClose }: NewRecurringSheetProps) {
           onChange={(name) => change('name', name)}
         />
         <KindSelector value={fields.kind} onChange={(kind) => change('kind', kind)} />
+        <CardChoice value={fields.cardAccountId} onChange={chooseCard} />
+        {fields.cardAccountId !== null && (
+          <ChargePurchaseSelect
+            cardAccountId={fields.cardAccountId}
+            value={fields.charge}
+            onChange={chooseCharge}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <TextField
             label={fields.kind === 'fixed' ? 'Valor mensal' : 'Valor médio inicial'}
@@ -49,7 +60,7 @@ export function NewRecurringSheet({ onClose }: NewRecurringSheetProps) {
             onChange={(amount) => change('amount', amount)}
           />
           <TextField
-            label="Vence todo dia"
+            label={dueDayFieldLabel(fields.cardAccountId !== null)}
             inputMode="numeric"
             placeholder="10"
             className="font-display tabular-nums"

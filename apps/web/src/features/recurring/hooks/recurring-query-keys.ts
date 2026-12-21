@@ -16,3 +16,10 @@ export function paymentCandidatesQueryKey(entryId: string) {
 export function billPaymentsQueryKey(month: YearMonth) {
   return [...MONTHLY_ENTRIES_QUERY_KEY, 'bill-payments', month.toString()] as const;
 }
+
+// Under the recurring key, so a sync refreshes the cards and their charges too.
+export const CARDS_QUERY_KEY = [...RECURRING_QUERY_KEY, 'cards'] as const;
+
+export function cardChargesQueryKey(cardAccountId: string) {
+  return [...RECURRING_QUERY_KEY, 'card-charges', cardAccountId] as const;
+}

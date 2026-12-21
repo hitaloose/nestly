@@ -14,6 +14,8 @@ const MESSAGES_BY_ERROR: Record<string, string> = {
   MissingActualAmountError: 'Informe o valor da conta.',
   RecurringExpenseNotFoundError: 'Essa recorrente não existe mais.',
   MonthlyEntryNotFoundError: 'Esse lançamento não existe mais.',
+  RecurringCardNotFoundError: 'Esse cartão não existe mais.',
+  ChargePurchaseNotOnCardError: 'Escolha uma compra feita nesse cartão.',
   PurchaseAlreadyPaysAnotherBillError: 'Essa compra já pagou outra conta.',
   PaymentPurchaseNotEligibleError: 'Escolha uma compra do mês da conta ou de um mês vizinho.',
   PaymentPurchaseNotFoundError: 'Essa compra não existe mais.',

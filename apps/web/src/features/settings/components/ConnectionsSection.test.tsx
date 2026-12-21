@@ -108,6 +108,9 @@ describe('ConnectionsSection', () => {
     expect(api.syncRequests).toBe(1);
     expect(await screen.findAllByText('Atualizado hoje às 10:00')).toHaveLength(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
+    // The sync links the card charges to the month's bills.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['monthly-entries'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recurring'] });
   });
 
   it('explains when a sync is already running', async () => {

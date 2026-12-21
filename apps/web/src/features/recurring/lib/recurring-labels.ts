@@ -17,7 +17,12 @@ const percentFormatter = new Intl.NumberFormat('pt-BR', {
 
 /** "Moradia · dia 05 · desde Mar 2026", or the average note for an estimated expense. */
 export function recurringSubtitle(expense: RecurringExpenseResponse): string {
-  const parts = [expense.category.name, dueDayLabel(expense.dueDay), ...periodParts(expense)];
+  const parts = [
+    expense.category.name,
+    ...(expense.card ? [expense.card.institution] : []),
+    dueDayLabel(expense.dueDay),
+    ...periodParts(expense),
+  ];
   return parts.join(SEPARATOR);
 }
 

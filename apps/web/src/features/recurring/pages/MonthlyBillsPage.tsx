@@ -6,6 +6,7 @@ import { useSelectedMonth } from '../../../shared/lib/useSelectedMonth';
 import { ExpensesNav } from '../../../shared/ui/ExpensesNav';
 import { MonthSwitcher } from '../../../shared/ui/MonthSwitcher';
 import { Page } from '../../../shared/ui/Page';
+import { AwaitingBills } from '../components/AwaitingBills';
 import { BillsList } from '../components/BillsList';
 import { BillsSummary } from '../components/BillsSummary';
 import { ForecastBillRow } from '../components/ForecastBillRow';
@@ -45,7 +46,10 @@ function MonthBills({ month, bills }: MonthBillsProps) {
   const today = localDateOf(new Date());
   const { entries } = bills;
   const selected = entries.find((entry) => entry.id !== null && entry.id === selectedId);
-  const open = entries.filter((entry) => !entry.projected && entry.status === 'open');
+  const awaiting = entries.filter((entry) => entry.awaitingCharge);
+  const open = entries.filter(
+    (entry) => !entry.projected && !entry.awaitingCharge && entry.status === 'open',
+  );
   const settled = entries.filter((entry) => entry.status === 'settled');
   const projected = entries.filter((entry) => entry.projected);
   const select = (entry: MonthlyEntryResponse) => setSelectedId(entry.id);
@@ -77,6 +81,7 @@ function MonthBills({ month, bills }: MonthBillsProps) {
           ))}
         </BillsList>
       )}
+      <AwaitingBills entries={awaiting} month={month} today={today} />
       {settled.length > 0 && (
         <BillsList title="Já definidas" carded>
           {settled.map((entry) => (

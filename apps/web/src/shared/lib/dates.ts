@@ -142,3 +142,8 @@ function shortMonthOf(date: Date): string {
 function capitalize(text: string): string {
   return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
 }
+
+/** 10 for "2026-11-10". */
+export function dayOfMonth(calendarDate: string): number {
+  return Number(calendarDate.slice('YYYY-MM-'.length));
+}

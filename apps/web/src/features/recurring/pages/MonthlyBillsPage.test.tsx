@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { createTestQueryClient } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
 import { FakeRecurringApi } from '../testing/fake-recurring-api';
-import { aMonthlyEntry } from '../testing/recurring-builders';
+import { aMonthlyEntry, NUBANK_CARD } from '../testing/recurring-builders';
 import { MonthlyBillsPage } from './MonthlyBillsPage';
 
 // 19 dez 2026 in São Paulo.
@@ -51,6 +51,22 @@ const MARKET_PURCHASE = {
   amountCents: 35000,
   occurredOn: '2026-12-12',
   institution: 'Mercado Pago',
+};
+const NETFLIX = aMonthlyEntry({
+  id: 'netflix-2026-12',
+  recurringExpenseId: 'netflix',
+  name: 'Netflix',
+  dueDate: '2026-12-20',
+  expectedCents: 4490,
+  card: NUBANK_CARD,
+  awaitingCharge: true,
+});
+const NETFLIX_CHARGE = {
+  transactionId: 'netflix-dec',
+  displayName: 'NETFLIX.COM',
+  amountCents: 4990,
+  occurredOn: '2026-12-18',
+  institution: 'Nubank',
 };
 const PROJECTED_RENT = aMonthlyEntry({
   id: null,
@@ -288,5 +304,46 @@ describe('MonthlyBillsPage', () => {
       path: '/api/monthly-entries/rent-2026-12/payment',
       body: { transactionId: 'rent-pix' },
     });
+  });
+
+  it('keeps the bills the card is still to charge apart, with nothing to settle', async () => {
+    renderPage({ '2026-12': [NETFLIX] });
+
+    const awaiting = await screen.findByRole('list', { name: 'Aguardando no cartão' });
+    expect(within(awaiting).getByRole('button', { name: /Netflix/ })).toHaveTextContent(
+      'Fixa · cai no Nubank em 20/12',
+    );
+    expect(screen.queryByRole('list', { name: 'Para acertar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Contas do mês/ })).not.toHaveAccessibleName(
+      /Há contas para acertar/,
+    );
+  });
+
+  it('links by hand the charge of a bill waiting for the card', async () => {
+    const api = renderPage({ '2026-12': [NETFLIX] });
+    api.paymentCandidates = { 'netflix-2026-12': [NETFLIX_CHARGE] };
+    const awaiting = await screen.findByRole('list', { name: 'Aguardando no cartão' });
+
+    await user().click(within(awaiting).getByRole('button', { name: /Netflix/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Qual compra pagou Netflix?' });
+    await user().click(await within(sheet).findByRole('button', { name: /NETFLIX.COM/ }));
+
+    expect(api.calls).toContainEqual({
+      method: 'PUT',
+      path: '/api/monthly-entries/netflix-2026-12/payment',
+      body: { transactionId: 'netflix-dec' },
+    });
+    expect(await screen.findByRole('list', { name: 'Já definidas' })).toHaveTextContent(
+      'Fixa · caiu no Nubank em 18/12 · cadastrado R$ 44,90',
+    );
+  });
+
+  it('asks to settle a bill the card did not charge in time', async () => {
+    renderPage({ '2026-12': [{ ...NETFLIX, dueDate: '2026-12-05', awaitingCharge: false }] });
+
+    const toSettle = await screen.findByRole('list', { name: 'Para acertar' });
+    expect(within(toSettle).getByRole('listitem', { name: 'Netflix' })).toHaveTextContent(
+      'Fixa · não caiu no Nubank em 05/12',
+    );
   });
 });

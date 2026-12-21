@@ -1,5 +1,6 @@
 import { YearMonth } from '@nestly/shared';
 import {
+  dayOfMonth,
   currentMonthOf,
   formatCalendarDate,
   formatDayAndMonth,
@@ -112,5 +113,11 @@ describe('formatPastMoment', () => {
 
   it('shows the date for older days', () => {
     expect(formatPastMoment('2026-12-15T09:02:00.000Z', NOW)).toBe('em 15/12 às 06:02');
+  });
+});
+
+describe('dayOfMonth', () => {
+  it('reads the day of a calendar date', () => {
+    expect(dayOfMonth('2026-11-05')).toBe(5);
   });
 });

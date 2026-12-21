@@ -2,6 +2,8 @@ import {
   YearMonth,
   type AdjustRecurringValueRequest,
   type BillPaymentResponse,
+  type CardChargeRequest,
+  type CardResponse,
   type CategoryResponse,
   type CreateRecurringExpenseRequest,
   type MonthlyEntryListResponse,
@@ -15,6 +17,8 @@ import type { StubHandler, StubRequest, StubResponse } from '../../../test/stub-
 
 const CATEGORIES_PATH = '/api/categories';
 const RECURRING_PATH = '/api/recurring';
+const CARDS_PATH = '/api/cards';
+const CARD_CHARGES_PATH = /^\/api\/recurring\/card-charges\?cardAccountId=(.+)$/;
 const RECURRING_ITEM_PATH = /^\/api\/recurring\/([^/]+)(?:\/(value-versions|end))?$/;
 const BILL_PAYMENTS_PATH = /^\/api\/bill-payments\?month=(\d{4}-\d{2})$/;
 const MONTH_PATH = /^\/api\/monthly-entries\?month=(\d{4}-\d{2})$/;
@@ -38,6 +42,9 @@ export class FakeRecurringApi {
   readonly calls: RecordedCall[] = [];
   /** Answers GET /api/bill-payments, keyed by the month of the purchases. */
   billPayments: Record<string, BillPaymentResponse[]> = {};
+  cards: CardResponse[] = [];
+  /** The recent purchases of each card, by card id. */
+  cardCharges: Record<string, PaymentCandidateResponse[]> = {};
   private readonly expenses: RecurringExpenseResponse[];
   private readonly entries: MonthEntry[];
   private nextId = 1;
@@ -61,6 +68,13 @@ export class FakeRecurringApi {
     }
     if (request.path === CATEGORIES_PATH) {
       return { status: 200, body: this.categories };
+    }
+    if (request.path === CARDS_PATH) {
+      return { status: 200, body: this.cards };
+    }
+    const [, chargesCardId] = CARD_CHARGES_PATH.exec(request.path) ?? [];
+    if (chargesCardId) {
+      return { status: 200, body: this.cardCharges[chargesCardId] ?? [] };
     }
     if (request.path === RECURRING_PATH) {
       return request.method === 'POST' ? this.create(request) : this.listExpenses();
@@ -90,13 +104,28 @@ export class FakeRecurringApi {
       startMonth: input.startMonth,
       endMonth: input.endMonth ?? null,
       currentAmountCents: input.amountCents,
-      card: null,
+      card: this.cardOf(input),
       valueVersions: [
         { effectiveFrom: input.startMonth, effectiveUntil: null, amountCents: input.amountCents },
       ],
       recentSettlements: [],
     });
     return { status: 201, body: { id } };
+  }
+
+  private cardOf({ cardAccountId, chargeTransactionId }: CardChargeRequest) {
+    const card = this.cards.find(({ id }) => id === cardAccountId);
+    const charge = this.cardCharges[cardAccountId ?? '']?.find(
+      ({ transactionId }) => transactionId === chargeTransactionId,
+    );
+    return card
+      ? {
+          accountId: card.id,
+          institution: card.institution,
+          name: card.name,
+          merchantName: charge?.displayName ?? null,
+        }
+      : null;
   }
 
   private handleRecurringItem(request: StubRequest): StubResponse | null {
@@ -115,7 +144,15 @@ export class FakeRecurringApi {
       expense.endMonth = CURRENT_MONTH;
       return noContent();
     }
-    Object.assign(expense, request.body as UpdateRecurringExpenseRequest);
+    const { cardAccountId, chargeTransactionId, ...changes } =
+      request.body as UpdateRecurringExpenseRequest;
+    Object.assign(expense, changes);
+    if (cardAccountId !== undefined || chargeTransactionId) {
+      expense.card = this.cardOf({
+        cardAccountId: cardAccountId === undefined ? expense.card?.accountId : cardAccountId,
+        chargeTransactionId,
+      });
+    }
     return noContent();
   }
 

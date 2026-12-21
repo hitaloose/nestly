@@ -1,10 +1,18 @@
 import type {
   MonthlyEntryResponse,
+  RecurringCardResponse,
   RecurringCategoryResponse,
   RecurringExpenseResponse,
 } from '@nestly/shared';
 
 export const HOME: RecurringCategoryResponse = { id: 'home', name: 'Moradia', color: '#0F5E54' };
+
+export const NUBANK_CARD: RecurringCardResponse = {
+  accountId: 'nubank-card',
+  institution: 'Nubank',
+  name: 'Ultravioleta',
+  merchantName: 'NETFLIX.COM',
+};
 
 export function aRecurringExpense(
   overrides: Partial<RecurringExpenseResponse> = {},

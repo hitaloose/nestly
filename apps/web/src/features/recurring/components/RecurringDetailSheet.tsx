@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { currentMonthOf } from '../../../shared/lib/dates';
 import { BottomSheet } from '../../../shared/ui/BottomSheet';
 import { dueDayLabel, monthLabel } from '../lib/recurring-labels';
+import { chargeRecognitionLabel } from '../lib/card-labels';
 import { AdjustValueForm } from './AdjustValueForm';
 import { EditRegistrationForm } from './EditRegistrationForm';
 import { EndRecurringButton } from './EndRecurringButton';
@@ -23,6 +24,9 @@ export function RecurringDetailSheet({ expense, onClose }: RecurringDetailSheetP
     <BottomSheet open title={expense.name} onClose={onClose}>
       <div className="-mt-3 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto">
         <p className="text-[13px] text-muted">{detailSubtitle(expense)}</p>
+        {expense.card && (
+          <p className="text-[13px] text-muted">{chargeRecognitionLabel(expense.card)}</p>
+        )}
         {expense.kind === 'fixed' ? (
           <>
             <ValueHistory expense={expense} currentMonth={currentMonth} />
@@ -71,7 +75,7 @@ function detailSubtitle(expense: RecurringExpenseResponse): string {
   const parts = [
     KIND_LABELS[expense.kind],
     expense.category.name,
-    `vence ${dueDayLabel(expense.dueDay)}`,
+    `${expense.card ? 'cobra' : 'vence'} ${dueDayLabel(expense.dueDay)}`,
   ];
   if (expense.endMonth) {
     parts.push(`último mês ${monthLabel(expense.endMonth)}`);

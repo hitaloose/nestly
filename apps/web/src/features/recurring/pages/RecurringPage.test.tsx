@@ -1,10 +1,15 @@
-import type { CategoryResponse, RecurringExpenseResponse } from '@nestly/shared';
+import type {
+  CardResponse,
+  CategoryResponse,
+  PaymentCandidateResponse,
+  RecurringExpenseResponse,
+} from '@nestly/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../test/render-with-providers';
 import { stubFetch } from '../../../test/stub-fetch';
 import { FakeRecurringApi } from '../testing/fake-recurring-api';
-import { aRecurringExpense, anEstimatedExpense } from '../testing/recurring-builders';
+import { NUBANK_CARD, aRecurringExpense, anEstimatedExpense } from '../testing/recurring-builders';
 import { RecurringPage } from './RecurringPage';
 
 // 19 dez 2026 in São Paulo.
@@ -29,6 +34,26 @@ const GYM = aRecurringExpense({
   startMonth: '2026-01',
   endMonth: '2026-10',
   currentAmountCents: 9900,
+});
+
+const CARDS: CardResponse[] = [
+  { id: 'mp-card', institution: 'Mercado Pago', name: 'Visa' },
+  { id: 'nubank-card', institution: 'Nubank', name: 'Ultravioleta' },
+];
+const NETFLIX_CHARGE: PaymentCandidateResponse = {
+  transactionId: 'netflix-nov',
+  displayName: 'NETFLIX.COM',
+  amountCents: 4490,
+  occurredOn: '2026-11-10',
+  institution: 'Nubank',
+};
+const NETFLIX = aRecurringExpense({
+  id: 'netflix',
+  name: 'Netflix',
+  dueDay: 10,
+  startMonth: '2026-12',
+  currentAmountCents: 4490,
+  card: NUBANK_CARD,
 });
 
 function renderPage(expenses: RecurringExpenseResponse[] = [aRecurringExpense(), ENERGY, GYM]) {
@@ -209,6 +234,142 @@ describe('RecurringPage', () => {
       method: 'POST',
       path: '/api/recurring/rent/end',
       body: undefined,
+    });
+  });
+
+  describe('charged to a card', () => {
+    function renderWithCards(expenses: RecurringExpenseResponse[] = []) {
+      const api = renderPage(expenses);
+      api.cards = CARDS;
+      api.cardCharges = { 'nubank-card': [NETFLIX_CHARGE] };
+      return api;
+    }
+
+    async function openNewSheet() {
+      await user().click(await screen.findByRole('button', { name: '+ Nova' }));
+      return screen.getByRole('dialog', { name: 'Nova recorrente' });
+    }
+
+    it('creates a subscription from an earlier charge, filling its amount and day', async () => {
+      const api = renderWithCards();
+      const sheet = await openNewSheet();
+
+      await user().type(within(sheet).getByLabelText('Nome'), 'Netflix');
+      await user().click(within(sheet).getByRole('button', { name: 'Assinaturas' }));
+      await user().click(await within(sheet).findByRole('button', { name: 'Nubank' }));
+      await within(sheet).findByRole('option', { name: /NETFLIX.COM · 10\/11 · R\$\s44,90/ });
+      await user().selectOptions(
+        within(sheet).getByLabelText('Qual compra é essa cobrança?'),
+        'netflix-nov',
+      );
+
+      expect(within(sheet).getByLabelText('Valor mensal')).toHaveValue('44,90');
+      expect(within(sheet).getByLabelText('Cobra todo dia')).toHaveValue('10');
+      await user().click(within(sheet).getByRole('button', { name: 'Salvar recorrente' }));
+
+      expect(api.calls[0]?.body).toMatchObject({
+        name: 'Netflix',
+        amountCents: 4490,
+        dueDay: 10,
+        cardAccountId: 'nubank-card',
+        chargeTransactionId: 'netflix-nov',
+      });
+      expect(await screen.findByRole('button', { name: /Netflix/ })).toHaveTextContent(
+        'Assinaturas · Nubank · dia 10',
+      );
+    });
+
+    it('keeps the amount and day already typed when a charge is chosen', async () => {
+      renderWithCards();
+      const sheet = await openNewSheet();
+
+      await user().type(within(sheet).getByLabelText('Valor mensal'), '59,90');
+      await user().type(within(sheet).getByLabelText('Vence todo dia'), '12');
+      await user().click(await within(sheet).findByRole('button', { name: 'Nubank' }));
+      await within(sheet).findByRole('option', { name: /NETFLIX/ });
+      await user().selectOptions(
+        within(sheet).getByLabelText('Qual compra é essa cobrança?'),
+        'netflix-nov',
+      );
+
+      expect(within(sheet).getByLabelText('Valor mensal')).toHaveValue('59,90');
+      expect(within(sheet).getByLabelText('Cobra todo dia')).toHaveValue('12');
+    });
+
+    it('explains what to do when it was never charged, and forgets the charge of another card', async () => {
+      const api = renderWithCards();
+      const sheet = await openNewSheet();
+      await user().type(within(sheet).getByLabelText('Nome'), 'Academia');
+      await user().type(within(sheet).getByLabelText('Valor mensal'), '99,00');
+      await user().type(within(sheet).getByLabelText('Vence todo dia'), '5');
+      await user().click(within(sheet).getByRole('button', { name: 'Moradia' }));
+      await user().click(await within(sheet).findByRole('button', { name: 'Nubank' }));
+      expect(within(sheet).getByText(/Vincule a 1ª cobrança/)).toBeInTheDocument();
+      await within(sheet).findByRole('option', { name: /NETFLIX/ });
+      await user().selectOptions(
+        within(sheet).getByLabelText('Qual compra é essa cobrança?'),
+        'netflix-nov',
+      );
+
+      await user().click(within(sheet).getByRole('button', { name: 'Mercado Pago' }));
+      await user().click(within(sheet).getByRole('button', { name: 'Salvar recorrente' }));
+
+      expect(api.calls[0]?.body).toMatchObject({ cardAccountId: 'mp-card' });
+      expect(api.calls[0]?.body).not.toHaveProperty('chargeTransactionId');
+    });
+
+    it('offers no card when no bank has one', async () => {
+      renderPage([]);
+      const sheet = await openNewSheet();
+      await within(sheet).findByRole('button', { name: 'Moradia' });
+
+      expect(within(sheet).queryByText('Cartão')).not.toBeInTheDocument();
+    });
+
+    it('tells how the charge is recognized', async () => {
+      renderWithCards([NETFLIX]);
+      await user().click(await screen.findByRole('button', { name: /Netflix/ }));
+
+      const sheet = screen.getByRole('dialog', { name: 'Netflix' });
+      expect(within(sheet).getByText(/Fixa · Moradia · cobra dia 10/)).toBeInTheDocument();
+      expect(
+        within(sheet).getByText('Cai no Nubank. O app reconhece a cobrança por NETFLIX.COM.'),
+      ).toBeInTheDocument();
+    });
+
+    it('puts an existing expense on a card', async () => {
+      const api = renderWithCards([aRecurringExpense()]);
+      await user().click(await screen.findByRole('button', { name: /Aluguel/ }));
+      const sheet = screen.getByRole('dialog', { name: 'Aluguel' });
+      await user().click(within(sheet).getByRole('button', { name: 'Editar cadastro' }));
+
+      await user().click(await within(sheet).findByRole('button', { name: 'Nubank' }));
+      await user().click(within(sheet).getByRole('button', { name: 'Salvar cadastro' }));
+
+      expect(api.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/api/recurring/rent',
+        body: { name: 'Aluguel', dueDay: 5, cardAccountId: 'nubank-card' },
+      });
+    });
+
+    it('takes an expense off its card', async () => {
+      const api = renderWithCards([NETFLIX]);
+      await user().click(await screen.findByRole('button', { name: /Netflix/ }));
+      const sheet = screen.getByRole('dialog', { name: 'Netflix' });
+      await user().click(within(sheet).getByRole('button', { name: 'Editar cadastro' }));
+      expect(
+        await within(sheet).findByRole('option', { name: 'Manter NETFLIX.COM' }),
+      ).toBeInTheDocument();
+
+      await user().click(within(sheet).getByRole('button', { name: 'Sem cartão' }));
+      await user().click(within(sheet).getByRole('button', { name: 'Salvar cadastro' }));
+
+      expect(api.calls).toContainEqual({
+        method: 'PATCH',
+        path: '/api/recurring/netflix',
+        body: { name: 'Netflix', dueDay: 10, cardAccountId: null },
+      });
     });
   });
 });
