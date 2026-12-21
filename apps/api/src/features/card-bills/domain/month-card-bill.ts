@@ -112,7 +112,17 @@ function installmentLines(
   projected: readonly ProjectedInstallment[],
 ): BillInstallmentLine[] {
   const real = purchases.flatMap(({ displayName, amount, installment }) =>
-    installment ? [{ displayName, amount, ...installment, projected: false }] : [],
+    installment
+      ? [
+          {
+            displayName,
+            amount,
+            number: installment.number,
+            total: installment.total,
+            projected: false,
+          },
+        ]
+      : [],
   );
   const coming = projected.map(({ displayName, amount, number, total }) => ({
     displayName,

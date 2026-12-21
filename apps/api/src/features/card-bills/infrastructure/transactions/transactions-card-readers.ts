@@ -55,7 +55,11 @@ function toCardPurchase({ transaction, account }: TransactionWithAccount): CardP
     amount: facts.amount,
     occurredOn: facts.occurredOn,
     installment: facts.installment
-      ? { number: facts.installment.number, total: facts.installment.total }
+      ? {
+          number: facts.installment.number,
+          total: facts.installment.total,
+          purchasedOn: facts.installment.purchasedOn,
+        }
       : null,
   };
 }

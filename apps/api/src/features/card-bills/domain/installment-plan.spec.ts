@@ -1,4 +1,5 @@
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Money } from '../../../shared/domain/money';
 import { BilledInstallment, InstallmentPlan } from './installment-plan';
 
@@ -76,6 +77,51 @@ describe('InstallmentPlan', () => {
     const plan = InstallmentPlan.start('plan-1', magaluInstallment(3, '2026-12'));
 
     expect(plan.includes({ ...magaluInstallment(5, '2027-02'), ...change })).toBe(false);
+  });
+
+  describe('when the bank tells the purchase date', () => {
+    const purchasedOn = CalendarDate.parse('2026-11-27');
+
+    function sheinInstallment(overrides: Partial<BilledInstallment>): BilledInstallment {
+      return {
+        ...magaluInstallment(1, '2027-01'),
+        merchantKey: 'shein *shein.com',
+        total: 4,
+        amount: Money.fromCents(3141),
+        purchasedOn,
+        ...overrides,
+      };
+    }
+
+    it('recognizes installments of the purchase even with a cent more or irregular bill months', () => {
+      const plan = InstallmentPlan.start(
+        'plan-1',
+        sheinInstallment({ number: 1, amount: Money.fromCents(3142) }),
+      );
+
+      expect(plan.includes(sheinInstallment({ number: 2, billMonth: month('2027-01') }))).toBe(
+        true,
+      );
+      expect(plan.includes(sheinInstallment({ number: 4, billMonth: month('2027-04') }))).toBe(
+        true,
+      );
+    });
+
+    it('tells apart the same purchase made on another day', () => {
+      const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
+
+      expect(
+        plan.includes(
+          sheinInstallment({ number: 2, purchasedOn: CalendarDate.parse('2026-11-28') }),
+        ),
+      ).toBe(false);
+    });
+
+    it('tells apart an installment without purchase date', () => {
+      const plan = InstallmentPlan.start('plan-1', sheinInstallment({ number: 1 }));
+
+      expect(plan.includes(sheinInstallment({ number: 2, purchasedOn: null }))).toBe(false);
+    });
   });
 
   it('projects nothing once it lost all its installments', () => {

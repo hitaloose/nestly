@@ -2,19 +2,29 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
   PrimaryColumn,
-  Unique,
   UpdateDateColumn,
 } from 'typeorm';
 import { YEAR_MONTH_LENGTH } from '../../../../shared/infrastructure/database/year-month-column';
 import { AccountOrmEntity } from '../../../transactions/infrastructure/typeorm/account.orm-entity';
 import { InstallmentPlanTransactionOrmEntity } from './installment-plan-transaction.orm-entity';
 
+// The same keys as InstallmentPlan.includes: the purchase date when known, else amount and first month.
 @Entity({ name: 'installment_plan' })
-@Unique(['accountId', 'merchantKey', 'totalInstallments', 'amountCents', 'firstMonth'])
+@Index(
+  'UQ_installment_plan_purchase',
+  ['accountId', 'merchantKey', 'totalInstallments', 'purchasedOn'],
+  { unique: true, where: '"purchased_on" IS NOT NULL' },
+)
+@Index(
+  'UQ_installment_plan_first_month',
+  ['accountId', 'merchantKey', 'totalInstallments', 'amountCents', 'firstMonth'],
+  { unique: true, where: '"purchased_on" IS NULL' },
+)
 export class InstallmentPlanOrmEntity {
   @PrimaryColumn('uuid')
   id: string;
@@ -40,6 +50,9 @@ export class InstallmentPlanOrmEntity {
 
   @Column({ name: 'first_month', type: 'char', length: YEAR_MONTH_LENGTH })
   firstMonth: string;
+
+  @Column({ name: 'purchased_on', type: 'date', nullable: true })
+  purchasedOn: string | null;
 
   @OneToMany(() => InstallmentPlanTransactionOrmEntity, (installment) => installment.plan)
   installments?: InstallmentPlanTransactionOrmEntity[];

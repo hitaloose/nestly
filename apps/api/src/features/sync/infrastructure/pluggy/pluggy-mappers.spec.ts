@@ -117,9 +117,26 @@ describe('Pluggy mappers', () => {
 
     it('keeps the installment of a parceled purchase', () => {
       expect(toBankTransaction(magalu!)).toMatchObject({
-        installment: { number: 3, total: 10 },
+        installment: { number: 3, total: 10, purchasedOn: null },
         pluggyStatus: 'posted',
         merchantName: null,
+      });
+    });
+
+    it('keeps the purchase date the bank sends with an installment', () => {
+      const withPurchaseDate = {
+        ...magalu!,
+        creditCardMetadata: {
+          installmentNumber: 2,
+          totalInstallments: 4,
+          purchaseDate: new Date('2026-11-27T00:00:00.000Z'),
+        },
+      } as Transaction;
+
+      expect(toBankTransaction(withPurchaseDate).installment).toEqual({
+        number: 2,
+        total: 4,
+        purchasedOn: '2026-11-27',
       });
     });
 

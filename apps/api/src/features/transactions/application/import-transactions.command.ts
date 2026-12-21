@@ -17,7 +17,8 @@ export interface IncomingTransaction {
   amountCents: number;
   /** Local purchase date, YYYY-MM-DD. */
   occurredOn: string;
-  installment: { number: number; total: number } | null;
+  /** purchasedOn: YYYY-MM-DD, when the bank tells it. */
+  installment: { number: number; total: number; purchasedOn?: string | null } | null;
   pluggyStatus: PluggyTransactionStatus;
 }
 

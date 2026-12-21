@@ -13,7 +13,7 @@ export interface CardPurchase {
   merchantKey: string;
   amount: Money;
   occurredOn: CalendarDate;
-  installment: { number: number; total: number } | null;
+  installment: { number: number; total: number; purchasedOn: CalendarDate | null } | null;
 }
 
 export interface CardPurchaseReader {

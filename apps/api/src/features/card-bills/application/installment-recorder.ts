@@ -42,6 +42,7 @@ function toBilledInstallment({ purchase, bill }: PlacedPurchase): BilledInstallm
       total: purchase.installment.total,
       amount: purchase.amount,
       billMonth: bill.month,
+      purchasedOn: purchase.installment.purchasedOn,
     },
   ];
 }

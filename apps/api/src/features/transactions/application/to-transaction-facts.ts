@@ -6,6 +6,14 @@ import { TransactionFacts } from '../domain/transaction';
 import { UnknownPluggyAccountError } from '../domain/transaction-errors';
 import { IncomingTransaction } from './import-transactions.command';
 
+function toInstallment({
+  number,
+  total,
+  purchasedOn,
+}: NonNullable<IncomingTransaction['installment']>): Installment {
+  return Installment.create(number, total, purchasedOn ? CalendarDate.parse(purchasedOn) : null);
+}
+
 export function toTransactionFacts(
   incoming: IncomingTransaction,
   accountsByPluggyId: ReadonlyMap<string, Account>,
@@ -20,9 +28,7 @@ export function toTransactionFacts(
     merchantName: incoming.merchantName,
     amount: Money.fromCents(incoming.amountCents),
     occurredOn: CalendarDate.parse(incoming.occurredOn),
-    installment: incoming.installment
-      ? Installment.create(incoming.installment.number, incoming.installment.total)
-      : null,
+    installment: incoming.installment ? toInstallment(incoming.installment) : null,
     pluggyStatus: incoming.pluggyStatus,
   };
 }

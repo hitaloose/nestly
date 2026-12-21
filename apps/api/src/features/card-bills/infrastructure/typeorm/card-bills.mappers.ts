@@ -63,6 +63,7 @@ export function toInstallmentPlan(entity: InstallmentPlanOrmEntity): Installment
     totalInstallments: entity.totalInstallments,
     amount: Money.fromCents(entity.amountCents),
     firstMonth: YearMonth.parse(entity.firstMonth),
+    purchasedOn: toCalendarDate(entity.purchasedOn),
     transactionIdsByNumber: new Map(
       (entity.installments ?? []).map((installment) => [
         installment.installmentNumber,
@@ -82,6 +83,7 @@ export function toInstallmentPlanOrmEntity(plan: InstallmentPlan): InstallmentPl
   entity.totalInstallments = props.totalInstallments;
   entity.amountCents = props.amount.cents;
   entity.firstMonth = props.firstMonth.toString();
+  entity.purchasedOn = props.purchasedOn?.value ?? null;
   return entity;
 }
 

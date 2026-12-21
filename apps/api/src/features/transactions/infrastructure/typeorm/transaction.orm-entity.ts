@@ -53,6 +53,9 @@ export class TransactionOrmEntity {
   @Column({ name: 'total_installments', type: 'integer', nullable: true })
   totalInstallments: number | null;
 
+  @Column({ name: 'installment_purchased_on', type: 'date', nullable: true })
+  installmentPurchasedOn: string | null;
+
   @Column({ name: 'pluggy_status', type: 'varchar', length: STATUS_LENGTH })
   pluggyStatus: PluggyTransactionStatus;
 

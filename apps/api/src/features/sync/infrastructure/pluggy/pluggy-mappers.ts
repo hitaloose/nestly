@@ -119,5 +119,6 @@ function toInstallment(metadata: CreditCardMetadata | null): BankTransaction['in
   if (number < FIRST_INSTALLMENT || number > total) {
     return null;
   }
-  return { number, total };
+  const purchasedOn = metadata?.purchaseDate ? toCalendarDay(metadata.purchaseDate) : null;
+  return { number, total, purchasedOn };
 }

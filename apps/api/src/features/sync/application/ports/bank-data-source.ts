@@ -44,7 +44,8 @@ export interface BankTransaction extends Pick<
   merchantName: string | null;
   /** Local date in America/Sao_Paulo, YYYY-MM-DD. */
   occurredOn: string;
-  installment: { number: number; total: number } | null;
+  /** purchasedOn: the day of the purchase (YYYY-MM-DD), the same for all its installments. */
+  installment: { number: number; total: number; purchasedOn?: string | null } | null;
   pluggyStatus: 'pending' | 'posted';
   /** The bill of a posted card transaction. */
   billId: string | null;

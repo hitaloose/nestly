@@ -1,4 +1,5 @@
 import { YearMonth } from '@nestly/shared';
+import { CalendarDate } from '../../../shared/domain/calendar-date';
 import { Money } from '../../../shared/domain/money';
 
 const FIRST_INSTALLMENT = 1;
@@ -13,6 +14,8 @@ export interface BilledInstallment {
   total: number;
   amount: Money;
   billMonth: YearMonth;
+  /** The day of the purchase, when the bank tells it. */
+  purchasedOn?: CalendarDate | null;
 }
 
 export interface ProjectedInstallment {
@@ -32,13 +35,16 @@ export interface InstallmentPlanProps {
   amount: Money;
   /** The bill month of the first installment. */
   firstMonth: YearMonth;
+  /** The day of the purchase; when known, it alone tells the purchase apart from others. */
+  purchasedOn: CalendarDate | null;
   /** The real installments, by installment number. */
   transactionIdsByNumber: ReadonlyMap<number, string>;
 }
 
 /**
  * The installments of one purchase. Pluggy has no id that groups them, so they are recognized
- * by card, merchant, number and amount of installments and the month of the first one.
+ * by card, merchant and number of installments plus the purchase date, when the bank tells it,
+ * or else the installment amount and the month of the first one.
  */
 export class InstallmentPlan {
   private readonly transactionIdsByNumber: Map<number, string>;
@@ -60,6 +66,7 @@ export class InstallmentPlan {
         totalInstallments: installment.total,
         amount: installment.amount,
         firstMonth: firstMonthOf(installment),
+        purchasedOn: installment.purchasedOn ?? null,
       },
       new Map(),
     );
@@ -98,8 +105,7 @@ export class InstallmentPlan {
       installment.accountId === this.props.accountId &&
       installment.merchantKey === this.props.merchantKey &&
       installment.total === this.props.totalInstallments &&
-      installment.amount.equals(this.props.amount) &&
-      firstMonthOf(installment).equals(this.props.firstMonth)
+      this.isSamePurchase(installment)
     );
   }
 
@@ -135,6 +141,19 @@ export class InstallmentPlan {
 
   toProps(): InstallmentPlanProps {
     return { ...this.props, transactionIdsByNumber: new Map(this.transactionIdsByNumber) };
+  }
+
+  // The first installment may carry the leftover cent, and the bank's forecast for installments
+  // still to come may skip a month: the purchase date, when known, is the reliable tie.
+  private isSamePurchase(installment: BilledInstallment): boolean {
+    const purchasedOn = installment.purchasedOn ?? null;
+    if (purchasedOn !== null || this.props.purchasedOn !== null) {
+      return purchasedOn !== null && this.props.purchasedOn?.equals(purchasedOn) === true;
+    }
+    return (
+      installment.amount.equals(this.props.amount) &&
+      firstMonthOf(installment).equals(this.props.firstMonth)
+    );
   }
 
   private isInstallmentNumber(number: number): boolean {

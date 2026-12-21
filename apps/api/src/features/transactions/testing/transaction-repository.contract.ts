@@ -83,7 +83,7 @@ export function describeTransactionRepositoryContract(
         merchantName: 'Magazine Luiza',
         amount: Money.fromCents(-3990),
         occurredOn: CalendarDate.parse('2026-12-16'),
-        installment: Installment.create(3, 10),
+        installment: Installment.create(3, 10, CalendarDate.parse('2026-10-14')),
         pluggyStatus: 'posted',
       },
       categoryId: HOME_CATEGORY_ID,

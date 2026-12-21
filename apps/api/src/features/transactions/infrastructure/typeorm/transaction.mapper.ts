@@ -36,6 +36,7 @@ export function toTransactionOrmEntity(transaction: Transaction): TransactionOrm
   entity.occurredOn = facts.occurredOn.value;
   entity.installmentNumber = facts.installment?.number ?? null;
   entity.totalInstallments = facts.installment?.total ?? null;
+  entity.installmentPurchasedOn = facts.installment?.purchasedOn?.value ?? null;
   entity.pluggyStatus = facts.pluggyStatus;
   entity.categoryId = transaction.categoryId;
   entity.classificationStatus = transaction.classificationStatus;
@@ -47,5 +48,8 @@ function toInstallment(entity: TransactionOrmEntity): Installment | null {
   if (entity.installmentNumber === null || entity.totalInstallments === null) {
     return null;
   }
-  return Installment.create(entity.installmentNumber, entity.totalInstallments);
+  const purchasedOn = entity.installmentPurchasedOn
+    ? CalendarDate.parse(entity.installmentPurchasedOn)
+    : null;
+  return Installment.create(entity.installmentNumber, entity.totalInstallments, purchasedOn);
 }
