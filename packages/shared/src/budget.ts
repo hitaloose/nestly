@@ -1,3 +1,6 @@
+import type { MonthlyEntryResponse } from './recurring';
+import type { TransactionResponse } from './transactions';
+
 /** From this share of the limit on, a category is near its limit. */
 export const NEAR_LIMIT_PERCENTAGE = 80;
 
@@ -34,6 +37,21 @@ export interface MonthBudgetResponse {
   unlimited: CategoryBudgetResponse[];
   /** Purchases still without a category. */
   uncategorizedCents: number;
+}
+
+/** What makes up the total of a category in a month: purchases plus bills add up to it. */
+export interface CategorySpendingResponse {
+  /** YYYY-MM */
+  month: string;
+  /** null for the purchases still without a category. */
+  category: BudgetCategoryResponse | null;
+  limitCents: number | null;
+  spentCents: number;
+  status: BudgetStatus | null;
+  /** Newest first, without ignored purchases or those that paid a bill. */
+  purchases: TransactionResponse[];
+  /** Recurring entries of the month, by due date. */
+  bills: MonthlyEntryResponse[];
 }
 
 export interface CategoryLimitResponse {

@@ -13,7 +13,7 @@ export function toMonthlyEntryListResponse(month: MonthBills): MonthlyEntryListR
   };
 }
 
-function toMonthlyEntryResponse(bill: MonthlyBill): MonthlyEntryResponse {
+export function toMonthlyEntryResponse(bill: MonthlyBill): MonthlyEntryResponse {
   const { entry, expense } = bill;
   return {
     // A projected entry is not stored, so its id would point at nothing.

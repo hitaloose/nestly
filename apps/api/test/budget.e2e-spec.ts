@@ -129,6 +129,54 @@ describe('budget (e2e)', () => {
     });
   });
 
+  it('lists what makes up the total of a category', async () => {
+    const market = await api()
+      .get(`/api/budget/categories/${idOf('Mercado')}`)
+      .query({ month: '2026-12' });
+    const home = await api()
+      .get(`/api/budget/categories/${idOf('Moradia')}`)
+      .query({ month: '2026-12' });
+
+    expect(market.status).toBe(200);
+    expect(market.body).toMatchObject({
+      month: '2026-12',
+      category: { id: idOf('Mercado'), name: 'Mercado', color: '#2A5F96' },
+      limitCents: 120000,
+      spentCents: 104000,
+      status: 'near_limit',
+      purchases: [{ displayName: 'Carrefour', amountCents: 104000 }],
+      bills: [],
+    });
+    expect(home.body).toMatchObject({
+      limitCents: null,
+      spentCents: 180000,
+      status: null,
+      purchases: [],
+      bills: [{ name: 'Aluguel', dueDate: '2026-12-05', expectedCents: 180000 }],
+    });
+  });
+
+  it('lists the purchases without a category', async () => {
+    const response = await api().get('/api/budget/uncategorized').query({ month: '2026-12' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      category: null,
+      spentCents: 6490,
+      purchases: [{ displayName: 'iFood' }],
+      bills: [],
+    });
+  });
+
+  it('answers 404 for the spending of an unknown category', async () => {
+    const response = await api()
+      .get(`/api/budget/categories/${UNKNOWN_ID}`)
+      .query({ month: '2026-12' });
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe('CategoryNotFoundError');
+  });
+
   it('removes a limit from the current month on', async () => {
     await api()
       .put(`/api/budget/limits/${idOf('Lazer')}`)

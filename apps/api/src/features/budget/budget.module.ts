@@ -5,6 +5,7 @@ import { SystemClock } from '../../shared/infrastructure/clock/system-clock';
 import { CategoriesModule } from '../categories/categories.module';
 import { RecurringModule } from '../recurring/recurring.module';
 import { TransactionsModule } from '../transactions/transactions.module';
+import { GetCategorySpendingUseCase } from './application/get-category-spending.use-case';
 import { GetMonthBudgetUseCase } from './application/get-month-budget.use-case';
 import { ListCurrentLimitsUseCase } from './application/list-current-limits.use-case';
 import { MonthSpendingCollector } from './application/month-spending-collector';
@@ -15,6 +16,7 @@ import { CategoryLimitOrmEntity } from './infrastructure/typeorm/category-limit.
 import { TypeormCategoryLimitRepository } from './infrastructure/typeorm/typeorm-category-limit.repository';
 import { BudgetLimitsController } from './presentation/budget-limits.controller';
 import { BudgetController } from './presentation/budget.controller';
+import { CategorySpendingController } from './presentation/category-spending.controller';
 
 @Module({
   imports: [
@@ -23,7 +25,7 @@ import { BudgetController } from './presentation/budget.controller';
     TransactionsModule,
     RecurringModule,
   ],
-  controllers: [BudgetController, BudgetLimitsController],
+  controllers: [BudgetController, CategorySpendingController, BudgetLimitsController],
   providers: [
     TypeormCategoryLimitRepository,
     { provide: CATEGORY_LIMIT_READER, useExisting: TypeormCategoryLimitRepository },
@@ -33,6 +35,7 @@ import { BudgetController } from './presentation/budget.controller';
     ListCurrentLimitsUseCase,
     MonthSpendingCollector,
     GetMonthBudgetUseCase,
+    GetCategorySpendingUseCase,
   ],
   exports: [GetMonthBudgetUseCase],
 })

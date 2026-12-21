@@ -62,6 +62,7 @@ export type {
   BudgetCategoryResponse,
   BudgetStatus,
   CategoryBudgetResponse,
+  CategorySpendingResponse,
   CategoryLimitResponse,
   CategoryLimitsResponse,
   MonthBudgetResponse,

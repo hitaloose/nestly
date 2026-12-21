@@ -1,4 +1,9 @@
-import { CategoryBudgetResponse, MonthBudgetResponse, YearMonth } from '@nestly/shared';
+import {
+  BudgetCategoryResponse,
+  CategoryBudgetResponse,
+  MonthBudgetResponse,
+  YearMonth,
+} from '@nestly/shared';
 import { Category } from '../../categories/domain/category';
 import { CategoryBudgetRow, MonthBudget } from '../domain/month-budget';
 
@@ -19,13 +24,13 @@ export function toMonthBudgetResponse(
 
 export function toCategoryBudgetResponse(row: CategoryBudgetRow<Category>): CategoryBudgetResponse {
   return {
-    category: {
-      id: row.category.id,
-      name: row.category.name.value,
-      color: row.category.color.value,
-    },
+    category: toBudgetCategoryResponse(row.category),
     limitCents: row.limit?.cents ?? null,
     spentCents: row.spent.cents,
     status: row.status,
   };
+}
+
+export function toBudgetCategoryResponse(category: Category): BudgetCategoryResponse {
+  return { id: category.id, name: category.name.value, color: category.color.value };
 }
