@@ -6,6 +6,8 @@ import { Money } from '../../../shared/domain/money';
 export interface BillPurchaseCharge {
   transactionId: string;
   amount: Money;
+  /** Ignored by the user: counts nowhere. */
+  ignored: boolean;
 }
 
 export interface ForecastInstallment {

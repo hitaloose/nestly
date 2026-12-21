@@ -4,7 +4,11 @@ import { forecastBill, recurringCharge } from '../testing/forecast-builders';
 import { buildMonthForecast, MonthForecastSource } from './month-forecast';
 
 const JANUARY = YearMonth.parse('2027-01');
-const NETFLIX = { transactionId: 'purchase-netflix', amount: Money.fromCents(5590) };
+const NETFLIX = {
+  transactionId: 'purchase-netflix',
+  amount: Money.fromCents(5590),
+  ignored: false,
+};
 
 function source(overrides: Partial<MonthForecastSource> = {}): MonthForecastSource {
   return {

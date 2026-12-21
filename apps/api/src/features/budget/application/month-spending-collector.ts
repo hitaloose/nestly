@@ -33,7 +33,9 @@ export class MonthSpendingCollector {
   // A purchase that paid a bill is counted through the bill, so counting it too would double it.
   private async findPurchasesThatPaidNoBill(month: YearMonth): Promise<Transaction[]> {
     const { items } = await this.listMonthTransactions.execute(month);
-    const purchases = items.map((item) => item.transaction);
+    const purchases = items
+      .map((item) => item.transaction)
+      .filter((transaction) => !transaction.ignored);
     const payments = await this.listBillPayments.execute(purchases.map(({ id }) => id));
     const paidIds = new Set(payments.map((payment) => payment.transactionId));
     return purchases.filter((purchase) => !paidIds.has(purchase.id));

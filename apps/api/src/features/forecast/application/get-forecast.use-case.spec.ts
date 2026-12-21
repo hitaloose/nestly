@@ -13,7 +13,11 @@ import { MonthForecastSourcesCollector } from './month-forecast-sources-collecto
 
 // 21:00 in São Paulo on December 31st is already January 1st in UTC.
 const NEW_YEARS_EVE = new Date('2027-01-01T00:00:00.000Z');
-const NETFLIX = { transactionId: 'purchase-netflix', amount: Money.fromCents(5590) };
+const NETFLIX = {
+  transactionId: 'purchase-netflix',
+  amount: Money.fromCents(5590),
+  ignored: false,
+};
 
 describe('GetForecastUseCase', () => {
   let cardBills: InMemoryForecastCardBillReader;

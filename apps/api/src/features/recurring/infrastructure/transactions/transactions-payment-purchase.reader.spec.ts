@@ -11,10 +11,11 @@ import { TransactionsPaymentPurchaseReader } from './transactions-payment-purcha
 describe('TransactionsPaymentPurchaseReader', () => {
   let reader: TransactionsPaymentPurchaseReader;
   let ids: Map<string, string>;
+  let transactions: InMemoryTransactionRepository;
 
   beforeEach(async () => {
     const accounts = new InMemoryAccountRepository();
-    const transactions = new InMemoryTransactionRepository();
+    transactions = new InMemoryTransactionRepository();
     const imported = await importPurchases({ accounts, transactions }, [
       aPurchase({
         pluggyTransactionId: 'pluggy-rent-pix',
@@ -57,5 +58,15 @@ describe('TransactionsPaymentPurchaseReader', () => {
     expect(found.map((purchase) => purchase.id).sort()).toEqual(
       [ids.get('pluggy-rent-pix'), ids.get('pluggy-ifood')].sort(),
     );
+  });
+
+  it('leaves the ignored purchases out of the months', async () => {
+    const ifood = (await transactions.findByIds([ids.get('pluggy-ifood')!]))[0]!;
+    ifood.ignore();
+    await transactions.saveMany([ifood]);
+
+    const found = await reader.findInMonths([YearMonth.parse('2026-12')]);
+
+    expect(found.map((purchase) => purchase.id)).not.toContain(ids.get('pluggy-ifood'));
   });
 });

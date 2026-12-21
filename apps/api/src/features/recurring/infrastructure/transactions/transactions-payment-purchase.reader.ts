@@ -25,7 +25,10 @@ export class TransactionsPaymentPurchaseReader implements PaymentPurchaseReader 
     const monthly = await Promise.all(
       months.map((month) => this.listMonthTransactions.execute(month)),
     );
-    return monthly.flatMap((month) => month.items.map(toPaymentPurchase));
+    // An ignored purchase counts nowhere, so it cannot be what paid a bill either.
+    return monthly.flatMap((month) =>
+      month.items.filter((item) => !item.transaction.ignored).map(toPaymentPurchase),
+    );
   }
 }
 

@@ -14,6 +14,7 @@ export interface CardPurchase {
   amount: Money;
   occurredOn: CalendarDate;
   installment: { number: number; total: number; purchasedOn: CalendarDate | null } | null;
+  ignored: boolean;
 }
 
 export interface CardPurchaseReader {

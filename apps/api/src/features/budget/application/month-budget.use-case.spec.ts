@@ -83,6 +83,20 @@ describe('GetMonthBudgetUseCase', () => {
     expect(rowOf(budget, HOME_CATEGORY_ID)?.spent.cents).toBe(180000);
   });
 
+  it('leaves an ignored purchase out of the spending', async () => {
+    const imported = await world.addPurchases([
+      { pluggyTransactionId: 'ifood', amountCents: 6490, categoryId: LEISURE },
+      { pluggyTransactionId: 'transfer', amountCents: 342000, categoryId: LEISURE },
+    ]);
+    const transfer = imported.get('transfer')!;
+    transfer.ignore();
+    await world.transactions.saveMany([transfer]);
+
+    const budget = await getMonthBudget.execute(december);
+
+    expect(budget.spent.cents).toBe(6490);
+  });
+
   it('keeps purchases without a category apart, inside the total spent', async () => {
     await setLimit(LEISURE, '2026-12', 40000);
     await world.addPurchases([

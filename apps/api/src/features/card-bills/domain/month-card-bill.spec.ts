@@ -16,12 +16,14 @@ const IFOOD: BillPurchase = {
   displayName: 'iFood',
   amount: Money.fromCents(6490),
   installment: null,
+  ignored: false,
 };
 const MAGALU_4: BillPurchase = {
   id: 'purchase-magalu-4',
   displayName: 'Magazine Luiza',
   amount: Money.fromCents(3990),
   installment: { number: 4, total: 10 },
+  ignored: false,
 };
 const NOTEBOOK_6: ProjectedInstallment = {
   planId: 'plan-notebook',
@@ -106,8 +108,8 @@ describe('buildMonthCardBill', () => {
     const bill = buildMonthCardBill(source());
 
     expect(bill?.purchases).toEqual([
-      { transactionId: 'purchase-ifood', amount: Money.fromCents(6490) },
-      { transactionId: 'purchase-magalu-4', amount: Money.fromCents(3990) },
+      { transactionId: 'purchase-ifood', amount: Money.fromCents(6490), ignored: false },
+      { transactionId: 'purchase-magalu-4', amount: Money.fromCents(3990), ignored: false },
     ]);
   });
 

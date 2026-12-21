@@ -61,6 +61,7 @@ function toCardPurchase({ transaction, account }: TransactionWithAccount): CardP
           purchasedOn: facts.installment.purchasedOn,
         }
       : null,
+    ignored: transaction.ignored,
   };
 }
 

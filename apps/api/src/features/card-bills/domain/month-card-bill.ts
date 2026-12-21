@@ -14,6 +14,7 @@ export interface BillPurchase {
   displayName: string;
   amount: Money;
   installment: { number: number; total: number } | null;
+  ignored: boolean;
 }
 
 export interface MonthCardBillSource {
@@ -30,6 +31,8 @@ export interface MonthCardBillSource {
 export interface BillPurchaseCharge {
   transactionId: string;
   amount: Money;
+  /** Ignored by the user: it is in the bank's bill, but counts nowhere in the app. */
+  ignored: boolean;
 }
 
 export interface BillInstallmentLine {
@@ -100,7 +103,7 @@ function describeProjectedBill(source: MonthCardBillSource): MonthCardBill | nul
 }
 
 function chargesOf(purchases: readonly BillPurchase[]): BillPurchaseCharge[] {
-  return purchases.map(({ id, amount }) => ({ transactionId: id, amount }));
+  return purchases.map(({ id, amount, ignored }) => ({ transactionId: id, amount, ignored }));
 }
 
 function amountsOf(items: readonly { amount: Money }[]): Money[] {
