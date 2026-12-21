@@ -65,5 +65,6 @@ function snapshotOf(transaction: Transaction): TransactionProps {
     categoryId: transaction.categoryId,
     classificationStatus: transaction.classificationStatus,
     suggestedCategoryIds: [...transaction.suggestedCategoryIds],
+    spending: transaction.spending,
   };
 }

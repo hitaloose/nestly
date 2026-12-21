@@ -89,6 +89,7 @@ describe('ImportTransactionsUseCase', () => {
         categoryId: 'category-restaurants',
         classificationStatus: 'manual',
         suggestedCategoryIds: [],
+        spending: 'counted',
       }),
     ]);
 

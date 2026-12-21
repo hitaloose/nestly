@@ -26,10 +26,13 @@ export interface TransactionResponse {
   classificationStatus: ClassificationStatus;
   /** The classifier's best guess and alternatives; empty unless the status is needs_review. */
   suggestedCategories: TransactionCategoryResponse[];
+  /** Ignored by the user, or by the sync as a card bill payment: listed, but in no total. */
+  ignored: boolean;
 }
 
 export interface TransactionListResponse {
   month: string;
+  /** Leaves the ignored transactions out. */
   totalCents: number;
   count: number;
   transactions: TransactionResponse[];

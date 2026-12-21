@@ -73,6 +73,7 @@ describe('/api/transactions (e2e)', () => {
         category: null,
         classificationStatus: 'unclassified',
         suggestedCategories: [],
+        ignored: false,
       },
       expect.objectContaining({
         displayName: 'MAGAZINELUIZA',
@@ -91,5 +92,30 @@ describe('/api/transactions (e2e)', () => {
     const response = await api().get('/api/transactions');
 
     expect(response.status).toBe(400);
+  });
+
+  it('ignores a purchase, which stays listed but out of the total, and counts it again', async () => {
+    const month = { month: '2026-12' };
+    const listed = await api().get('/api/transactions').query(month);
+    const ifoodId = listed.body.transactions[0].id as string;
+
+    const ignored = await api().post(`/api/transactions/${ifoodId}/ignore`);
+    const whileIgnored = await api().get('/api/transactions').query(month);
+    const counted = await api().post(`/api/transactions/${ifoodId}/unignore`);
+    const afterwards = await api().get('/api/transactions').query(month);
+
+    expect(ignored.status).toBe(204);
+    expect(whileIgnored.body).toMatchObject({ totalCents: 3990, count: 2 });
+    expect(whileIgnored.body.transactions[0]).toMatchObject({ id: ifoodId, ignored: true });
+    expect(counted.status).toBe(204);
+    expect(afterwards.body).toMatchObject({ totalCents: 10480 });
+  });
+
+  it('answers 404 when ignoring an unknown purchase', async () => {
+    const response = await api().post(
+      '/api/transactions/00000000-0000-4000-8000-000000000000/ignore',
+    );
+
+    expect(response.status).toBe(404);
   });
 });

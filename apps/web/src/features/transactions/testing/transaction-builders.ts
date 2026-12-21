@@ -14,6 +14,7 @@ export function aTransaction(overrides: Partial<TransactionResponse> = {}): Tran
     category: null,
     classificationStatus: 'unclassified',
     suggestedCategories: [],
+    ignored: false,
     ...overrides,
   };
 }

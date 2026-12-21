@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoriesModule } from '../categories/categories.module';
 import { AccountUpserter } from './application/account-upserter';
+import { CountTransactionAgainUseCase } from './application/count-transaction-again.use-case';
 import { GetTransactionUseCase } from './application/get-transaction.use-case';
+import { IgnoreBillPaymentsUseCase } from './application/ignore-bill-payments.use-case';
+import { IgnoreTransactionUseCase } from './application/ignore-transaction.use-case';
 import { ImportTransactionsUseCase } from './application/import-transactions.use-case';
 import { ListReclassifiableByMerchantUseCase } from './application/list-reclassifiable-by-merchant.use-case';
 import { ListUnclassifiedTransactionsUseCase } from './application/list-unclassified-transactions.use-case';
@@ -43,6 +46,9 @@ import { TransactionsController } from './presentation/transactions.controller';
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,
     SaveTransactionClassificationsUseCase,
+    IgnoreTransactionUseCase,
+    CountTransactionAgainUseCase,
+    IgnoreBillPaymentsUseCase,
   ],
   exports: [
     ImportTransactionsUseCase,
@@ -55,6 +61,7 @@ import { TransactionsController } from './presentation/transactions.controller';
     ListReclassifiableByMerchantUseCase,
     GetTransactionUseCase,
     SaveTransactionClassificationsUseCase,
+    IgnoreBillPaymentsUseCase,
   ],
 })
 export class TransactionsModule {}

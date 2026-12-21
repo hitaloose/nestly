@@ -100,6 +100,7 @@ describe('ListMonthTransactionsUseCase', () => {
         categoryId: restaurants.id,
         classificationStatus: 'auto',
         suggestedCategoryIds: [],
+        spending: 'counted',
       }),
     ]);
 

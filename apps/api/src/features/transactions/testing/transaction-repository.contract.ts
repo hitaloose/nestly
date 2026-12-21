@@ -89,6 +89,7 @@ export function describeTransactionRepositoryContract(
       categoryId: HOME_CATEGORY_ID,
       classificationStatus: 'needs_review',
       suggestedCategoryIds: [HOME_CATEGORY_ID, SHOPPING_CATEGORY_ID],
+      spending: 'ignored_by_user',
     });
     await repository.saveMany([magalu]);
 
@@ -99,6 +100,7 @@ export function describeTransactionRepositoryContract(
     expect(found?.categoryId).toBe(HOME_CATEGORY_ID);
     expect(found?.classificationStatus).toBe('needs_review');
     expect(found?.suggestedCategoryIds).toEqual([HOME_CATEGORY_ID, SHOPPING_CATEGORY_ID]);
+    expect(found?.ignored).toBe(true);
   });
 
   it('answers an empty list for unknown or no Pluggy ids', async () => {

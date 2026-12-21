@@ -20,6 +20,7 @@ export function toTransaction(entity: TransactionOrmEntity): Transaction {
     categoryId: entity.categoryId,
     classificationStatus: entity.classificationStatus,
     suggestedCategoryIds: entity.suggestedCategoryIds,
+    spending: entity.spending,
   });
 }
 
@@ -41,6 +42,7 @@ export function toTransactionOrmEntity(transaction: Transaction): TransactionOrm
   entity.categoryId = transaction.categoryId;
   entity.classificationStatus = transaction.classificationStatus;
   entity.suggestedCategoryIds = [...transaction.suggestedCategoryIds];
+  entity.spending = transaction.spending;
   return entity;
 }
 

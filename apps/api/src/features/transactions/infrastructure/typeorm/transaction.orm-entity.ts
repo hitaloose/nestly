@@ -1,4 +1,5 @@
 import { ClassificationStatus } from '@nestly/shared';
+import type { SpendingChoice } from '../../domain/transaction';
 import {
   Column,
   CreateDateColumn,
@@ -14,6 +15,7 @@ import { PluggyTransactionStatus } from '../../domain/transaction';
 import { AccountOrmEntity } from './account.orm-entity';
 
 const STATUS_LENGTH = 20;
+const SPENDING_CHOICE_LENGTH = 30;
 
 @Entity({ name: 'transaction' })
 export class TransactionOrmEntity {
@@ -68,6 +70,9 @@ export class TransactionOrmEntity {
 
   @Column({ name: 'classification_status', type: 'varchar', length: STATUS_LENGTH })
   classificationStatus: ClassificationStatus;
+
+  @Column({ type: 'varchar', length: SPENDING_CHOICE_LENGTH, default: 'counted' })
+  spending: SpendingChoice;
 
   @Column({ name: 'suggested_category_ids', type: 'uuid', array: true, default: () => "'{}'" })
   suggestedCategoryIds: string[];

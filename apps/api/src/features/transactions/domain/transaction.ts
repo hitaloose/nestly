@@ -7,6 +7,16 @@ import { TransactionFingerprint } from './transaction-fingerprint';
 
 export type PluggyTransactionStatus = 'pending' | 'posted';
 
+/**
+ * Whether the purchase counts toward spending. The sync may ignore a card bill payment, but once
+ * the user chose either way, only the user changes it again.
+ */
+export type SpendingChoice =
+  'counted' | 'ignored_as_bill_payment' | 'ignored_by_user' | 'counted_by_user';
+
+const IGNORED_CHOICES: readonly SpendingChoice[] = ['ignored_as_bill_payment', 'ignored_by_user'];
+const USER_CHOICES: readonly SpendingChoice[] = ['ignored_by_user', 'counted_by_user'];
+
 /** What Pluggy reports about a transaction; it may change between syncs. */
 export interface TransactionFacts {
   accountId: string;
@@ -28,6 +38,7 @@ export interface TransactionProps extends NewTransactionProps {
   categoryId: string | null;
   classificationStatus: ClassificationStatus;
   suggestedCategoryIds: readonly string[];
+  spending: SpendingChoice;
 }
 
 export class Transaction {
@@ -37,6 +48,7 @@ export class Transaction {
   private currentCategoryId: string | null;
   private currentClassificationStatus: ClassificationStatus;
   private currentSuggestedCategoryIds: readonly string[];
+  private currentSpending: SpendingChoice;
 
   private constructor(props: TransactionProps) {
     this.id = props.id;
@@ -45,6 +57,7 @@ export class Transaction {
     this.currentCategoryId = props.categoryId;
     this.currentClassificationStatus = props.classificationStatus;
     this.currentSuggestedCategoryIds = [...props.suggestedCategoryIds];
+    this.currentSpending = props.spending;
   }
 
   static create(props: NewTransactionProps): Transaction {
@@ -53,6 +66,7 @@ export class Transaction {
       categoryId: null,
       classificationStatus: 'unclassified',
       suggestedCategoryIds: [],
+      spending: 'counted',
     });
   }
 
@@ -78,6 +92,15 @@ export class Transaction {
 
   get suggestedCategoryIds(): readonly string[] {
     return this.currentSuggestedCategoryIds;
+  }
+
+  get spending(): SpendingChoice {
+    return this.currentSpending;
+  }
+
+  /** An ignored purchase stays listed but adds to no total. */
+  get ignored(): boolean {
+    return IGNORED_CHOICES.includes(this.currentSpending);
   }
 
   get displayName(): string {
@@ -122,6 +145,20 @@ export class Transaction {
   // A category the user chose is final; only the classifier's own work may be redone.
   isReclassifiable(): boolean {
     return this.currentClassificationStatus !== 'manual';
+  }
+
+  ignore(): void {
+    this.currentSpending = 'ignored_by_user';
+  }
+
+  countAgain(): void {
+    this.currentSpending = 'counted_by_user';
+  }
+
+  ignoreAsBillPayment(): void {
+    if (!USER_CHOICES.includes(this.currentSpending)) {
+      this.currentSpending = 'ignored_as_bill_payment';
+    }
   }
 
   private classify(

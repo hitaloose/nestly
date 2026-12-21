@@ -33,4 +33,11 @@ describe('sumTransactionAmounts', () => {
 
     expect(total.cents).toBe(7250);
   });
+
+  it('leaves out the ignored transactions', () => {
+    const ignored = transactionOf('tx-2', 875889);
+    ignored.ignore();
+
+    expect(sumTransactionAmounts([transactionOf('tx-1', 6490), ignored]).cents).toBe(6490);
+  });
 });

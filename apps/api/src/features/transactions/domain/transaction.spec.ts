@@ -68,6 +68,7 @@ describe('Transaction', () => {
       categoryId: 'category-restaurants',
       classificationStatus: 'manual',
       suggestedCategoryIds: [],
+      spending: 'counted',
     });
 
     transaction.updateFacts({ ...FACTS, pluggyStatus: 'posted' });
@@ -142,5 +143,46 @@ describe('Transaction', () => {
     expect(reviewed.isReclassifiable()).toBe(true);
     expect(automatic.isReclassifiable()).toBe(true);
     expect(manual.isReclassifiable()).toBe(false);
+  });
+
+  describe('spending', () => {
+    it('counts toward spending at first', () => {
+      expect(createIfood().ignored).toBe(false);
+    });
+
+    it('stops counting when the user ignores it', () => {
+      const transaction = createIfood();
+
+      transaction.ignore();
+
+      expect(transaction.ignored).toBe(true);
+    });
+
+    it('counts again when the user asks to', () => {
+      const transaction = createIfood();
+      transaction.ignore();
+
+      transaction.countAgain();
+
+      expect(transaction.ignored).toBe(false);
+    });
+
+    it('is ignored as a card bill payment while the user has not chosen', () => {
+      const transaction = createIfood();
+
+      transaction.ignoreAsBillPayment();
+
+      expect(transaction.ignored).toBe(true);
+    });
+
+    it('stays counted as a bill payment once the user chose to count it', () => {
+      const transaction = createIfood();
+      transaction.ignoreAsBillPayment();
+      transaction.countAgain();
+
+      transaction.ignoreAsBillPayment();
+
+      expect(transaction.ignored).toBe(false);
+    });
   });
 });

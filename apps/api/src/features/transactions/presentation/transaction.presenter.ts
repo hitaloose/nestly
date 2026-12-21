@@ -34,6 +34,7 @@ export function toTransactionResponse(item: MonthTransactionItem): TransactionRe
     category: category ? toCategoryResponse(category) : null,
     classificationStatus: transaction.classificationStatus,
     suggestedCategories: suggestedCategories.map(toCategoryResponse),
+    ignored: transaction.ignored,
   };
 }
 
