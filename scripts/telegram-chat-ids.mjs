@@ -1,5 +1,5 @@
 // Escuta o bot do Telegram e mostra o id de cada chat que falar com ele, para preencher
-// TELEGRAM_CHAT_IDS. Lê o TELEGRAM_BOT_TOKEN do .env da raiz, que vence uma variável de mesmo
+// TELEGRAM_CHAT_IDS. Lê o TELEGRAM_NESTLY_BOT_TOKEN do .env da raiz, que vence uma variável de mesmo
 // nome já definida no shell; sem ele no .env, usa a do shell.
 //
 //   node scripts/telegram-chat-ids.mjs
@@ -26,9 +26,11 @@ function readEnvFile() {
 }
 
 function readBotToken() {
-  const token = (readEnvFile().TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN)?.trim();
+  const token = (
+    readEnvFile().TELEGRAM_NESTLY_BOT_TOKEN || process.env.TELEGRAM_NESTLY_BOT_TOKEN
+  )?.trim();
   if (!token) {
-    print('Defina TELEGRAM_BOT_TOKEN no .env da raiz.');
+    print('Defina TELEGRAM_NESTLY_BOT_TOKEN no .env da raiz.');
     process.exit(1);
   }
   return token;

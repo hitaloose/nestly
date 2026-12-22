@@ -47,7 +47,7 @@ type Config = ConfigService<Environment, true>;
       provide: TELEGRAM_MESSAGE_SENDER,
       inject: [ConfigService],
       useFactory: (config: Config): TelegramMessageSender | null => {
-        const botToken = config.get('TELEGRAM_BOT_TOKEN', { infer: true });
+        const botToken = config.get('TELEGRAM_NESTLY_BOT_TOKEN', { infer: true });
         return botToken ? new TelegramBotApi(botToken, fetch) : null;
       },
     },

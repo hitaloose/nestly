@@ -67,7 +67,7 @@ describe('TelegramSection', () => {
     renderSection(new FakeDailyReportApi({ configured: false, chatCount: 0 }));
 
     expect(
-      await screen.findByText('Defina TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar'),
+      await screen.findByText('Defina TELEGRAM_NESTLY_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar'),
     ).toBeInTheDocument();
     expect(sendButton()).toBeDisabled();
   });

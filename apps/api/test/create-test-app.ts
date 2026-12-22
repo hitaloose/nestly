@@ -43,7 +43,7 @@ function withoutClaude(builder: TestingModuleBuilder): TestingModuleBuilder {
 
 // The real bot token from the root .env must never reach tests either.
 function setFakeTelegramEnvironment(): void {
-  process.env.TELEGRAM_BOT_TOKEN = 'test-bot-token';
+  process.env.TELEGRAM_NESTLY_BOT_TOKEN = 'test-bot-token';
   process.env.TELEGRAM_CHAT_IDS = TEST_TELEGRAM_CHAT_IDS.join(',');
 }
 

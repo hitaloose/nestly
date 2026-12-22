@@ -14,7 +14,7 @@ export interface Environment {
   PLUGGY_CLIENT_SECRET: string;
   PLUGGY_ITEM_IDS: PluggyItemEntry[];
   /** null when the daily report is not sent to Telegram. */
-  TELEGRAM_BOT_TOKEN: string | null;
+  TELEGRAM_NESTLY_BOT_TOKEN: string | null;
   TELEGRAM_CHAT_IDS: string[];
 }
 
@@ -25,7 +25,7 @@ export function validateEnvironment(raw: Record<string, unknown>): Environment {
     PLUGGY_CLIENT_ID: readRequiredString(raw, 'PLUGGY_CLIENT_ID'),
     PLUGGY_CLIENT_SECRET: readRequiredString(raw, 'PLUGGY_CLIENT_SECRET'),
     PLUGGY_ITEM_IDS: readRequiredList(raw, PLUGGY_ITEMS_KEY).map(parsePluggyItemEntry),
-    TELEGRAM_BOT_TOKEN: readOptionalString(raw, 'TELEGRAM_BOT_TOKEN'),
+    TELEGRAM_NESTLY_BOT_TOKEN: readOptionalString(raw, 'TELEGRAM_NESTLY_BOT_TOKEN'),
     TELEGRAM_CHAT_IDS: splitList(readOptionalString(raw, 'TELEGRAM_CHAT_IDS') ?? ''),
   };
 }

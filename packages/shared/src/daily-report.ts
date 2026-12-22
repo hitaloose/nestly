@@ -6,7 +6,7 @@ export interface DailyReportDeliveryResponse {
 
 /** GET /api/daily-report/status */
 export interface DailyReportStatusResponse {
-  /** false when TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_IDS is missing. */
+  /** false when TELEGRAM_NESTLY_BOT_TOKEN or TELEGRAM_CHAT_IDS is missing. */
   configured: boolean;
   chatCount: number;
 }

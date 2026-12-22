@@ -17,7 +17,7 @@ describe('describeDailyReportStatus', () => {
 
   it('tells when the bot is not configured', () => {
     expect(describeDailyReportStatus({ configured: false, chatCount: 0 })).toBe(
-      'Defina TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar',
+      'Defina TELEGRAM_NESTLY_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar',
     );
   });
 });
@@ -43,7 +43,11 @@ describe('describeDailyReportDelivery', () => {
 
 describe('dailyReportErrorMessage', () => {
   it('explains a bot that is not configured', () => {
-    const error = new ApiError(422, 'ReportChannelNotConfiguredError', 'Set TELEGRAM_BOT_TOKEN');
+    const error = new ApiError(
+      422,
+      'ReportChannelNotConfiguredError',
+      'Set TELEGRAM_NESTLY_BOT_TOKEN',
+    );
 
     expect(dailyReportErrorMessage(error)).toBe('O Telegram não está configurado.');
   });

@@ -9,7 +9,7 @@ export function describeDailyReportStatus({
   chatCount,
 }: DailyReportStatusResponse): string {
   if (!configured) {
-    return 'Defina TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar';
+    return 'Defina TELEGRAM_NESTLY_BOT_TOKEN e TELEGRAM_CHAT_IDS para enviar';
   }
   return `Depois da busca diária, quando há compras novas · ${chatCountOf(chatCount)}`;
 }
