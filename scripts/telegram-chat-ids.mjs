@@ -1,14 +1,16 @@
 // Escuta o bot do Telegram e mostra o id de cada chat que falar com ele, para preencher
-// TELEGRAM_CHAT_IDS. Lê o TELEGRAM_BOT_TOKEN do .env da raiz (variável já definida vence).
+// TELEGRAM_CHAT_IDS. Lê o TELEGRAM_BOT_TOKEN do .env da raiz, que vence uma variável de mesmo
+// nome já definida no shell; sem ele no .env, usa a do shell.
 //
 //   node scripts/telegram-chat-ids.mjs
 //
 // Depois mande qualquer mensagem para o bot (ou adicione-o a um grupo e escreva lá).
 // Ctrl+C para sair.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 
 const ROOT_ENV_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', '.env');
 const API_URL = 'https://api.telegram.org';
@@ -19,11 +21,12 @@ function print(line) {
   process.stdout.write(`${line}\n`);
 }
 
+function readEnvFile() {
+  return existsSync(ROOT_ENV_FILE) ? parseEnv(readFileSync(ROOT_ENV_FILE, 'utf8')) : {};
+}
+
 function readBotToken() {
-  if (existsSync(ROOT_ENV_FILE)) {
-    process.loadEnvFile(ROOT_ENV_FILE);
-  }
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const token = (readEnvFile().TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN)?.trim();
   if (!token) {
     print('Defina TELEGRAM_BOT_TOKEN no .env da raiz.');
     process.exit(1);
